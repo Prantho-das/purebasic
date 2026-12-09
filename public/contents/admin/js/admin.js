@@ -91,4 +91,46 @@
     });
     $(document).on('hidden.bs.modal', '#ad-confirm', function () { pending = null; });
     $(document).on('shown.bs.modal', '#ad-confirm', function () { $(this).find('[data-ad-confirm-ok]').trigger('focus'); });
+
+    // ---- rich text: <textarea data-rich-text> ----
+    // One editor for the whole admin (Summernote, already on every page) with a short toolbar.
+    // The server cleans what is saved (App\Support\RichText), so pasted Word/web formatting is
+    // reduced to headings, lists, bold/italic, links and tables. window.adRichText(el) sets up
+    // editors added to the page later.
+    var richToolbar = [
+        ['style', ['style']],
+        ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
+        ['para', ['ul', 'ol']],
+        ['insert', ['link', 'table', 'hr']],
+        ['misc', ['undo', 'redo']]
+    ];
+    window.adRichText = function (root) {
+        if (!$.fn.summernote) { return; }
+        $(root || document).find('textarea[data-rich-text]').addBack('textarea[data-rich-text]').each(function () {
+            var $t = $(this);
+            if ($t.data('rt-ready')) { return; }
+            $t.data('rt-ready', true);
+            $t.summernote({
+                height: parseInt($t.attr('data-rich-text'), 10) || 180,
+                toolbar: richToolbar,
+                styleTags: ['p', 'h3', 'h4', 'blockquote'],
+                placeholder: $t.attr('placeholder') || '',
+                disableDragAndDrop: true,           // no pasted images: they would be stored inline
+                callbacks: {
+                    onChange: function (html) { $t.val(html); },
+                    onImageUpload: function () { window.adToast && window.adToast('Images aren’t supported here. Add a Google Drive link instead.', 'error'); }
+                }
+            });
+            var $editor = $t.next('.note-editor');
+            $editor.find('.note-editable').attr({ 'aria-label': $('label[for="' + this.id + '"]').text() || 'Text', 'role': 'textbox', 'aria-multiline': 'true' });
+        });
+    };
+    // keep the textarea in step when the form is sent
+    $(document).on('submit', 'form', function () {
+        $(this).find('textarea[data-rich-text]').each(function () {
+            var $t = $(this);
+            if ($t.data('rt-ready')) { $t.val($t.summernote('isEmpty') ? '' : $t.summernote('code')); }
+        });
+    });
+    $(function () { window.adRichText(document); });
 })(jQuery);

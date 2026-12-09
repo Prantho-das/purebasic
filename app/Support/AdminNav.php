@@ -32,6 +32,8 @@ class AdminNav
                 ['title' => 'Course cards', 'perm' => 'course_cards', 'icon' => 'fa-id-card', 'url' => url('/admin/batchPackage'), 'match' => ['admin/batchPackage*']],
                 ['title' => 'Durations & fees', 'perm' => 'durations', 'icon' => 'fa-clock', 'url' => url('/admin/admission/showbatchduration'), 'match' => ['admin/admission/*']],
                 ['title' => 'Categories', 'perm' => 'categories', 'icon' => 'fa-tags', 'url' => url('/admin/batch-categories'), 'match' => ['admin/batch-categories*']],
+                ['title' => 'Course content', 'perm' => 'course_content', 'icon' => 'fa-folder-open', 'url' => url('/admin/course-content'), 'match' => ['admin/course-content*']],
+                ['title' => 'Class schedules', 'perm' => 'schedules', 'icon' => 'fa-calendar-alt', 'url' => url('/admin/schedules'), 'match' => ['admin/schedules*']],
             ]],
             ['label' => 'Learning', 'items' => [
                 ['title' => 'Subjects', 'perm' => 'subjects', 'icon' => 'fa-book', 'url' => url('/admin/all/subject'), 'match' => ['admin/*/subject*', 'admin/show/modeltests/*']],

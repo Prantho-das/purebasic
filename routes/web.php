@@ -650,7 +650,22 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
     Route::post('roles/{id}/delete', 'Admin\RoleController@destroy')->where('id', '[0-9]+')->name('roles.destroy');
 
     Route::get('activity', 'Admin\ActivityLogController@index')->name('activity');
+
+    // Class schedules and course content (one controller; {kind} comes from the route)
+    foreach (['schedules' => 'schedule', 'course-content' => 'content'] as $prefix => $kind) {
+        Route::get($prefix, 'Admin\CourseDocumentController@index')->defaults('kind', $kind)->name($kind . '-docs.index');
+        Route::get($prefix . '/create', 'Admin\CourseDocumentController@create')->defaults('kind', $kind)->name($kind . '-docs.create');
+        Route::post($prefix, 'Admin\CourseDocumentController@store')->defaults('kind', $kind)->name($kind . '-docs.store');
+        Route::get($prefix . '/{id}/edit', 'Admin\CourseDocumentController@edit')->defaults('kind', $kind)->where('id', '[0-9]+')->name($kind . '-docs.edit');
+        Route::post($prefix . '/{id}', 'Admin\CourseDocumentController@update')->defaults('kind', $kind)->where('id', '[0-9]+')->name($kind . '-docs.update');
+        Route::post($prefix . '/{id}/cards', 'Admin\CourseDocumentController@attach')->defaults('kind', $kind)->where('id', '[0-9]+')->name($kind . '-docs.attach');
+        Route::post($prefix . '/{id}/delete', 'Admin\CourseDocumentController@destroy')->defaults('kind', $kind)->where('id', '[0-9]+')->name($kind . '-docs.destroy');
+    }
 });
+
+// Public pages for the documents above; course cards link here (schedule link / content link).
+Route::get('class-schedule/{slug}', 'CourseDocumentPageController@show')->defaults('kind', 'schedule')->where('slug', '[a-z0-9-]+')->name('class-schedule');
+Route::get('course-content/{slug}', 'CourseDocumentPageController@show')->defaults('kind', 'content')->where('slug', '[a-z0-9-]+')->name('course-content');
 
 
 Route::post('subscribers', 'SubscriberController@store')->name('subscribers.store');

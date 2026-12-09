@@ -454,3 +454,54 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 .ad-log-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--ad-text-2); word-break: break-all; }
 .ad-perm-table tbody th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: var(--ad-text); background: transparent; padding-top: 9px; padding-bottom: 9px; }
 .ad-perm-table td { padding-top: 9px; padding-bottom: 9px; }
+
+/* Course documents: choice cards, item editor, card picker */
+.ad-grid-main > form > .ad-card + .ad-card { margin-top: 16px; }
+.ad-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.ad-choice--compact { grid-template-columns: 1fr; gap: 8px; }
+.ad-choice__opt { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid var(--ad-border); border-radius: 8px; cursor: pointer; background: var(--ad-surface); }
+.ad-choice__opt:hover { border-color: var(--ad-border-strong); }
+.ad-choice__opt:has(input:checked) { border-color: var(--ad-primary); background: var(--ad-primary-soft); box-shadow: 0 0 0 1px var(--ad-primary) inset; }
+.ad-choice__opt:has(input:focus-visible) { box-shadow: var(--ad-ring); }
+.ad-choice__opt.is-disabled { opacity: .55; cursor: not-allowed; }
+.ad-choice__opt input { margin-top: 3px; accent-color: var(--ad-primary); }
+.ad-choice__opt strong { display: block; font-weight: 600; color: var(--ad-text); }
+.ad-choice__opt small { display: block; color: var(--ad-muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.ad-choice__panel { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ad-border); }
+
+.ad-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ad-item { border: 1px solid var(--ad-border); border-radius: 10px; padding: 14px 16px 4px; background: var(--ad-surface); }
+.ad-item:focus-within { border-color: var(--ad-border-strong); box-shadow: var(--ad-shadow); }
+.ad-item__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ad-item__n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ad-primary-soft); color: var(--ad-primary); font-weight: 600; font-size: 13px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.ad-item__title { font-weight: 600; }
+.ad-item__tools { display: flex; gap: 2px; flex: none; }
+.ad-item__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+.ad-item__grid--topics { grid-template-columns: minmax(0, 1fr) 170px; }
+@media (max-width: 767px) { .ad-item__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ad-item__grid--topics { grid-template-columns: 1fr; } }
+.ad-item__more { margin: 0 0 12px; }
+.ad-item__more > summary, .ad-link-summary { cursor: pointer; color: var(--ad-primary); font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.ad-item__more > summary:focus-visible, .ad-link-summary:focus-visible { outline: none; box-shadow: var(--ad-ring); border-radius: 4px; }
+.ad-iconbtn--danger:hover { color: var(--ad-danger); background: var(--ad-danger-soft); }
+.ad-plain-list { margin: 0; padding-left: 18px; }
+.ad-card-pick { max-height: 320px; overflow: auto; border: 1px solid var(--ad-border); border-radius: 8px; }
+.ad-card-pick__row { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 8px 10px; border-top: 1px solid var(--ad-border); cursor: pointer; font-size: 13px; }
+.ad-card-pick__row:first-child { border-top: 0; }
+.ad-card-pick__row:hover { background: var(--ad-subtle); }
+.ad-card-pick__row.is-linked { color: var(--ad-muted); cursor: default; }
+.ad-card-pick__row input { margin-top: 3px; accent-color: var(--ad-primary); }
+.ad-card-pick__row small { display: block; color: var(--ad-muted); word-break: break-all; }
+
+/* Rich text editor (Summernote) in the admin style */
+.note-editor.note-frame { border: 1px solid var(--ad-border-strong); border-radius: 8px; overflow: hidden; box-shadow: none; }
+.note-editor.note-frame:focus-within { border-color: var(--ad-primary); box-shadow: var(--ad-ring); }
+.note-editor .note-toolbar { background: var(--ad-subtle); border-bottom: 1px solid var(--ad-border); padding: 4px 6px 6px; }
+.note-editor .note-toolbar .note-btn, .note-editor .note-toolbar .btn { background: transparent; border: 1px solid transparent; color: var(--ad-text-2); padding: 4px 8px; font-size: 13px; border-radius: 6px; }
+.note-editor .note-toolbar .note-btn:hover, .note-editor .note-toolbar .btn:hover, .note-editor .note-toolbar .btn.active { background: var(--ad-surface); border-color: var(--ad-border); }
+.note-editor .note-editable { font-size: 14px; line-height: 1.6; color: var(--ad-text); padding: 12px 14px; background: var(--ad-surface); }
+.note-editor .note-editable h3 { font-size: 18px; } .note-editor .note-editable h4 { font-size: 16px; }
+.note-editor .note-statusbar { background: var(--ad-subtle); border-top: 1px solid var(--ad-border); }
+.note-editor .note-placeholder { color: var(--ad-faint); padding: 12px 14px; }
+/* Summernote 0.8 expects Bootstrap 3, which hides its popovers until shown; Bootstrap 4 doesn't */
+.note-popover.popover { display: none; max-width: none; }
+.note-popover .popover-content, .note-popover .note-popover-content { padding: 4px 6px; }

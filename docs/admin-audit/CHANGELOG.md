@@ -456,3 +456,16 @@ Entries for each implemented change will be added here with: what changed, files
 | Old student lookups replaced | The three bare "find by ID / mobile / name" pages are gone. Their URLs redirect to the Students list, and posts from the old forms go to the top-bar search (an exact ID opens the profile, anything else lists matches). | none |
 
 Not changed (student-facing, outside the admin scope): `WebsiteController` line ~910 also reads the missing `subjects` table.
+
+## 2026-12-09: Course content and class schedules
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Class schedules | New admin section (Courses → Class schedules, `/admin/schedules`). A schedule is a list of weeks: title, start and end dates, live class and exam dates, topics, recorded videos and minutes, plus an optional note (rich text) and a link. "Add week" fills in the next week's dates. A new schedule can start blank, as a copy of an earlier one moved to a new Week 1 date, or by pasting the HTML of a page like `pgbatch_schedule.html` (checked against the live page: 20 weeks read). | new migration `2026_12_13_000001_create_course_documents_tables` (**additive**: 2 new tables; adds the 2 new permissions to the `staff` role if it exists) | `migrate:rollback --step=1` drops only the 2 new tables |
+| Course content | New admin section (`/admin/course-content`): sections with a rich-text body, topics and a link. A page can be only a Google Drive link (file, Doc, Sheet or folder): it is embedded on the page with an "Open in Google Drive" button. Any section link can also be a Drive link. | same tables | same |
+| Public pages | Published pages are at `/class-schedule/{slug}` and `/course-content/{slug}`, in the PG schedule's layout (week cards, Live/Exam tags, "This week", printable). Drafts are hidden from everyone except signed-in admins. Pages carry `noindex`. | none | revert commit |
+| Course cards | From the editor, a published page can be set as the schedule link (`fild_5`) or content link (`fild_4`) of chosen course cards; the website and the student dashboard already open those links. The old value is kept in the activity log. A page can't be deleted while a card links to it. | updates `batchpackages.fild_4` / `fild_5` only for the cards the admin ticks | set the link back on the Course cards page |
+| Rich text | New editor (bold, italic, headings, lists, links, tables) on these pages. Everything saved is cleaned server-side (`App\Support\RichText`): only formatting tags and http/https/mailto/tel links are kept; scripts, frames, images and styles are removed. | none | revert commit |
+| Permissions | Two new modules for roles: `course_content` and `schedules` (view / manage). Every create, edit, publish, card link and delete is in the activity log. | none | revert commit |
+
+Not changed: the text fields of notices, help, reviews and category descriptions stay plain text, because the student and website pages print them as plain text; rich text there would show raw tags to students.
