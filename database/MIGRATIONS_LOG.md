@@ -103,4 +103,8 @@ php artisan cache:clear          # settings are cached for 1 hour
 # Safe to re-run: items are matched by slug and updated, never duplicated.
 # Existing menus with other slugs are left alone, so hide or delete any old duplicates in Admin → CMS → Menus.
 php artisan db:seed --class=MenuSeeder --force
+
+# Optional: fill the homepage hero with real copy and 8 courses (2 slides).
+# This OVERWRITES the hero section's title, subtitle, button link and slides; it skips courses that do not exist.
+php artisan db:seed --class=HeroSectionSeeder --force
 ```

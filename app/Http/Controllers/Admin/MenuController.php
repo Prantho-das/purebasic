@@ -95,7 +95,7 @@ class MenuController extends Controller
      * Paths are relative ("/about_us") so links keep working on any domain.
      * Only pages that load for visitors are listed; login-only ones are marked.
      */
-    private function sitePages()
+    public static function sitePages()
     {
         $groups = [];
 

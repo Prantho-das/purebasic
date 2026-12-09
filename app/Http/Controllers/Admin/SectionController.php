@@ -150,7 +150,47 @@ class SectionController extends Controller
             ? DB::table('notices')->select('id', 'notice', 'batch_name')->orderBy('id', 'desc')->get()
             : collect();
 
-        return view('admin.sections.data-input', compact('section', 'mentors', 'batches', 'batch_categories', 'books', 'problems', 'notices'));
+        // Hero editor: courses split into "on the website" and "hidden", plus link suggestions for buttons.
+        $heroCourses = $type === 'hero_slider' ? $this->heroCourses($batches) : [];
+        $linkOptions = $type === 'hero_slider' ? $this->linkOptions() : [];
+
+        return view('admin.sections.data-input', compact('section', 'mentors', 'batches', 'batch_categories', 'books', 'problems', 'notices', 'heroCourses', 'linkOptions'));
+    }
+
+    /**
+     * Course choices for hero cards, grouped by whether the course is listed on the website.
+     * The value is the membership id (what the card saves); the label prefers the website title.
+     */
+    private function heroCourses($memberships)
+    {
+        $packages = Batchpackage::get(['batch_id', 'title', 'showing_status'])->keyBy('batch_id');
+        $groups = ['On the website' => [], 'Hidden from the website' => []];
+
+        foreach ($memberships as $m) {
+            $package = $packages->get($m->id);
+            $label = trim($package->title ?? '') ?: ($m->plan ?: 'Course #' . $m->id);
+            $group = ($package && $package->showing_status == 1) ? 'On the website' : 'Hidden from the website';
+            $groups[$group][$m->id] = $label;
+        }
+
+        foreach ($groups as &$items) {
+            natcasesort($items);
+        }
+
+        return array_filter($groups);
+    }
+
+    /** Pages offered as suggestions in hero link fields (same list as the menu editor). */
+    private function linkOptions()
+    {
+        $options = [];
+        foreach (MenuController::sitePages() as $group) {
+            if ($group['key'] === 'hidden-courses') continue;
+            foreach ($group['items'] as $item) {
+                $options[] = ['url' => $item['url'], 'label' => $item['label']];
+            }
+        }
+        return $options;
     }
 
     /**
@@ -260,8 +300,11 @@ class SectionController extends Controller
                             $course = !empty($card['course_id']) ? Membership::find($card['course_id']) : null;
                             if (!$course) continue; // empty card: skip
                             $cardData['course_id']   = $course->id;
-                            $cardData['course_name'] = $course->plan ?? $course->title ?? 'Course';
-                            $cardData['course_link'] = route('batch_content', $course->id);
+                            // Use the title the website shows for this course, as in the editor's course list.
+                            $websiteTitle = Batchpackage::where('batch_id', $course->id)->value('title');
+                            $cardData['course_name'] = trim((string) $websiteTitle) ?: ($course->plan ?? 'Course');
+                            // Site-relative, so the link keeps working on any domain.
+                            $cardData['course_link'] = '/batch_details/' . $course->id;
                         } else {
                             if (empty($card['custom_name'])) continue;
                             $cardData['custom_name'] = $card['custom_name'];

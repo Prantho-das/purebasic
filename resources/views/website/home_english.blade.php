@@ -366,6 +366,23 @@
 
 
         @if ($section->section_type == 'hero_slider' && $section->is_active == 1)
+            @php
+                // Site-relative links ("/batches") get the site's base URL; full URLs and "#" are kept as they are.
+                $heroLink = function ($link, $fallback = '#') {
+                    $link = trim((string) $link);
+                    if ($link === '') return $fallback;
+                    return \Illuminate\Support\Str::startsWith($link, '/') ? url($link) : $link;
+                };
+                // Course cards link by course id, so links saved on another host (e.g. 127.0.0.1) still work.
+                $heroItemLink = function ($item) use ($heroLink) {
+                    if (($item['type'] ?? 'course') === 'course') {
+                        return !empty($item['course_id'])
+                            ? route('batch_content', $item['course_id'])
+                            : $heroLink($item['course_link'] ?? '');
+                    }
+                    return $heroLink($item['custom_link'] ?? '');
+                };
+            @endphp
             <section class="home-banner-main" data-background="{{ asset('assets/images/home/hero-bg.png') }}">
                 <div class="container ed-container-expand">
                     <div class="row">
@@ -379,7 +396,7 @@
                                     {{ $section->subtitle ?? '' }}
                                 </p>
                                 <div class="banner-btn">
-                                    <a href="{{ $section->primary_link ?? '#' }}">
+                                    <a href="{{ $heroLink($section->primary_link, route('batches')) }}">
                                         find courses
                                         <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
                                     </a>
@@ -418,7 +435,7 @@
 
                                                         @foreach ($items as $item)
                                                             <div class="single-course">
-                                                                <a href="{{ $item['type'] === 'course' ? $item['course_link'] ?? '#' : $item['custom_link'] ?? '#' }}"
+                                                                <a href="{{ $heroItemLink($item) }}"
                                                                     target="_blank">
                                                                     <div class="inner-wrapper">
                                                                         <div class="icon">
@@ -455,7 +472,7 @@
 
                                                     <!-- Bottom Enroll Link -->
                                                     <div class="enroll-link">
-                                                        <a href="{{ $slide['enroll_link'] ?? '#' }}">
+                                                        <a href="{{ $heroLink($slide['enroll_link'] ?? '', route('batches')) }}">
                                                             {{ $slide['enroll_text'] ?? 'Click to enroll in 30+ free courses' }}
                                                             <i class="fa-classic fa-regular fa-arrow-right"></i>
                                                         </a>
