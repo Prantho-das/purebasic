@@ -600,3 +600,55 @@ body.ad .ad-field-warn { color: var(--ad-warning); }
 .ad-opt-row__letter { flex: 0 0 22px; font-weight: 600; color: var(--ad-muted); text-align: center; }
 .ad-opt-row .form-control { flex: 1 1 auto; }
 .ad-opt-row__correct { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; margin: 0; font-size: 13px; color: var(--ad-text-2); }
+
+/* ---- Admin sign-in (/login) ---- */
+.ad-login { min-height: 100vh; background: var(--ad-bg); }
+.ad-login__wrap { display: grid; grid-template-columns: minmax(360px, 44%) 1fr; min-height: 100vh; }
+.ad-login__brand {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 40px 48px;
+    color: var(--ad-sidebar-text);
+    background: radial-gradient(120% 80% at 0% 0%, var(--ad-sidebar-2) 0%, var(--ad-sidebar) 60%);
+    position: relative; overflow: hidden;
+}
+.ad-login__brand::after {
+    content: ""; position: absolute; right: -120px; bottom: -120px; width: 360px; height: 360px; border-radius: 50%;
+    border: 56px solid rgba(2, 179, 228, .08); pointer-events: none;
+}
+.ad-login__logo { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 17px; letter-spacing: -.01em; line-height: 1.15; }
+.ad-login__logo small { display: block; font-size: 11px; font-weight: 500; color: var(--ad-sidebar-muted); letter-spacing: .02em; }
+.ad-login__headline { color: #fff; font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; max-width: 420px; margin: 0 0 24px; }
+.ad-login__points { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; font-size: 15px; }
+.ad-login__points i { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; margin-right: 10px;
+    background: rgba(2, 179, 228, .14); color: var(--ad-accent); font-size: 13px; }
+.ad-login__foot { font-size: 13px; color: var(--ad-sidebar-muted); margin: 0; }
+.ad-login__panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; gap: 20px; }
+.ad-login__card {
+    width: 100%; max-width: 420px; background: var(--ad-surface); border: 1px solid var(--ad-border);
+    border-radius: 14px; box-shadow: var(--ad-shadow-lg); padding: 36px 36px 28px;
+}
+.ad-login__logo--small { display: none; color: var(--ad-text); margin-bottom: 24px; }
+.ad-login__logo--small small { color: var(--ad-muted); }
+.ad-login__title { font-size: 24px; margin: 0 0 4px; }
+.ad-login__sub { color: var(--ad-muted); margin: 0 0 24px; }
+.ad-login__alert { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.ad-login__alert i { margin-top: 3px; }
+.ad-login .form-group label, .ad-login .form-check-label { color: var(--ad-text-2); font-weight: 500; }
+.ad-login .form-control-lg { font-size: 15px; height: 46px; border-color: var(--ad-border-strong); border-radius: var(--ad-radius-sm); }
+.ad-login .form-control-lg:focus { border-color: var(--ad-accent); box-shadow: var(--ad-ring); }
+.ad-login .btn-lg { height: 46px; font-size: 15px; font-weight: 600; border-radius: var(--ad-radius-sm); }
+.ad-login__pw { position: relative; }
+.ad-login__pw .form-control { padding-right: 48px; }
+.ad-login__eye { position: absolute; top: 0; right: 0; width: 46px; height: 46px; border: 0; background: none; color: var(--ad-faint); border-radius: var(--ad-radius-sm); }
+.ad-login__eye:hover { color: var(--ad-text); }
+.ad-login__alt { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--ad-border); font-size: 14px; color: var(--ad-muted); text-align: center; }
+.ad-login__back { font-size: 14px; color: var(--ad-muted) !important; }
+.ad-login__back:hover { color: var(--ad-text) !important; }
+@media (max-width: 899px) {
+    .ad-login__wrap { grid-template-columns: 1fr; }
+    .ad-login__brand { display: none; }
+    .ad-login__logo--small { display: flex; }
+    .ad-login__panel { justify-content: flex-start; padding-top: 48px; }
+}
+@media (max-width: 480px) {
+    .ad-login__card { padding: 28px 20px 20px; border-radius: 12px; }
+}

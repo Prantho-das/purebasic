@@ -605,3 +605,9 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 | Item | Change | DB impact | Rollback |
 |---|---|---|---|
 | Video marks (bug) | Three places computed them differently: the app (`/api` profile result) and the old web result page gave 2 marks per watch row, Admin → Student summary gave 2 per lecture watched at least twice. Watch rows can be duplicated (two page loads at once both insert one; 575 extra rows, 210 students locally), which added marks that weren't earned. All three now use `App\Support\VideoMarks`: **2 marks per distinct lecture of the batch the student opened**, which is what students saw before, minus the duplicates. Students with duplicate rows see a lower, correct video mark; the admin report now shows higher video marks than before (every opened lecture counts, not only those watched twice). No rows are changed or deleted. | none | revert commit |
+
+## 2026-12-09: Admin sign-in page rebuilt
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| `/login` | The default Laravel template (unbranded, "E-Mail Address", centred grid) is replaced by a standalone page on the admin styles: brand panel on wide screens, a sign-in card (email, password with show/hide, "Keep me signed in"), a clear error above the form, a "Signing in…" state that resets when coming back with the browser's Back button, a link for students to their own sign-in, and "Back to website". Phones get the card only. Password managers get the right `autocomplete` hints; the page asks search engines not to index it. Sign-in itself (throttling, switched-off accounts, the activity log entry) is unchanged. "Forgot password" stays hidden, as before, until mail sending is confirmed on the server. | none | revert commit |
