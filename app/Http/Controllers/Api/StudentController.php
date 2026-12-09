@@ -99,8 +99,7 @@ class StudentController extends Controller
         if($request->hasFile('photo'))
         {
             $image = $request->file('photo');
-            $imageName = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = \App\Support\SafeUpload::image($image, 'uploads/user', 'lc_image', 'photo');
             $data['photo'] = $imageName;
         }
 

@@ -290,10 +290,10 @@ class StudentController extends Controller
         }
 
         if ($is_email) {
-            $login = Student::where('email', $email)->first();
+            $login = Student::where('email', $email)->where('status', '!=', '0')->first(); // archived students (status 0) cannot log in
             $method = 'email';
         } else {
-            $login = Student::where('mobile', $email)->first();
+            $login = Student::where('mobile', $email)->where('status', '!=', '0')->first(); // archived students (status 0) cannot log in
             $method = 'phone';
         }
 
@@ -374,7 +374,32 @@ class StudentController extends Controller
 
     public function profileUp(Request $request)
     {
-        $id = $request->id;
+        // Always the signed-in student: the form's hidden "id" used to let anyone edit any profile.
+        $id = session('id');
+        $current = Student::find($id);
+        if (!$current) {
+            return redirect()->route('login');
+        }
+        if ($request->filled('id') && (string) $request->input('id') !== (string) $id) {
+            return back()->with('error', 'You can only edit your own profile.');
+        }
+
+        $request->validate([
+            'name' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'mobile' => 'nullable|string|max:30',
+            'photo' => 'nullable|file|max:4096',
+        ]);
+
+        // Mobile and e-mail are login names: refuse a change to one another account already uses.
+        foreach (['mobile' => 'mobile number', 'email' => 'e-mail address'] as $field => $label) {
+            $value = trim((string) $request->input($field));
+            if ($value !== '' && $value !== (string) $current->{$field}
+                && Student::where($field, $value)->where('id', '!=', $id)->exists()) {
+                return back()->withInput()->withErrors([$field => "This {$label} is already used by another account."]);
+            }
+        }
+
         $data = [];
         $data['name'] = $request->name;
         $data['email'] = $request->email;
@@ -395,10 +420,7 @@ class StudentController extends Controller
         $data['whatsapp_number'] = $request->whatsapp_number;
 
         if ($request->hasFile('photo')) {
-            $image = $request->file('photo');
-
-            $imageName = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = \App\Support\SafeUpload::image($request->file('photo'), 'uploads/user', 'lc_image', 'photo');
 
             $data['photo'] = $imageName;
         }
@@ -1242,9 +1264,9 @@ class StudentController extends Controller
         }
 
         if ($is_email) {
-            $login = Student::where('email', $email)->first();
+            $login = Student::where('email', $email)->where('status', '!=', '0')->first(); // archived students (status 0) cannot log in
         } else {
-            $login = Student::where('mobile', $email)->first();
+            $login = Student::where('mobile', $email)->where('status', '!=', '0')->first(); // archived students (status 0) cannot log in
         }
         if ($login) {
             if ($login->password == md5($request->password)) {

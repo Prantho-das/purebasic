@@ -15,3 +15,7 @@ yarn-error.log
 /storage/logs/*
 /storage/debugbar/*
 /backups
+
+# Full database dumps contain student data: never commit them
+/database/*.sql
+!/database/testing-schema.sql

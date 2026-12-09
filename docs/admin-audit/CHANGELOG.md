@@ -114,6 +114,28 @@ Every page touched renders 200 against the local copy.
 
 **Found, not a code bug:** the Gallery page needs a `notics` table. It is missing from the local copy but present in the older SQL dump, so production probably has it.
 
+## 2026-12-09: Approved out-of-scope fixes (S2, S3, S5, archived login, S6 part 1)
+
+* **bKash (S2, S3)**, in `BkashController`:
+  * **Start of a payment:** the student comes from the login session and the price from the database (`batch_duration.bd_fee`, or the clinical case's `price`). The form's student id and amount are ignored, so the "1 taka" purchase and paying into another account no longer work. A logged-out request is sent to the login page.
+  * **Completion:** details come from the gateway's answer, and the reference inside it was built by the server. The paid amount must cover the current price; otherwise nothing is granted and the case is logged with its transaction ID for follow-up.
+  * **Replays:** each bKash transaction ID is recorded once (checked again inside a locked transaction), so replaying or refreshing the callback changes nothing.
+  * **Enrolment row:** the latest enrolment row is updated instead of every duplicate.
+  * **Certificate check:** back on. `BKASH_VERIFY_SSL=false` in `.env` turns it off only if the server has no CA bundle.
+  * **Odd callbacks:** a callback without a payment ID, or a malformed gateway answer, no longer crashes.
+* **Student profile (S5):**
+  * `/student/profile/update` always edits the signed-in student; a form naming another student is refused.
+  * The photo goes through `SafeUpload`, so PHP can no longer be uploaded.
+  * A new mobile number or e-mail that another account already uses is refused, because they are login names.
+  * The (disabled) API profile update also uses `SafeUpload`.
+* **Archived students:** both student login paths (`studentLogin`, `loginSubmit`) now refuse accounts with `status = '0'`. The API login is commented out and not reachable.
+* **Database dump in git (S6):**
+  * `database/purebasic_before_modeltest.sql` is no longer tracked; the local file is kept.
+  * Future `database/*.sql` dumps are ignored (except the empty test schema).
+  * **Still open:** the file remains in earlier commits. Removing it from history means rewriting history and force-pushing, which affects every clone. That needs your go-ahead, and API keys and admin passwords should be rotated either way.
+* **Tests:** 39 tests, 124 assertions, all passing. The bKash ones use a fake gateway: full payment enrols, a 1-taka payment doesn't, a replay is recorded once, an unknown student is refused, and a logged-out start goes to login. The profile ones cover: another student's profile refused, own profile saved, a taken mobile refused, a PHP photo refused, an archived student can't log in.
+* **Noticed:** the local `.env` mail "from" address isn't a valid e-mail, so e-mailed login codes fail locally. Check production's `.env`.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.
