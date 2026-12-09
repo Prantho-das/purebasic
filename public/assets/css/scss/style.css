@@ -1436,10 +1436,54 @@ header .sticky {
     justify-content: space-around;
     gap: 30px;
     min-width: 100%;
-    animation: scroll 30s linear infinite;
+    animation: marquee-scroll var(--marquee-duration, 30s) linear infinite;
+}
+
+/* Notice title + full text. More specific than "h3 span", so the spinning-icon styles don't apply */
+.marquee-section .marquee-block h3 .marquee-title {
+    font-weight: 700;
+}
+
+.marquee-section .marquee-block h3 .marquee-text {
+    display: inline;
+    margin: 0;
+    animation: none;
+    transition: none;
+    text-transform: none;
+    font-weight: 500;
+}
+
+.marquee-section .marquee-block h3 .marquee-title + .marquee-text::before {
+    content: "\2014";
+    margin: 0 0.5em;
+    opacity: 0.7;
+}
+
+/* Pause so visitors can read a notice */
+.marquee-section .marquee:hover .marquee-block {
+    animation-play-state: paused;
+}
+
+/* Two blocks + gap: moving one block width plus the gap loops seamlessly */
+@keyframes marquee-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(calc(-100% - 30px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marquee-section .marquee-block,
+    .marquee-section .marquee-block h3 span {
+        animation: none;
+    }
 }
 
 .marquee-section .marquee-block h3 {
+    white-space: nowrap;
+    margin-bottom: 0;
     font-size: 34px;
     text-transform: uppercase;
     color: #fff;

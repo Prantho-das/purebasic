@@ -923,32 +923,78 @@
         </section>
     @endif
     @if ($section->section_type == 'notice' && $section->is_active == 1)
-        <section class="marquee-section">
+        @php
+            // Each notice: its title plus the full notice text as one clean line.
+            // Uses the current notice from the database (the section only keeps a copy from when it was saved),
+            // and notice_plain_text() drops HTML, embedded videos, styles and comments.
+            $noticeRows = collect($section->dynamic_data)->unique('notice_id');
+            $liveNotices = \DB::table('notices')->whereIn('id', $noticeRows->pluck('notice_id'))->get()->keyBy('id');
+            $marqueeItems = $noticeRows
+                ->map(function ($item) use ($liveNotices) {
+                    $notice = $liveNotices->get($item['notice_id']) ?: (object) ($item['notice_data'] ?? []);
+                    return [
+                        'title' => trim($notice->name ?? ''),
+                        'body'  => notice_plain_text($notice->notice ?? ''),
+                    ];
+                })
+                ->filter(function ($n) { return $n['title'] !== '' || $n['body'] !== ''; })
+                ->values();
+        @endphp
+        @if ($marqueeItems->isNotEmpty())
+        <section class="marquee-section" aria-label="{{ $section->title ?: 'Notices' }}">
             <div class="container-fluid">
                 <div class="row">
                     <div class="col-lg-12">
-                        <div class="marquee">
-                            <div class="marquee-block">
-                                @foreach ($section->dynamic_data as $data)
-                                    @php
-                                        $data = (object) $data;
-                                        $data->notice_data = (object) $data->notice_data;
-                                    @endphp
-                                    <h3>
-                                        <span>
-                                            <img src="{{ asset('assets/images/icons/marquee-icon.png') }}"
-                                                alt="icon">
-                                        </span>
-                                        {{ $data->notice_data->notice }}
-                                    </h3>
-                                @endforeach
-
-                            </div>
+                        @php
+                            // Keep a steady reading speed (~90px/s) however much text there is,
+                            // instead of a fixed 30s that made long text race past.
+                            // Rough width estimate; the script below replaces it with the measured width.
+                            $marqueeWidth = $marqueeItems->sum(function ($n) { return (mb_strlen($n['title']) + mb_strlen($n['body'])) * 13 + 120; });
+                            $marqueeDuration = max(20, (int) round($marqueeWidth / 90));
+                        @endphp
+                        <div class="marquee" style="--marquee-duration: {{ $marqueeDuration }}s">
+                            {{-- Two identical blocks make the loop seamless; the copy is hidden from screen readers --}}
+                            @foreach ([false, true] as $isCopy)
+                                <div class="marquee-block" @if ($isCopy) aria-hidden="true" @endif>
+                                    @foreach ($marqueeItems as $n)
+                                        <h3>
+                                            <span>
+                                                <img src="{{ asset('assets/images/icons/marquee-icon.png') }}" alt="">
+                                            </span>
+                                            @if ($n['title'] !== '')
+                                                <strong class="marquee-title">{{ $n['title'] }}</strong>
+                                            @endif
+                                            @if ($n['body'] !== '')
+                                                <span class="marquee-text">{{ $n['body'] }}</span>
+                                            @endif
+                                        </h3>
+                                    @endforeach
+                                </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>
             </div>
         </section>
+        <script>
+            // Same reading speed on every screen: duration = measured text width / speed.
+            (function () {
+                var SPEED = 80; // pixels per second
+                function tune() {
+                    document.querySelectorAll('.marquee-section .marquee').forEach(function (m) {
+                        var block = m.querySelector('.marquee-block');
+                        if (!block) return;
+                        var seconds = Math.max(15, (block.offsetWidth + 30) / SPEED);
+                        m.style.setProperty('--marquee-duration', seconds.toFixed(1) + 's');
+                    });
+                }
+                var timer;
+                window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(tune, 200); });
+                window.addEventListener('load', tune);
+                if (document.fonts && document.fonts.ready) document.fonts.ready.then(tune);
+            })();
+        </script>
+        @endif
     @endif
     @if ($section->section_type == 'static_design' && $section->is_active == 1)
         @php

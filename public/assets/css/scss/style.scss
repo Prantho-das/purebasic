@@ -796,7 +796,42 @@ header {
     }
 }
 
+// Two blocks + gap: moving one block width plus the gap loops seamlessly
+@keyframes marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-100% - 30px)); }
+}
+
 .marquee-section {
+    // Notice title + full text. More specific than "h3 span", so the spinning-icon styles don't apply
+    .marquee-block h3 {
+        .marquee-title {
+            font-weight: 700;
+        }
+        .marquee-text {
+            display: inline;
+            margin: 0;
+            animation: none;
+            transition: none;
+            text-transform: none;
+            font-weight: 500;
+        }
+        .marquee-title + .marquee-text::before {
+            content: "\2014";
+            margin: 0 0.5em;
+            opacity: 0.7;
+        }
+    }
+    // Pause so visitors can read a notice
+    .marquee:hover .marquee-block {
+        animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .marquee-block,
+        .marquee-block h3 span {
+            animation: none;
+        }
+    }
     position: relative;
     padding: 38px 0;
     z-index: 1;
@@ -824,9 +859,10 @@ header {
         justify-content: space-around;
         gap: 30px;
         min-width: 100%;
-        -webkit-animation: scroll 30s linear infinite;
-        animation: scroll 30s linear infinite;
+        animation: marquee-scroll var(--marquee-duration, 30s) linear infinite;
         h3 {
+            white-space: nowrap;
+            margin-bottom: 0;
             font-size: 34px;
             text-transform: uppercase;
             color: #fff;
