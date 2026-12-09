@@ -360,86 +360,142 @@ class ModeltestController extends Controller
         }
     }
 
-    public function addmodel()
-    {
-        // (it used to load App\Subject too, from a `subjects` table that doesn't exist; the form never used it)
-        $memberbatch = Membership::where('status', 1)->get();
+    const PATTERNS = ['Regular exam' => 'Regular exam', 'BCS' => 'BCS', 'Lecture' => 'Lecture quiz', 'Clinical Case' => 'Clinical case', 'Foreign exam' => 'Foreign exam'];
 
-        return view('admin.modeltest.add', compact('memberbatch'));
+    public function addmodel(Request $request)
+    {
+        $exam = new Modeltest();
+        $exam->forceFill(['exam_pattern' => 'Regular exam', 'exam_type' => 'Premium', 'serial' => 0, 'status' => 1]);
+        $linked = $request->filled('batch') ? [(int) $request->batch] : [];
+        return $this->examForm($exam, $linked);
     }
 
     public function modelUploads(Request $request)
     {
-        $data = [];
-        $data['exam_pattern'] = $request->exam_pattern;
-        $data['exam_type'] = $request->exam_type;
-        $data['name'] = $request->name;
-        $data['subject'] = $request->modeltest;
-        $data['exam_in_minutes'] = $request->exam_in_minutes;
-        $data['ex_time'] = $request->ex_time;
-        $data['solve_shet'] = $request->solve_shet;
-        $data['created_at'] = Carbon:: now()->toDateTimeString();
+        $data = $this->examData($request, null);
+        $batches = $this->examBatches($request);
+        $now = Carbon::now()->toDateTimeString();
+        $id = DB::transaction(function () use ($data, $batches, $now) {
+            $id = DB::table('modeltests')->insertGetId($data + ['status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+            foreach ($batches as $b) {
+                DB::table('modeltest_batches')->insert(['modeltest_id' => $id, 'membershipe_id' => $b, 'lecture_id' => null, 'created_at' => $now, 'updated_at' => $now]);
+            }
+            return $id;
+        });
+        \App\Services\Admin\ActivityLog::record('exam.create', 'modeltests', $id, null, $data + ['batches' => $batches]);
 
-        $model = Modeltest:: insertGetId($data);
-
-        foreach ($request->batch as $key => $batch) {
-            ModeltestBatch::insert([
-                'modeltest_id' => $model,
-                'membershipe_id' => $batch,
-                'lecture_id' => $request->lecture
-            ]);
-        }
-
-        if ($model) {
-            session()->flash('success', 'value');
-            return redirect('/admin/all/model');
-        } else {
-            return back();
-        }
+        return redirect('/admin/edit/modeltest/' . $id)->with('success', 'Exam “' . str_limit($data['name'], 60) . '” added. Next, add its questions.');
     }
 
+    /** The old read-only page is replaced by the edit form. */
     public function viewtest($id)
     {
-        $data = Modeltest::where('id', $id)->first();
-        return view('admin.modeltest.view', compact('data'));
+        return redirect('/admin/edit/modeltest/' . (int) $id);
     }
 
     public function edittest($id)
     {
-        $data = Modeltest::where('id', $id)->first();
-        $memberbatch = Membership::where('status', 1)->get();
-        return view('admin.modeltest.edit', compact('data', 'memberbatch'));
+        $exam = Modeltest::findOrFail($id);
+        $linked = DB::table('modeltest_batches')->where('modeltest_id', $exam->id)->where(function ($w) { $w->whereNull('lecture_id')->orWhere('lecture_id', 0); })
+            ->pluck('membershipe_id')->map(function ($v) { return (int) $v; })->unique()->values()->all();
+        return $this->examForm($exam, $linked);
     }
 
+    /**
+     * Save an edit. Batch links change one by one (before, all were deleted and re-added, and an empty choice crashed
+     * half-way). Links to a lecture are left alone; a link saved with lecture 0 by the old add form, which kept the exam
+     * off the batch's exam list, is set to none.
+     */
     public function testUpdate(Request $request)
     {
-        $id = $request->id;
-        $data = [];
-        $data['exam_type'] = $request->exam_type;
-        $data['name'] = $request->name;
-        $data['subject'] = $request->modeltest;
-        $data['exam_in_minutes'] = $request->exam_in_minutes;
-        $data['solve_shet'] = $request->solve_shet;
-        $data['serial'] = $request->serial;
-        $data['ex_time'] = $request->ex_time;
+        $exam = Modeltest::findOrFail((int) $request->input('id'));
+        $data = $this->examData($request, $exam);
+        $wanted = $this->examBatches($request);
+        $rows = DB::table('modeltest_batches')->where('modeltest_id', $exam->id)->where(function ($w) { $w->whereNull('lecture_id')->orWhere('lecture_id', 0); })->get();
+        $current = $rows->pluck('membershipe_id')->map(function ($v) { return (int) $v; })->unique()->values()->all();
+        $add = array_values(array_diff($wanted, $current));
+        $remove = array_values(array_diff($current, $wanted));
+        $zeroFix = $rows->where('lecture_id', 0)->whereNotIn('membershipe_id', $remove)->pluck('id')->all();
 
-        $update = Modeltest:: where('id', $id)->update($data);
-
-        ModeltestBatch::where('modeltest_id', $id)->delete();
-
-        foreach ($request->batch as $key => $batch) {
-            ModeltestBatch::insert([
-                'modeltest_id' => $id,
-                'membershipe_id' => $batch,
-            ]);
+        $before = [];
+        $after = [];
+        foreach ($data as $col => $value) {
+            if ((string) $exam->getOriginal($col) !== (string) $value) {
+                $before[$col] = $exam->getOriginal($col);
+                $after[$col] = $value;
+            }
         }
-        if ($update) {
-            session()->flash('update', 'value');
-            return redirect('/admin/all/model');
-        } else {
-            session()->flash('error', 'value');
-            return back();
+        $now = Carbon::now()->toDateTimeString();
+        DB::transaction(function () use ($exam, $after, $add, $remove, $zeroFix, $now) {
+            if ($after) {
+                DB::table('modeltests')->where('id', $exam->id)->update($after + ['updated_at' => $now]);
+            }
+            if ($remove) {
+                DB::table('modeltest_batches')->where('modeltest_id', $exam->id)->whereIn('membershipe_id', $remove)
+                    ->where(function ($w) { $w->whereNull('lecture_id')->orWhere('lecture_id', 0); })->delete();
+            }
+            if ($zeroFix) {
+                DB::table('modeltest_batches')->whereIn('id', $zeroFix)->update(['lecture_id' => null, 'updated_at' => $now]);
+            }
+            foreach ($add as $b) {
+                DB::table('modeltest_batches')->insert(['modeltest_id' => $exam->id, 'membershipe_id' => $b, 'lecture_id' => null, 'created_at' => $now, 'updated_at' => $now]);
+            }
+        });
+        if ($after || $add || $remove || $zeroFix) {
+            \App\Services\Admin\ActivityLog::record('exam.update', 'modeltests', $exam->id,
+                $before + ($remove ? ['batches_removed' => $remove] : []),
+                $after + ($add ? ['batches_added' => $add] : []) + ($zeroFix ? ['batch_links_fixed' => count($zeroFix)] : []));
         }
+
+        return redirect('/admin/edit/modeltest/' . $exam->id)->with('success', ($after || $add || $remove || $zeroFix) ? 'Exam saved.' : 'Nothing changed.');
+    }
+
+    private function examForm(Modeltest $exam, array $linked)
+    {
+        $batches = Membership::where('status', 1)->orWhereIn('id', $linked ?: [0])->orderBy('id', 'desc')->get(['id', 'plan', 'status']);
+        $questions = $exam->exists ? DB::table('questions')->where('modeltest_id', $exam->id)->count() : 0;
+        $attempts = $exam->exists ? DB::table('modeltest_answers')->where('modeltest_id', $exam->id)->count() : 0;
+        $lectures = $exam->exists ? DB::table('lecture_sheets')->where('isExam', (string) $exam->id)->where('status', 1)->get(['id', 'title']) : collect();
+        return view('admin.modeltest.form', compact('exam', 'linked', 'batches', 'questions', 'attempts', 'lectures'));
+    }
+
+    private function examBatches(Request $request)
+    {
+        return collect((array) $request->input('batch'))->map(function ($v) { return (int) $v; })->filter()->unique()->values()->all();
+    }
+
+    /** Validated columns. Old values that don't fit the lists (e.g. type "0", time "00") are kept while unchanged. */
+    private function examData(Request $request, $exam)
+    {
+        $same = function ($f) use ($request, $exam) { return $exam && trim((string) $request->input($f)) === (string) $exam->getOriginal($f); };
+        $patterns = array_keys(self::PATTERNS);
+        $types = ['Premium', 'Free'];
+        $this->validate($request, [
+            'name'            => 'required|string|max:255',
+            'exam_pattern'    => $same('exam_pattern') ? 'nullable|string' : 'required|in:' . implode(',', $patterns),
+            'exam_type'       => $same('exam_type') ? 'nullable|string' : 'required|in:' . implode(',', $types),
+            'exam_in_minutes' => $same('exam_in_minutes') ? 'nullable' : 'required|integer|min:1|max:10000',
+            'ex_time'         => $same('ex_time') ? 'nullable' : 'required|integer|min:1|max:1440',
+            'serial'          => 'nullable|integer|min:0|max:100000',
+            'solve_shet'      => 'nullable|string|max:255',
+            'batch'           => 'required|array|min:1',
+            'batch.*'         => 'integer|exists:memberships,id',
+        ], [
+            'name.required'            => 'Please enter the exam name.',
+            'exam_in_minutes.required' => 'Enter the total marks.',
+            'ex_time.required'         => 'Enter the time in minutes.',
+            'batch.required'           => 'Tick at least one batch; students see exams of their batch.',
+        ]);
+        $solve = trim((string) $request->input('solve_shet'));
+        return [
+            'name'            => trim($request->input('name')),
+            'exam_pattern'    => (string) $request->input('exam_pattern'),
+            'exam_type'       => (string) $request->input('exam_type'),
+            'exam_in_minutes' => (int) $request->input('exam_in_minutes'),
+            'ex_time'         => trim((string) $request->input('ex_time')),
+            'serial'          => (int) $request->input('serial'),
+            'solve_shet'      => $solve === '' ? 'null' : $solve,   // the result pages hide the button for 'null'
+        ];
     }
 
     /**
