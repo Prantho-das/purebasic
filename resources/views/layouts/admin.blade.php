@@ -8,7 +8,7 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @php($adNavGroups = \App\Support\AdminNav::groups())
+    @php($adNavGroups = \App\Support\AdminNav::visibleGroups(Auth::user()))
     @php($adNavCurrent = \App\Support\AdminNav::current(request()))
     <title>{{ $adNavCurrent ? $adNavCurrent['title'].' · ' : '' }}Purebasic Admin</title>
 
@@ -45,12 +45,14 @@
                 <p class="ad-topbar__title">{{ $adNavCurrent['title'] ?? 'Admin' }}</p>
                 <div class="ad-topbar__spacer"></div>
 
+                @if(\App\Support\AdminAccess::can(Auth::user(), 'students.view'))
                 <form class="ad-search" method="get" action="{{ route('admin.find-student') }}" role="search">
                     <i class="fas fa-search" aria-hidden="true"></i>
                     <label for="ad-search-q" class="sr-only">Find a student</label>
                     <input id="ad-search-q" type="search" name="q" value="{{ request()->is('admin/find-student') ? request('q') : '' }}"
                            placeholder="Student ID, mobile or name" autocomplete="off">
                 </form>
+                @endif
 
                 <a class="ad-iconbtn ad-hide-sm" href="{{ url('/') }}" target="_blank" rel="noopener"
                    title="View website" aria-label="View website (opens in a new tab)">
@@ -66,8 +68,8 @@
                         <i class="fas fa-chevron-down" style="font-size:11px;color:var(--ad-faint)" aria-hidden="true"></i>
                     </button>
                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="ad-user-menu">
-                        <div class="dropdown-header">{{ Auth::user()->email }}</div>
-                        <a class="dropdown-item" href="{{ url('admin/view/user/'.Auth::id()) }}">
+                        <div class="dropdown-header">{{ Auth::user()->email }}<br>{{ \App\Support\AdminAccess::roleName(Auth::user()->role) }}</div>
+                        <a class="dropdown-item" href="{{ url('admin/account') }}">
                             <i class="fas fa-user fa-fw mr-2" aria-hidden="true"></i>My account</a>
                         <a class="dropdown-item" href="{{ url('/') }}" target="_blank" rel="noopener">
                             <i class="fas fa-external-link-alt fa-fw mr-2" aria-hidden="true"></i>View website</a>

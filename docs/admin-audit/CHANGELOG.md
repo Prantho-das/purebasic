@@ -428,3 +428,19 @@ No migration.
 * Owner decisions in ADMIN-REDESIGN-PLAN.md §6.
 
 Entries for each implemented change will be added here with: what changed, files, DB impact, how it was tested, how to roll back.
+
+## 2026-12-09: Phase 5 (clean-up, part 1)
+
+* Removed 42 admin Blade views that no route or include reached any more, and the AdminController / BannerController methods that only served them. No route, table or data changed.
+* Not done yet: the stray `</div>` tags in about 80 legacy views. The layout still leaves `.ad-page` open to tolerate them; it renders correctly.
+
+## 2026-12-09: Roles, permissions and the admin activity log
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Roles | **Super admin** is built in and may do everything. Other roles are rows in `admin_roles`, each with permissions in `admin_role_permissions`. A permission is `<module>.view` or `<module>.manage`; modules are the sidebar items. One extra ability: `dues.bulk` (bulk settlement, previously super-admin only). | new migration `2026_12_12_000001_create_admin_roles_tables` (**additive**: 2 new tables and nullable `users.disabled_at`; it stores the old `staff` role with the full access it had, minus the activity log) | `migrate:rollback --step=1` drops only what it added |
+| Enforcement | `admin` middleware (`App\Support\AdminAccess`): GET pages need view; everything else needs manage, except 8 read-only search/loader POSTs. An admin URL that belongs to no module is **super admin only** (fail closed); a test checks every admin route. Admin users and roles: super admin only. The sidebar and the student search box show only what the role can open; other pages show a "No access" page (403). | none | revert commit |
+| Admin users | New list, add and edit screens at the old URLs (`/admin/all/user`, `/admin/create/user`, `/admin/view/user/{id}`), with last sign-in and last activity. "Delete" now **switches an account off** (`disabled_at`): it is signed out and can't sign in, and its history stays. You can't switch off or demote yourself, nor the last active super admin. New "My account" page (`/admin/account`): own name and password (current password required). The old UserController methods, the 3 old views and the unrouted `Admin\UserController` are removed. | none (accounts are never deleted) | revert commit |
+| Activity log | `/admin/activity`: tabs (everything / changes / sign-ins / requests), filters (who, search, subject, dates), before → after details. Logged now: sign-in, sign-out, failed sign-in (attempted e-mail), lockout, password reset, refused switched-off account, and **every data-changing admin request**. A request entry holds the method, URL, route, HTTP status, the message the admin saw, and the submitted fields; fields named like password/token/otp/secret are stored as `[hidden]`, and long values are cut. Read-only pages are not logged. | rows in `admin_activity_log` (existing table) | revert commit |
+
+**Before the migration runs on the server** everything keeps working as before: super admin and staff keep full access, and the Roles page says the migration is needed.

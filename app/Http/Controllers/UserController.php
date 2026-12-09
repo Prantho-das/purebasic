@@ -2,13 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\SafeUpload;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use App\User;
 use App\Student;
-use Carbon\Carbon;
-use Image;
 
 class UserController extends Controller
 {
@@ -16,70 +11,8 @@ class UserController extends Controller
     	$this->middleware('auth');
     }
 
-    public function alluser(){
-    	$alluser=User:: all();
-    	return view('admin.user.all',compact('alluser'));
-    }
-
-    public function view($id){
-    	$data=User:: where('id',$id)->first();
-    	return view('admin.user.view',compact('data'));
-    }
-
-    public function delete($id){
-    	$delete=User:: where('id',$id)->delete();
-    	if ($delete) {
-    		session()->flash('delete','value');
-    		return back();
-    	}else{
-    		session()->flash('error','value');
-    		return back();
-    	}
-    }
-    public function add_user(){
-    	return view('admin.user.add');
-    }
-    public function store(Request $request)
-    {
-        $this->validate($request,[
-          'name'=>'required',
-          'email'=>'required',
-          'password'=>'required|min:6|confirmed',
-        ],[
-          'name.required'=> 'Please enter your name',
-          'email.required'=> 'Please enter your email',
-          'password.required'=>'Plase enter your password at 6 lanth',
-          'password.confirmed'=> 'password did not match',
-        ]);
-
-        $data=[];
-        $data['name']=$request->name;
-        $data['email']=$request->email;
-        $data['password']= Hash::make($request['password']);
-        $data['created_at']=Carbon:: now()->toDateTimeString();
-         if ($request->has('pic')) {
-           $image = $request->file('pic');
 
 
-           $imageName = SafeUpload::image($image, 'uploads/user', 'lc_image', 'pic');
-
-           $data['photo']=$imageName;
-
-        }
-
-        $register=User:: insertGetId($data);
-
-
-
-
-        if ($register) {
-          session()->flash('success','value');
-          return redirect('admin/all/user');
-        }else {
-          session()->flash('error','value');
-          return back();
-        }
-    }
 
 
     public function allstudent(){

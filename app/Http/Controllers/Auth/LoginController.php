@@ -36,4 +36,14 @@ class LoginController extends Controller
     {
         $this->middleware('guest')->except('logout');
     }
+
+    /** A switched-off admin account (users.disabled_at set) cannot sign in. */
+    protected function credentials(\Illuminate\Http\Request $request)
+    {
+        $credentials = $request->only($this->username(), 'password');
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'disabled_at')) {
+            $credentials['disabled_at'] = null;
+        }
+        return $credentials;
+    }
 }

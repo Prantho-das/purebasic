@@ -8,7 +8,7 @@ use App\Services\Admin\AdminActionException;
 use App\Services\Admin\EnrolmentFilters;
 use App\Services\Admin\SettlementService;
 use App\Services\Admin\BulkSettlementService;
-use App\Http\Middleware\AdminMiddleware;
+use App\Support\AdminAccess;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -31,7 +31,7 @@ class DuesController extends Controller
         $sort = $request->query('sort') === 'largest' ? 'largest' : 'oldest';
         $available = SettlementService::available();
         $bulkId = preg_match('/^[0-9a-f-]{36}$/', (string) $request->query('bulk')) ? $request->query('bulk') : null;
-        $isSuperAdmin = AdminMiddleware::roleOf(Auth::user()) === 'super_admin';
+        $isSuperAdmin = AdminAccess::can(Auth::user(), 'dues.bulk');
 
         $outstanding = $this->outstandingQuery($batch, $q, $sub);
         $summary = (clone $outstanding)->selectRaw('count(*) as n, coalesce(sum(bs.payable - bs.paid), 0) as total')->first();
@@ -221,7 +221,7 @@ class DuesController extends Controller
 
     private function requireSuperAdmin()
     {
-        abort_unless(AdminMiddleware::roleOf(Auth::user()) === 'super_admin', 403, 'Only a super admin can settle in bulk.');
+        abort_unless(AdminAccess::can(Auth::user(), 'dues.bulk'), 403, 'Bulk settlement needs the "settle in bulk" permission.');
     }
 
     private function outstandingQuery($batch, $q, $sub)

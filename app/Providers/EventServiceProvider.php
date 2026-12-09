@@ -20,6 +20,11 @@ class EventServiceProvider extends ServiceProvider
         ],
     ];
 
+    /** Admin sign-in trail (activity log). */
+    protected $subscribe = [
+        \App\Listeners\AdminAuthSubscriber::class,
+    ];
+
     /**
      * Register any events for your application.
      *

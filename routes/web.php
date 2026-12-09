@@ -543,11 +543,12 @@ Route::post('admin/help/update', 'HelpController@updateHelp');
 Route::get('/admin/all/student', 'UserController@allstudent')->name('allstudent');
 Route::post('/admin/student/approve/{id}', 'UserController@student_approve')->name('student_approve');
 Route::post('/admin/student/pending/{id}', 'UserController@student_pending')->name('student_pending');
-Route::get('/admin/all/user', 'UserController@alluser')->name('alluser');
-Route::get('/admin/view/user/{id}', 'UserController@view')->name('user.view');
-Route::post('/admin/delete/user/{id}', 'UserController@delete')->name('user.delete');
-Route::get('/admin/create/user', 'UserController@add_user')->name('user.add');
-Route::post('/admin/store/user', 'UserController@store')->name('user.store');
+// Admin accounts (super admins only, see App\Support\AdminAccess). "Delete" switches an account off.
+Route::get('/admin/all/user', 'Admin\AdminUserController@index')->name('alluser');
+Route::get('/admin/view/user/{id}', 'Admin\AdminUserController@edit')->where('id', '[0-9]+')->name('user.view');
+Route::post('/admin/delete/user/{id}', 'Admin\AdminUserController@disable')->where('id', '[0-9]+')->name('user.delete');
+Route::get('/admin/create/user', 'Admin\AdminUserController@create')->name('user.add');
+Route::post('/admin/store/user', 'Admin\AdminUserController@store')->name('user.store');
 
 Route::get('/admin/books', 'VisitorController@all_books')->name('all.books');
 Route::get('/admin/books/add', 'VisitorController@add_books')->name('add.books');
@@ -641,6 +642,22 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
 
     Route::get('/site-settings', 'Admin\AdminController@siteSettingShow')->name('site-settings.index');
     Route::post('/site-settings', 'Admin\AdminController@siteSettingUpdate')->name('site-settings.update');
+
+    // Admin accounts, roles and the activity log (access rules: App\Support\AdminAccess)
+    Route::post('users/{id}', 'Admin\AdminUserController@update')->where('id', '[0-9]+')->name('users.update');
+    Route::post('users/{id}/disable', 'Admin\AdminUserController@disable')->where('id', '[0-9]+')->name('users.disable');
+    Route::post('users/{id}/enable', 'Admin\AdminUserController@enable')->where('id', '[0-9]+')->name('users.enable');
+    Route::get('account', 'Admin\AdminUserController@account')->name('account');
+    Route::post('account', 'Admin\AdminUserController@accountUpdate')->name('account.update');
+
+    Route::get('roles', 'Admin\RoleController@index')->name('roles.index');
+    Route::get('roles/create', 'Admin\RoleController@create')->name('roles.create');
+    Route::post('roles', 'Admin\RoleController@store')->name('roles.store');
+    Route::get('roles/{id}/edit', 'Admin\RoleController@edit')->where('id', '[0-9]+')->name('roles.edit');
+    Route::post('roles/{id}', 'Admin\RoleController@update')->where('id', '[0-9]+')->name('roles.update');
+    Route::post('roles/{id}/delete', 'Admin\RoleController@destroy')->where('id', '[0-9]+')->name('roles.destroy');
+
+    Route::get('activity', 'Admin\ActivityLogController@index')->name('activity');
 });
 
 
