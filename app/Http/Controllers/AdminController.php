@@ -133,9 +133,62 @@ class AdminController extends Controller
     }
 
 
-    function studentsList() {
-        $items = Student::where('status', '!=', '0')->orderBy('updated_at', 'desc')->paginate(100);
-        return view('admin.student_info.all', compact('items'));
+    /**
+     * Student list: ?status=active|archived|all, ?q= (ID, name, e-mail, mobile), ?with=subscription.
+     * Also used by the top-bar search (findStudent) with status "all".
+     */
+    public function studentsList(Request $request, $defaultStatus = 'active')
+    {
+        $status = $request->query('status', $defaultStatus);
+        if (!in_array($status, ['active', 'archived', 'all'], true)) {
+            $status = 'active';
+        }
+        $q = trim((string) $request->query('q', ''));
+        $withSubscription = $request->query('with') === 'subscription';
+        $now = now();
+
+        $base = function ($status) use ($q, $withSubscription, $now) {
+            $query = Student::query();
+            if ($status === 'active') {
+                $query->where('status', '!=', '0');
+            } elseif ($status === 'archived') {
+                $query->where('status', '0');
+            }
+            if ($q !== '') {
+                $query->where(function ($w) use ($q) {
+                    \App\Services\Admin\EnrolmentFilters::studentSearch($w, $q);
+                });
+            }
+            if ($withSubscription) {
+                $query->whereExists(function ($e) use ($now) {
+                    $e->from('batch_students')->whereColumn('batch_students.student_id', 'students.id')
+                        ->where('enroll_status', 1)->where('subscription_end', '>', $now);
+                });
+            }
+            return $query;
+        };
+
+        $items = $base($status)
+            ->select('id', 'name', 'email', 'mobile', 'country', 'photo', 'status', 'created_at', 'updated_at')
+            ->selectSub(function ($c) use ($now) {
+                $c->from('batch_students')->selectRaw('count(*)')->whereColumn('batch_students.student_id', 'students.id')
+                    ->where('enroll_status', 1)->where('subscription_end', '>', $now);
+            }, 'active_subscriptions')
+            ->orderByRaw("status = '0'")
+            ->orderBy('updated_at', 'desc')
+            ->paginate(50)
+            ->appends(array_filter(['status' => $status, 'q' => $q, 'with' => $withSubscription ? 'subscription' : null]));
+
+        $tabs = [];
+        foreach (['active' => 'Active', 'archived' => 'Archived', 'all' => 'All'] as $key => $label) {
+            $tabs[$key] = [
+                'label' => $label,
+                'count' => $base($key)->count(),
+                'url' => url('/admin/student_info') . '?' . http_build_query(array_filter(['status' => $key, 'q' => $q, 'with' => $withSubscription ? 'subscription' : null])),
+            ];
+        }
+
+        return view('admin.student_info.all', compact('items', 'tabs', 'status', 'q', 'withSubscription'));
     }
 
     function mobileList() {
@@ -479,27 +532,10 @@ class AdminController extends Controller
         if ($q === '') {
             return redirect('/admin/student_info');
         }
-
         if (ctype_digit($q) && Student::where('id', $q)->exists()) {
             return redirect('/admin/student_info/' . $q);
         }
-
-        $like = '%' . addcslashes($q, '%_\\') . '%';
-        // Digits only, without a Bangladesh +880 prefix: numbers are stored as 01XXXXXXXXX.
-        $digits = preg_replace('/^880?(?=1)/', '', preg_replace('/\D+/', '', $q));
-
-        $items = Student::where(function ($w) use ($like, $digits) {
-                $w->where('name', 'like', $like)->orWhere('email', 'like', $like);
-                if (strlen($digits) >= 4) {
-                    $w->orWhere('mobile', 'like', '%' . $digits . '%');
-                }
-            })
-            ->orderByRaw("status = '0'")
-            ->orderBy('name')
-            ->paginate(50)
-            ->appends(['q' => $q]);
-
-        return view('admin.student_info.find', compact('items', 'q'));
+        return $this->studentsList($request, 'all');
     }
 
     public function studentById()
@@ -547,35 +583,14 @@ class AdminController extends Controller
     
     
     public function findUserByMobile(Request $request)
-    
     {
-        $items = Student:: where('mobile', 'regexp', $request->mobile)->paginate(100);
-        if(empty($items))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin');
-        }
-        
-        return view('admin.student_info.all', compact('items'));
-
-        
+        return redirect('/admin/student_info?' . http_build_query(['status' => 'all', 'q' => (string) $request->input('mobile')]));
     }
 
 
     public function findUserByName(Request $request)
-    
     {
-        $items = Student:: where('name', 'regexp', $request->name)->paginate(100);
-        
-        if(empty($items))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin');
-        }
-        
-        return view('admin.student_info.all', compact('items'));
-
-
+        return redirect('/admin/student_info?' . http_build_query(['status' => 'all', 'q' => (string) $request->input('name')]));
     }
 
     public function adminAnalytics(Request $request)

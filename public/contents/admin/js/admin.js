@@ -43,17 +43,34 @@
         form.submit();
     }
 
+    // pending: the link or form waiting for the dialog's answer.
     var pending = null;
+    function go(target) {
+        if (target.tagName === 'FORM') { target.setAttribute('data-confirmed', '1'); target.submit(); }
+        else { submitAsPost(target.href); }
+    }
+
+    // Forms (e.g. DELETE forms) can ask too: <form data-confirm="...">.
+    $(document).on('submit', 'form[data-confirm]', function (e) {
+        if (this.getAttribute('data-confirmed')) { return; }
+        e.preventDefault();
+        ask(this, this.getAttribute('data-confirm'));
+    });
+
     $(document).on('click', 'a[data-post]', function (e) {
         if (e.isDefaultPrevented()) { return; }
         e.preventDefault();
         var link = this;
         var message = link.getAttribute('data-confirm');
         if (!message) { submitAsPost(link.href); return; }
+        ask(link, message);
+    });
+
+    function ask(link, message) {
 
         var $dlg = $('#ad-confirm');
         if (!$dlg.length || !$.fn.modal) {           // no dialog on this page: fall back
-            if (window.confirm(message)) { submitAsPost(link.href); }
+            if (window.confirm(message)) { go(link); }
             return;
         }
         pending = link;
@@ -66,11 +83,11 @@
             .text(link.getAttribute('data-confirm-label') || (danger ? 'Yes, continue' : 'Continue'))
             .prop('disabled', false);
         $dlg.modal('show');
-    });
+    }
     $(document).on('click', '[data-ad-confirm-ok]', function () {
         if (!pending) { return; }
         $(this).prop('disabled', true);              // no double submits
-        submitAsPost(pending.href);
+        go(pending);
     });
     $(document).on('hidden.bs.modal', '#ad-confirm', function () { pending = null; });
     $(document).on('shown.bs.modal', '#ad-confirm', function () { $(this).find('[data-ad-confirm-ok]').trigger('focus'); });

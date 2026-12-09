@@ -23,7 +23,7 @@ class AdminShellTest extends TestCase
 
         $this->assertContains('<title>Students · Purebasic Admin</title>', $html);
         $this->assertRegExp('#<a class="ad-nav__link" href="[^"]*/admin/student_info"\s+aria-current="page"\s*>#', $html);
-        $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+        $this->assertSame(1, preg_match_all('#class="ad-nav__link"[^>]*aria-current="page"#', $html));
         $this->assertContains('id="ad-confirm"', $html);
         $this->assertNotContains('sb-admin.min.js', $html);
     }

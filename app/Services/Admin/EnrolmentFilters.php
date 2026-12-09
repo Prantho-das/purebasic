@@ -98,20 +98,30 @@ class EnrolmentFilters
         return $query;
     }
 
-    /** Student ids for a search: exact id, name or e-mail substring, or 4+ mobile digits. */
+    /** Student ids for a search (see studentSearch). */
     public static function matchingStudents($q)
+    {
+        return DB::table('students')->where(function ($w) use ($q) {
+            self::studentSearch($w, $q);
+        })->limit(2000)->pluck('id')->all();
+    }
+
+    /**
+     * Search conditions on a students query: exact id, name or e-mail substring, or 4+ digits of
+     * the mobile number (a +880 prefix is ignored). LIKE wildcards in $q are matched literally.
+     */
+    public static function studentSearch($w, $q)
     {
         $like = '%' . addcslashes($q, '%_\\') . '%';
         $digits = preg_replace('/^880?(?=1)/', '', preg_replace('/\D+/', '', $q));
 
-        return DB::table('students')->where(function ($w) use ($q, $like, $digits) {
-            if (ctype_digit($q)) {
-                $w->orWhere('id', (int) $q);
-            }
-            $w->orWhere('name', 'like', $like)->orWhere('email', 'like', $like);
-            if (strlen($digits) >= 4) {
-                $w->orWhere('mobile', 'like', '%' . $digits . '%');
-            }
-        })->limit(2000)->pluck('id')->all();
+        if (ctype_digit($q)) {
+            $w->orWhere('students.id', (int) $q);
+        }
+        $w->orWhere('students.name', 'like', $like)->orWhere('students.email', 'like', $like);
+        if (strlen($digits) >= 4) {
+            $w->orWhere('students.mobile', 'like', '%' . $digits . '%');
+        }
+        return $w;
     }
 }

@@ -410,3 +410,5 @@ body.ad .ad-btn-danger-solid:hover { background: #912018; border-color: #912018;
     body.ad *, body.ad *::before, body.ad *::after { transition: none !important; animation: none !important; }
 }
 @media (max-width: 767.98px) { .ad-hide-sm { display: none; } }
+.ad-person { display: flex; align-items: center; gap: 10px; }
+.ad-person .ad-avatar { flex: 0 0 auto; }

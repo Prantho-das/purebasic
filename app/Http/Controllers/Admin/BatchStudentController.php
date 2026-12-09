@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\BatchStudent;
 use App\Services\Admin\AdminActionException;
 use App\Services\Admin\EnrolmentFilters;
+use App\Http\Controllers\Admin\Concerns\ReturnsToList;
 use App\Services\Admin\EnrolmentService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class BatchStudentController extends Controller
 {
+    use ReturnsToList;
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -148,21 +151,10 @@ class BatchStudentController extends Controller
         try {
             $message = $enrolments->change($id, $action);
         } catch (AdminActionException $e) {
-            return redirect($this->listUrl())->with('error', $e->getMessage());
+            return redirect($this->listUrl('admin/batch_student'))->with('error', $e->getMessage());
         }
 
-        return redirect($this->listUrl())->with('success', $message);
-    }
-
-    /** Back to the filtered enrolment list the action came from; otherwise the plain list. */
-    private function listUrl()
-    {
-        $list = url('/admin/batch_student');
-        $previous = url()->previous();
-        if ($previous === $list || strpos($previous, $list . '?') === 0) {
-            return $previous;
-        }
-        return 'admin/batch_student';
+        return redirect($this->listUrl('admin/batch_student'))->with('success', $message);
     }
 
     /**

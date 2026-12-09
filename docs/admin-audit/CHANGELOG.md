@@ -212,6 +212,31 @@ No database change; read-only queries only.
   * Actions return to the filtered list, and never to another site.
 * **Roll back:** revert the commit.
 
+## 2026-12-09: Phase 4, step 2 (Payments and Students)
+
+No database change.
+
+* **Payments** (manual submissions, `paidmembers`), in `PaymentFilters` and `payment/index.blade.php`:
+  * The list now starts from the payments. The old query started from enrolments, so 235 payments without a matching enrolment never appeared. They are listed now and marked "No enrolment", without an Approve button, because approval would be refused.
+  * Tabs with counts: Pending (default), Approved, Rejected, Removed, All (everything not removed).
+  * Filter by batch; search by student or transaction ID. 50 rows per page, server-side.
+  * Columns: date, student, batch and plan length, amount, method and transaction, the due on the enrolment approval would use, status with approval date.
+  * "Delete" is now **Remove**: it goes through `PaymentService::archive` (logged) and the row stays under "Removed". Nothing is deleted.
+  * Actions sit behind the confirm dialog and return to the same filtered list. The old POST filter form redirects to the list.
+  * The confirm dialog now also guards forms (`<form data-confirm>`), used for the DELETE form. Tested in Edge.
+* **Students** (`student_info/all.blade.php`):
+  * Tabs: Active (default), Archived, All. Search by ID, name, e-mail or mobile. Filter "Active subscription" uses the same rule as the dashboard, and a test checks the two counts agree.
+  * Each row shows the photo (or the placeholder image), the number of active subscriptions and the last-change date (the sort order).
+  * The top-bar search uses this list, so the separate results page from Phase 3 was removed.
+  * The old "find by mobile" and "find by name" forms redirect to this list. They passed the input to MySQL `REGEXP`, where a stray "(" caused a database error.
+* **Found:** manual submissions stop in December 2023. Since 2024 money received is recorded in `batch_subscription_history.paid`: bKash transactions and payments entered by staff, about 260 rows in 2026 so far. The dashboard money question is still open.
+* **Left for Phase 5:** `payment/all.blade.php` and `batch_student/all_ajax.blade.php` are no longer used.
+* **Checked:**
+  * Screenshots at 1440 and 390 px.
+  * All 82 admin GET pages: same result as before (2 pages need tables the local copy lacks).
+  * Tests: 60 tests, 288 assertions, all passing. New: `PaymentListTest` (tabs, no-enrolment rows, search, logged Remove, old form redirect) and `StudentListTest` (tabs, literal wildcards, subscription count equals the dashboard, old forms safe).
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

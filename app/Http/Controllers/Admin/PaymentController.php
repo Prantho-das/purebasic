@@ -10,6 +10,8 @@ use App\Paidmember;
 use App\Student;
 use App\Services\Admin\AdminActionException;
 use App\Services\Admin\PaymentService;
+use App\Services\Admin\PaymentFilters;
+use App\Http\Controllers\Admin\Concerns\ReturnsToList;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Response;
@@ -19,6 +21,7 @@ use Illuminate\Support\Facades\Mail;
 
 class PaymentController extends Controller
 {
+    use ReturnsToList;
 
     public function __construct()
     {
@@ -26,86 +29,44 @@ class PaymentController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
-     *
-     * @return Response
+     * Manual payment submissions, filtered by URL (?status=&batch=&q=). Starts from the payments,
+     * so payments without a matching enrolment are listed too (and marked).
      */
-
-    public function index()
+    public function index(Request $request)
     {
-        //       $paidmember = Paidmember:: where('status', 1)->orderByRaw('FIELD(is_approve,0) desc')->orderBy('batch_id','desc')->get();
+        $filters = PaymentFilters::fromInput($request->query());
+        if (!isset($filters['status']) && !$request->has('status')) {
+            $filters['status'] = 'pending';
+        }
 
-        // $paidmember = Paidmember:: where('status', 1)->orderBy('batch_id','desc')->get();
+        $items = PaymentFilters::rows($filters)->paginate(50)->appends($filters + ['status' => '']);
 
-        //bt modification
-        $showReport = 0;
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('plan', 'asc')
-            ->get();
+        $others = $filters;
+        unset($others['status']);
+        $tabs = [];
+        foreach (array_merge(['' => 'All'], PaymentFilters::STATUSES) as $key => $label) {
+            $tabs[$key] = [
+                'label' => $label,
+                'count' => PaymentFilters::query($others + ($key ? ['status' => $key] : []))->count(),
+                'url' => url('/admin/payment') . '?' . http_build_query($others + ['status' => $key]),
+            ];
+        }
 
-        return view('admin.payment.all', compact('batchData', 'showReport'));
+        $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
+
+        return view('admin.payment.index', compact('items', 'filters', 'tabs', 'batchData'));
     }
 
+    /** The old POST filter form: same filters, as a bookmarkable GET list. */
     public function PaymentDataLoad(Request $request)
     {
-
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('plan', 'asc')
-            ->get();
-
-        $batchId = $request->batch_id;
-        $appStatus = $request->app_status;
-        $showReport = 1;
-
-        if ($batchId != null)
-        {
-            $paidmember = DB::table('batch_students as s')
-                ->leftJoin('paidmembers as p', 's.id', '=', 'p.reference_id')
-                ->leftJoin('memberships as m', 's.batch_id', '=', 'm.id')
-                ->leftJoin('batch_duration as bd', 'p.sub_id', '=', 'bd.bd_id')
-                ->leftJoin('students as st', 's.student_id', '=', 'st.id')
-                ->where('p.status', 1)
-                ->where('s.batch_id', $batchId)
-                ->select('p.created_at', 'p.id', 'st.name', 'p.student_id', 'st.mobile', 'm.plan', 'bd.bd_duration', 'p.mar', 'p.amount', 'p.transaction', 'p.is_approve', 's.payable', 's.paid', 'st.address')
-                ->get();
-        }
-
-        if ($appStatus != null)
-        {
-            $paidmember = DB::table('batch_students as s')
-                ->leftJoin('paidmembers as p', 's.id', '=', 'p.reference_id')
-                ->leftJoin('memberships as m', 's.batch_id', '=', 'm.id')
-                ->leftJoin('batch_duration as bd', 'p.sub_id', '=', 'bd.bd_id')
-                ->leftJoin('students as st', 's.student_id', '=', 'st.id')
-                ->where('p.status', 1)
-                ->where('p.is_approve', $appStatus)
-                ->select('p.created_at', 'p.id', 'st.name', 'p.student_id', 'st.mobile', 'm.plan', 'bd.bd_duration', 'p.mar', 'p.amount', 'p.transaction', 'p.is_approve', 's.payable', 's.paid', 'st.address')
-                ->get();
-        }
-
-        if ($appStatus != null && $batchId != null)
-        {
-            $paidmember = DB::table('batch_students as s')
-                ->leftJoin('paidmembers as p', 's.id', '=', 'p.reference_id')
-                ->leftJoin('memberships as m', 's.batch_id', '=', 'm.id')
-                ->leftJoin('batch_duration as bd', 'p.sub_id', '=', 'bd.bd_id')
-                ->leftJoin('students as st', 's.student_id', '=', 'st.id')
-                ->where('p.status', 1)
-                ->where('s.batch_id', $batchId)
-                ->where('p.is_approve', $appStatus)
-                ->select('p.created_at', 'p.id', 'st.name', 'p.student_id', 'st.mobile', 'm.plan', 'bd.bd_duration', 'p.mar', 'p.amount', 'p.transaction', 'p.is_approve', 's.payable', 's.paid', 'st.address')
-                ->get();
-        }
-
-        if ($appStatus == null && $batchId == null)
-        {
-            $showReport = 0;
-        }
-
-        return view('admin.payment.all', compact('batchData', 'showReport', 'paidmember'));
-
+        $status = ['0' => 'pending', '1' => 'approved', '2' => 'rejected'];
+        $app = (string) $request->input('app_status');
+        $q = array_filter([
+            'batch' => $request->input('batch_id'),
+            'status' => isset($status[$app]) ? $status[$app] : '',
+        ]);
+        return redirect(url('/admin/payment') . '?' . http_build_query($q + ['status' => '']));
     }
 
     public function approval($id, PaymentService $payments)
@@ -113,14 +74,14 @@ class PaymentController extends Controller
         try {
             $result = $payments->approve($id);
         } catch (AdminActionException $e) {
-            return redirect('admin/payment')->with('error', $e->getMessage());
+            return redirect($this->listUrl('admin/payment'))->with('error', $e->getMessage());
         }
 
         $message = 'Payment approved. The amount was added to the enrolment.';
         if (!$result['notified']) {
             $message .= ' The SMS/e-mail to the student could not be sent.';
         }
-        return redirect('admin/payment')->with('success', $message);
+        return redirect($this->listUrl('admin/payment'))->with('success', $message);
     }
 
     public function reject($id, PaymentService $payments)
@@ -128,10 +89,10 @@ class PaymentController extends Controller
         try {
             $payments->reject($id);
         } catch (AdminActionException $e) {
-            return redirect('admin/payment')->with('error', $e->getMessage());
+            return redirect($this->listUrl('admin/payment'))->with('error', $e->getMessage());
         }
 
-        return redirect('admin/payment')->with('success', 'Payment rejected.');
+        return redirect($this->listUrl('admin/payment'))->with('success', 'Payment rejected.');
     }
 
     /**
@@ -189,23 +150,15 @@ class PaymentController extends Controller
         //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param int $id
-     * @return Response
-     */
-    public function destroy($id)
+    /** "Remove": archives the payment (status 2, logged); nothing is deleted. */
+    public function destroy($id, PaymentService $payments)
     {
-        $item = Paidmember::find($id);
-        if (empty($item)) {
-            session()->flash('error', 'Payment info not exist');
-            return redirect('admin/payment');
+        try {
+            $payments->archive($id);
+        } catch (AdminActionException $e) {
+            return redirect($this->listUrl('admin/payment'))->with('error', $e->getMessage());
         }
-        $item->status = 2;
-        $item->save();
 
-        session()->flash('success', 'Payment deleted successfully');
-        return redirect('admin/payment');
+        return redirect($this->listUrl('admin/payment'))->with('success', 'Payment removed. It is kept under "Removed".');
     }
 }
