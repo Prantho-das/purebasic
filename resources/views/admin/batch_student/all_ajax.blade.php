@@ -48,6 +48,7 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    @include('admin.inc.flash')
                     <div class="table-responsive">
                         <table class="table table-bordered yajra-datatable" width="100%">
                             <thead>

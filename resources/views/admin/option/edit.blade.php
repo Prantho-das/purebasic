@@ -21,7 +21,7 @@
                 Option Update
               </div>
               <div class="col-md-2">
-                 <a href="{{url('admin/all/option/'.$id)}}" class="btn btn-primary"><i class="fas fa-book"></i> All Option</a>
+                 <a href="{{url('admin/all/option/'.$option->question_id)}}" class="btn btn-primary"><i class="fas fa-book"></i> All Option</a>
               </div>
             </div>
           </div>

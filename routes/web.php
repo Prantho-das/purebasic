@@ -467,7 +467,6 @@ Route::post('/admin/paid/member/update', 'PaidmemberController@student_update')-
 
 
 Route::resource('/admin/batch_student', 'Admin\BatchStudentController');
-Route::get('/admin/get_batch_student_ajax', 'Admin\BatchStudentController@getBatchStudent')->name('batch_student_ajax');
 //bt modificaiton
 Route::post('/admin/batch_student/enroll', 'Admin\BatchStudentController@loadData')->name('data-enroll');
 Route::get('/admin/batch_student/{batchId}/enrolled', 'Admin\BatchStudentController@enrolledData');

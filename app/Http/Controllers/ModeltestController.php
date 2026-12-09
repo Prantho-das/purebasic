@@ -145,6 +145,13 @@ class ModeltestController extends Controller
         }
     }
 
+    /** Options of one question ($id = question id); linked from the option add/edit pages. */
+    public function all_option($id)
+    {
+        $option = Option::where('question_id', $id)->orderBy('id')->get();
+        return view('admin.option.all', compact('option', 'id'));
+    }
+
     public function edit_option($id)
     {
         $option = Option::where('id', $id)->first();

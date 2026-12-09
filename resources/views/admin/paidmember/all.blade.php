@@ -11,6 +11,7 @@
                         </div>
                     </div>
                     <div class="card-body">
+                        @include('admin.inc.flash')
                         <div class="row">
                             <div class="col-md-12">
                                 @if(session()->has('delete'))
@@ -44,13 +45,13 @@
                                         @foreach($paidmember as $data)
 											@if($data->students)
                                             <tr class="takbir">
-                                                    <td>{{$data->students->name}}</td>
-                                                    <td style="text-transform: lowercase;">{{$data->students->email}}</td>
+                                                    <td>{{ optional($data->students)->name ?? "—" }}</td>
+                                                    <td style="text-transform: lowercase;">{{ optional($data->students)->email ?? "—" }}</td>
 													@if($data->membership)
-                                                    <td>{{$data->membership->plan}}</td>
+                                                    <td>{{ optional($data->membership)->plan ?? "—" }}</td>
 													@endif
                                                     <td> {{$data->mar}}</td>
-                                                    <td> {{$data->students->taka}}</td>
+                                                    <td> {{ optional($data->students)->taka }}</td>
                                                     <td>{{$data->transaction}}</td>
                                                     @if($data->is_approve ==1)
                                                         <td style="color:green">Approved</td>

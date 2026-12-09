@@ -59,16 +59,22 @@ class AdminController extends Controller
         return view('admin.search.all', compact('paidmember'));
     }
 
+    /**
+     * Archives a student (status 0) and ends their session. This used to delete the
+     * student and all of their payment records; both are now kept.
+     */
     public function student_delete($id)
     {
-        $student = Student:: where('status', 1)->where('id', $id)->first();
-        $delete = Student:: where('status', 1)->where('id', $id)->delete();
-        $delete = Paidmember:: where('status', 1)->where('student_id', $student->id)->delete();
-        if ($delete) {
-            return back();
-        } else {
-            return back();
+        $student = Student::where('id', $id)->first();
+        if (!$student) {
+            return back()->with('error', 'This student no longer exists.');
         }
+
+        $before = ['status' => $student->status];
+        Student::where('id', $id)->update(['status' => '0', 'api_token' => null]);
+        \App\Services\Admin\ActivityLog::record('student.archive', 'students', $student->id, $before, ['status' => '0']);
+
+        return back()->with('success', 'Student archived. Their records are kept.');
     }
 
 
@@ -133,7 +139,7 @@ class AdminController extends Controller
 
 
     function studentsList() {
-        $items = Student::orderBy('updated_at', 'desc')->paginate(100);
+        $items = Student::where('status', '!=', '0')->orderBy('updated_at', 'desc')->paginate(100);
         return view('admin.student_info.all', compact('items'));
     }
 
@@ -187,8 +193,8 @@ class AdminController extends Controller
 
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if (empty($profile)) {
-            Session:: flush('error', 'No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
         return view('user.student_profile', compact('profile'));
@@ -200,8 +206,8 @@ class AdminController extends Controller
 
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if (empty($profile)) {
-            Session:: flush('error', 'No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
         return view('admin.student_profile', compact('profile'));
@@ -222,8 +228,8 @@ class AdminController extends Controller
         
 
         if (empty($profileUpdate)) {
-            Session:: flush('error', 'No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
         return redirect('/admin/updateProfile/user/' . $id);
@@ -236,8 +242,8 @@ class AdminController extends Controller
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
         $enrolledBatches = BatchStudent::where('student_id',$id)->with('course')->latest('updated_at')->get()->chunk(3);
@@ -249,44 +255,94 @@ class AdminController extends Controller
 
 
 
+    /**
+     * Offline payment / manual subscription from the student's payment page.
+     *  - Paid (+ days): starts a new subscription period from today for that many days, sets the
+     *    enrolment's fee and paid amount for the period and adds a history row (the ledger).
+     *  - Days only: moves the end date to today + days.
+     *  - Reference only: sets the reference on the enrolment and on its latest history row.
+     * Works on the latest enrolment row (older duplicates are left alone), in one transaction.
+     */
     function update_subscription($userId, $batchId, Request $request)
     {
+        $request->validate([
+            'addition' => 'nullable|integer|min:1|max:3650|required_with:paid',
+            'fees' => 'nullable|numeric|min:0|max:10000000',
+            'paid' => 'nullable|numeric|min:0|max:10000000',
+            'reference' => 'nullable|string|max:255',
+        ], [
+            'addition.required_with' => 'Enter the duration in days for this payment.',
+        ]);
 
-        $now = Carbon::now();
-
-        
-        if(!is_null($request->paid)){
-            
-                
-                $batchDurationId = DB::table('batch_duration')->where('bd_batch_id', $batchId)->where('bd_duration', $request->addition)->where('bd_fee', $request->fees)->value('bd_id');
-                
-                $batchStudentsUpdate = DB::table('batch_students')->updateOrInsert(['student_id' => $userId, 'batch_id' => $batchId], ['student_id' => $userId, 'batch_id' => $batchId, 
-                'fees' => $request->fees, 'payable' => $request->fees, 'paid' => $request->paid, 'enroll_at' => $now->toDateTimeString(), 
-                'subscription_start' => $now->toDateTimeString(), 'subscription_end' => Carbon::now()->addDays($request->addition), 'enroll_status' => 1,
-                'status' => 1, 'bd_id' => $batchDurationId, 'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString(), 'created_by' => $userId,
-                'updated_by' => $userId]);
-                
-                
-                $batchSubscriptionHistoryUpdate = DB::table('batch_subscription_history')->insert(['student_id' => $userId, 'batch_id' => $batchId,'paid' => $request->paid, 
-                'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString()]);
-
-
-        }
-        
-        
-        if(!is_null($request->addition)){
-            DB::table('batch_students')->where('student_id', $userId)->where('batch_id', $batchId)->update(['subscription_end' => Carbon::now()->addDays($request->addition), 'enroll_status' => 1, 'status' => 1, 'updated_at' => $now->toDateTimeString()]);
-
+        if (!Student::where('id', $userId)->exists() || !Membership::where('id', $batchId)->exists()) {
+            return redirect('/admin/payment/user/' . $userId)->with('error', 'Student or batch not found.');
         }
 
-        if(!is_null($request->reference)){
-            DB::table('batch_students')->where('student_id', $userId)->where('batch_id', $batchId)->update(['reference' => $request->reference]);
-            DB::table('batch_subscription_history')->where('student_id', $userId)->where('batch_id', $batchId)->update(['reference_id' => $request->reference]);
+        $adminId = \Illuminate\Support\Facades\Auth::id();
 
-        }
-        
+        DB::transaction(function () use ($userId, $batchId, $request, $adminId) {
+            $now = Carbon::now();
+            $enrolment = BatchStudent::where('student_id', $userId)->where('batch_id', $batchId)
+                ->latest('id')->lockForUpdate()->first();
+            $before = $enrolment ? $enrolment->only(['fees', 'payable', 'paid', 'subscription_start', 'subscription_end', 'enroll_status', 'reference']) : null;
 
-        return redirect('/admin/payment/user/' . $userId);
+            if (!is_null($request->paid)) {
+                $days = (int) $request->addition;
+                $fees = is_null($request->fees) ? ($enrolment ? $enrolment->fees : null) : $request->fees;
+                $end = $now->copy()->addDays($days)->toDateTimeString();
+                $bdId = DB::table('batch_duration')->where('bd_batch_id', $batchId)
+                    ->where('bd_duration', $days)->where('bd_fee', $fees)->value('bd_id');
+
+                $values = [
+                    'fees' => $fees, 'payable' => $fees, 'paid' => $request->paid,
+                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $end,
+                    'enroll_status' => 1, 'status' => 1, 'bd_id' => $bdId,
+                    'updated_at' => $now->toDateTimeString(), 'updated_by' => $adminId,
+                ];
+                if ($enrolment) {
+                    DB::table('batch_students')->where('id', $enrolment->id)->update($values);
+                    $enrolmentId = $enrolment->id;
+                } else {
+                    $enrolmentId = DB::table('batch_students')->insertGetId($values + [
+                        'student_id' => $userId, 'batch_id' => $batchId, 'enroll_at' => $now->toDateTimeString(),
+                        'created_at' => $now->toDateTimeString(), 'created_by' => $adminId,
+                    ]);
+                }
+
+                DB::table('batch_subscription_history')->insert([
+                    'student_id' => $userId, 'batch_id' => $batchId, 'reference_id' => $request->reference,
+                    'fees' => $fees, 'payable' => $fees, 'paid' => $request->paid,
+                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $end,
+                    'enroll_status' => 1, 'status' => 1,
+                    'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString(), 'created_by' => $adminId,
+                ]);
+            } elseif (!is_null($request->addition) && $enrolment) {
+                DB::table('batch_students')->where('id', $enrolment->id)->update([
+                    'subscription_end' => $now->copy()->addDays((int) $request->addition)->toDateTimeString(),
+                    'enroll_status' => 1, 'status' => 1,
+                    'updated_at' => $now->toDateTimeString(), 'updated_by' => $adminId,
+                ]);
+                $enrolmentId = $enrolment->id;
+            }
+
+            if (!is_null($request->reference) && ($enrolment || isset($enrolmentId))) {
+                $targetId = isset($enrolmentId) ? $enrolmentId : $enrolment->id;
+                DB::table('batch_students')->where('id', $targetId)->update(['reference' => $request->reference]);
+                if (is_null($request->paid)) {
+                    $latestHistory = DB::table('batch_subscription_history')->where('student_id', $userId)
+                        ->where('batch_id', $batchId)->max('id');
+                    if ($latestHistory) {
+                        DB::table('batch_subscription_history')->where('id', $latestHistory)->update(['reference_id' => $request->reference]);
+                    }
+                }
+            }
+
+            $after = BatchStudent::where('student_id', $userId)->where('batch_id', $batchId)->latest('id')->first();
+            \App\Services\Admin\ActivityLog::record('enrolment.manual_subscription', 'batch_students', $after ? $after->id : null, $before,
+                $after ? $after->only(['fees', 'payable', 'paid', 'subscription_start', 'subscription_end', 'enroll_status', 'reference']) : null);
+        });
+
+        return redirect('/admin/payment/user/' . $userId)->with('success', 'Subscription updated.');
     }
 
  
@@ -297,8 +353,8 @@ class AdminController extends Controller
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
          $enrolledBatches = DB::table('batch_students as a')
@@ -320,8 +376,8 @@ class AdminController extends Controller
         
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
         
      
@@ -346,8 +402,8 @@ class AdminController extends Controller
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
          $enrolledBatches = DB::table('batch_students as a')
@@ -367,8 +423,8 @@ class AdminController extends Controller
         $profile = Student:: where('status', 1)->where('id', $id)->first();
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
-            return redirect('/');
+            Session::flash('error', 'No user found');
+            return redirect('/admin/student_info');
         }
 
          $enrolledBatches = DB::table('batch_students as a')
@@ -452,7 +508,7 @@ class AdminController extends Controller
 
         if(empty($profile))
         {
-            Session:: flush('error','No user found');
+            Session::flash('error', 'No user found');
             return redirect('/admin');
         }
         
@@ -468,7 +524,7 @@ class AdminController extends Controller
         $items = Student:: where('mobile', 'regexp', $request->mobile)->paginate(100);
         if(empty($items))
         {
-            Session:: flush('error','No user found');
+            Session::flash('error', 'No user found');
             return redirect('/admin');
         }
         
@@ -485,7 +541,7 @@ class AdminController extends Controller
         
         if(empty($items))
         {
-            Session:: flush('error','No user found');
+            Session::flash('error', 'No user found');
             return redirect('/admin');
         }
         

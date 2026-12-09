@@ -131,7 +131,8 @@ class BatchpackateController extends Controller
 
             $cover_image = $imageName;
         }else{
-            $cover_image = NULL;
+            // No new file chosen: keep the current cover image (it used to be wiped).
+            $cover_image = Batchpackage::where('id', $id)->value('cover_image');
         }
 
     	$update = Batchpackage::where('id',$id)->update([
@@ -153,8 +154,7 @@ class BatchpackateController extends Controller
 			   'showing_status' => $request->showing_status,
 			   'batch_category' => $request->batch_category,
     	]);
-    	if ($update) {
-            return redirect('admin/batchPackage');
-    	}
+    	// update() returns 0 when nothing changed; that is not an error
+    	return redirect('admin/batchPackage');
     }
 }

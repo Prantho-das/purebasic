@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\SafeUpload;
+use App\Services\Admin\AdminActionException;
+use App\Services\Admin\PaymentService;
 use Illuminate\Http\Request;
 use App\Paidmember;
 use App\Student;
@@ -23,43 +25,30 @@ class PaidmemberController extends Controller
         return view('admin.paidmember.all', compact('paidmember'));
     }
 
-    public function approveMember($id)
+    public function approveMember($id, PaymentService $payments)
     {
-        $approve = Paidmember:: where('status', 1)->where('is_approve', 0)->where('id', $id)->update([
-            'is_approve' => 1,
-            'approved_at' => date('Y-m-d H:i:s'),
-        ]);
-        $paid_member = Paidmember::where('id', $id)->where('status', 1)->where('is_approve', 1)->first();
-        $batch_info = Membership::where('id', $paid_member->batch_id)->first();
-
-
-        $sudent_update = Student::where('id', $paid_member->student_id)->update([
-            'student_id' => $batch_info->yr . $batch_info->batch_id . $paid_member->student_id,
-            'is_approve' => 1,
-        ]);
-        if ($approve) {
-            session()->flash('approve', 'value');
-            return back();
-        } else {
-            return back();
+        try {
+            $result = $payments->approve($id);
+        } catch (AdminActionException $e) {
+            return back()->with('error', $e->getMessage());
         }
+
+        session()->flash('approve', 'value');
+        return back();
     }
 
 
-    public function memberdelete($id)
+    /** Hides the payment record (status 2). It used to delete the payment and the student account. */
+    public function memberdelete($id, PaymentService $payments)
     {
-        $delete_id = Paidmember:: where('status', 1)->where('id', $id)->first();
-        $delete = Paidmember:: where('status', 1)->where('id', $id)->delete();
-        $delete = Student:: where('id', $delete_id->student_id)->delete();
-
-        if ($delete) {
-            session()->flash('delete', 'value');
-            return back();
-        } else {
-            return back();
+        try {
+            $payments->archive($id);
+        } catch (AdminActionException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-
+        session()->flash('delete', 'value');
+        return back();
     }
 
     public function memberview($id)

@@ -41,7 +41,7 @@ class BatchCategoryController extends Controller {
         ]);
 
         if ($validator->fails()) {
-            return redirect('batch-categories/create')
+            return redirect()->route('admin.batch-categories.create')
                 ->withErrors($validator)
                 ->withInput();
         }
@@ -59,9 +59,9 @@ class BatchCategoryController extends Controller {
             ->with('success', 'ক্যাটাগরি তৈরি হয়েছে!');
     }
 
+    /** There is no separate detail page; the edit page shows everything about a category. */
     public function show(BatchCategory $batchCategory) {
-        $batchCategory->load(['admissions', 'children']);
-        return view('admin.batch-categories.show', compact('batchCategory'));
+        return redirect()->route('admin.batch-categories.edit', $batchCategory->id);
     }
 
     public function edit(BatchCategory $batchCategory) {

@@ -236,11 +236,14 @@ class BatchSubscriptionHistoryController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+    /** Enrolment money and dates are edited on the student's page (Update subscription). */
     public function edit($id)
     {
-        $item = BatchStudent::find($id);
-        dd($item);
-        return view('admin.batch_subscription.edit',compact('item'));
+        $item = BatchSubscriptionHistory::find($id);
+        if (!$item) {
+            return redirect()->back()->with('error', 'This record no longer exists.');
+        }
+        return redirect('/admin/student_info/' . $item->student_id);
     }
 
     /**

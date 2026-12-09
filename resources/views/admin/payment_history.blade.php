@@ -3,7 +3,16 @@
 
 
     <div class="profileContainer">
-    
+
+        @if (session('success') || session('error') || $errors->any())
+            <div role="{{ (session('error') || $errors->any()) ? 'alert' : 'status' }}"
+                 style="max-width: 720px; margin: 1rem auto; padding: .75rem 1rem; border-radius: 8px; border: 1px solid {{ (session('error') || $errors->any()) ? '#f3c2bd' : '#b7e4c7' }}; background: {{ (session('error') || $errors->any()) ? '#fef3f2' : '#ecfdf3' }}; color: {{ (session('error') || $errors->any()) ? '#b42318' : '#067647' }};">
+                @if (session('success'))<div>{{ session('success') }}</div>@endif
+                @if (session('error'))<div>{{ session('error') }}</div>@endif
+                @foreach ($errors->all() as $message)<div>{{ $message }}</div>@endforeach
+            </div>
+        @endif
+
         <div class="row">
             
             <div class="col-4">&nbsp</div>

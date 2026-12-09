@@ -46,6 +46,74 @@
 
 **Not done (waiting for owner decisions):** 1.5 bKash, 1.6 student profile upload, 1.7 SQL dump removal and key rotation.
 
+## 2026-12-09: Phase 2 (correctness)
+
+### 2.1 One approval path for payments and enrolments
+* New `App\Services\Admin\PaymentService` handles approve, reject and archive, and new `EnrolmentService` handles approve, reject, activate and deactivate. Each runs in one database transaction with the rows locked.
+* Both payment screens use the payment service: "Payment Info" (`Admin\PaymentController`) and the older "Paid member" screen (`PaidmemberController`).
+* **Bug fixed, larger than the audit said.** `hasActiveSubscription` used `=` instead of `==`. Because of operator precedence it *always* answered "no subscription", so every approval restarted the subscription from today: approving a second instalment reset an active student's dates and lost their remaining days. Now a running subscription keeps its dates and the amount is added to `paid`.
+* **Other approval fixes:**
+  * The payment is applied to the student's **latest** enrolment row for the batch, not the oldest duplicate.
+  * The same payment can't be approved twice; the old code had no lock, so a double click added the amount twice.
+  * An approved payment can't be "rejected" (that left the enrolment active while the payment showed rejected).
+  * A payment for a student with no enrolment is refused with a message instead of being marked approved.
+  * The old "Paid member" approve only flagged the payment and never enrolled the student. It now enrols, and no longer rewrites the student's display ID.
+* If the SMS or e-mail fails, the approval still stands and the admin is told that the notice wasn't sent. Before, the page crashed after the database had already been changed.
+* Success and error messages are shown on the payment, enrolment, paid-member and search lists (new `admin/inc/flash` partial).
+
+### 2.2 Bug fixes
+* **Admin no longer logged out:** a failed student lookup used `Session::flush()` (11 places in `AdminController`), which logged the admin out. It now shows a message, and the admin stays in the admin area instead of being sent to the public homepage.
+* **Debug pages removed:** the enrolment and payment-history `edit()` pages printed a debug dump (`dd()`); they now open the student's page.
+* **Option list works:** `/admin/all/option/{id}` now works; the method didn't exist. The option edit page also links to the right question.
+* **Batch category:** validation errors on create no longer go to a 404, and the missing "show" page now opens the edit page.
+* **Batch package images kept:** editing a batch package without choosing a new image no longer erases the current cover image.
+* **Manual subscription form** (student › payment page):
+  * "Paid" now requires "days"; before, the subscription ended immediately.
+  * Values are validated.
+  * Only the latest enrolment row is changed.
+  * The admin, not the student, is recorded as the author.
+  * The reference goes only on the new or latest history row, not on all of them.
+  * It runs in one transaction, and messages and errors are shown on the page.
+* **Payment lists:** the "Paid member" and search lists no longer crash on payments whose student or batch is missing (orphan rows); those cells show "—".
+* Removed a route to a controller method that never existed.
+
+### 2.3 Archive instead of delete
+* **Payment "delete"** (`/admin/paid/member/delete`) now sets `status = 2`, the value already used for removed payments. It used to delete the payment **and the student account**.
+* **Student "delete"** sets `status = '0'` and clears the session token, so the student is logged out and the normal login refuses them. All payment records are kept.
+* **Batch "delete"** sets `status = 0`. The batch leaves the admin lists, and its enrolments, payments, lectures and exams keep their link.
+* **Limitation (student side, not changed):** three other student login paths (`StudentController:293`, `:1245` and the API login) don't check `status`, so an archived student could still sign in through them. This needs your approval to fix.
+* Exams and lectures are still deleted as before. They are content, and their students' answers stay in the database either way.
+
+### 2.4 Activity log
+* New table `admin_activity_log` (migration `2026_12_10_000002`).
+* Records who did what, with before and after values, for: payment approve, reject and archive; enrolment status changes; manual subscriptions; student and batch archive.
+* Until the migration is run, entries go to the Laravel log, so nothing fails.
+
+### 2.5 Indexes
+* Migration `2026_12_10_000003` adds 16 secondary indexes (list in DATABASE-AUDIT.md §3).
+* It only creates indexes that don't exist yet, and `down()` drops only these.
+* On a copy of the 1.8M-row answers table the slowest index took 3.3 s locally, and a lookup on that table went from a full scan to 1 row.
+* Migrate, rollback and re-migrate were tested on the test database. **None of the three new migrations has been run on the real local database or the server.**
+
+**Tests:** 28 tests, 86 assertions, all passing. New ones cover:
+* approval enrols and starts a 30-day subscription;
+* a second instalment keeps the dates (the regression);
+* no double approval;
+* the latest duplicate row is used;
+* refusal without an enrolment;
+* reject rules;
+* the old "Paid member" approve enrols;
+* "Paid member" delete keeps the student;
+* enrolment changes are logged;
+* manual subscription rules;
+* student and batch archiving;
+* the repaired pages;
+* not-found no longer logs the admin out.
+
+Every page touched renders 200 against the local copy.
+
+**Found, not a code bug:** the Gallery page needs a `notics` table. It is missing from the local copy but present in the older SQL dump, so production probably has it.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

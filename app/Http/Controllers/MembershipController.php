@@ -98,15 +98,24 @@ class MembershipController extends Controller
         }
     }
 
+    /**
+     * Archives a batch (status 0): it leaves the admin lists but the row stays, so its
+     * enrolments, payments, lectures and exams keep their batch. It used to be deleted.
+     */
     public function delete($id)
     {
-        $delete = Membership:: where('id', $id)->delete();
-        if ($delete) {
-            session()->flash('delete');
-            return redirect('admin/addmition/batch');
-        } else {
-            return back();
+        $batch = Membership::find($id);
+        if (!$batch) {
+            return back()->with('error', 'This batch no longer exists.');
         }
+
+        $before = ['status' => $batch->status];
+        $batch->status = 0;
+        $batch->save();
+        \App\Services\Admin\ActivityLog::record('batch.archive', 'memberships', $batch->id, $before, ['status' => 0]);
+
+        session()->flash('delete');
+        return redirect('admin/addmition/batch');
     }
 
     //bt modification add batch duration

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BatchStudent;
+use App\Services\Admin\AdminActionException;
+use App\Services\Admin\EnrolmentService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
@@ -123,69 +125,35 @@ class BatchStudentController extends Controller
     }
     
 
-    public function approve($id)
+    public function approve($id, EnrolmentService $enrolments)
     {
-        $item = BatchStudent::find($id);
-        if(empty($item))
-        {
-            session()->flash('error', 'Enrollment information not exist');
-            return redirect('admin/batch_student');
-        }
-
-        $item->enroll_status=1;
-        $item->save();
-
-        session()->flash('error', 'Successfully approved');
-        return redirect('admin/batch_student');
+        return $this->changeStatus($enrolments, $id, 'approve');
     }
 
-    public function reject($id)
+    public function reject($id, EnrolmentService $enrolments)
     {
-        $item = BatchStudent::find($id);
-        if(empty($item))
-        {
-            session()->flash('error', 'Enrollment information not exist');
-            return redirect('admin/batch_student');
-        }
-
-        $item->enroll_status=2;
-        $item->save();
-
-        session()->flash('error', 'Successfully Rejected');
-        return redirect('admin/batch_student');
+        return $this->changeStatus($enrolments, $id, 'reject');
     }
 
-
-    public function activate($id)
+    public function activate($id, EnrolmentService $enrolments)
     {
-        $item = BatchStudent::find($id);
-        if(empty($item))
-        {
-            session()->flash('error', 'Enrollment information not exist');
-            return redirect('admin/batch_student');
-        }
-
-        $item->enroll_status=1;
-        $item->save();
-
-        session()->flash('error', 'Successfully Activated');
-        return redirect('admin/batch_student');
+        return $this->changeStatus($enrolments, $id, 'activate');
     }
 
-    public function deactivate($id)
+    public function deactivate($id, EnrolmentService $enrolments)
     {
-        $item = BatchStudent::find($id);
-        if(empty($item))
-        {
-            session()->flash('error', 'Enrollment information not exist');
-            return redirect('admin/batch_student');
+        return $this->changeStatus($enrolments, $id, 'deactivate');
+    }
+
+    private function changeStatus(EnrolmentService $enrolments, $id, $action)
+    {
+        try {
+            $message = $enrolments->change($id, $action);
+        } catch (AdminActionException $e) {
+            return redirect('admin/batch_student')->with('error', $e->getMessage());
         }
 
-        $item->enroll_status=2;
-        $item->save();
-
-        session()->flash('error', 'Successfully deactivated');
-        return redirect('admin/batch_student');
+        return redirect('admin/batch_student')->with('success', $message);
     }
 
     /**
@@ -226,11 +194,14 @@ class BatchStudentController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+    /** Enrolment money and dates are edited on the student's page (Update subscription). */
     public function edit($id)
     {
         $item = BatchStudent::find($id);
-        dd($item);
-        return view('admin.batch_student.edit',compact('item'));
+        if (!$item) {
+            return redirect()->back()->with('error', 'This record no longer exists.');
+        }
+        return redirect('/admin/student_info/' . $item->student_id);
     }
 
     /**
