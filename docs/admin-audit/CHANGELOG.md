@@ -258,6 +258,27 @@ No database structure change. One behaviour change, to protect data: removing a 
   * Tests: 64 tests, 312 assertions, all passing. New `BatchScreensTest`: fees, card and active count per batch, the "None" marker, archive and restore are logged, removing a card keeps it, the batch is preselected.
 * **Roll back:** revert the commit. If a card was removed after this change, set its `status` back to 1.
 
+## 2026-12-09: Settle old dues by hand (owner request)
+
+**Needs one migration on the server:** `2026_12_11_000001_create_enrolment_settlements_table` (creates one new table; no existing table or row is touched). Until it runs, the pages work but settling is switched off with a notice.
+
+* **Outstanding dues** (`/admin/dues`, sidebar under Students):
+  * Approved enrolments where payable is more than paid. Pending and rejected requests are not debts and are not listed.
+  * The header shows the count and total for the current filters.
+  * Filters: student, batch, subscription over or still running. Order: oldest first, or largest due.
+* **Settle** (`/admin/dues/{enrolment}`), one enrolment at a time; no bulk action:
+  * **Paid earlier:** money received outside the system. Adds the amount to `paid`. Needs the date received; the reference is optional.
+  * **Waived:** written off. Lowers `payable`. Needs a reason.
+  * The amount can't exceed the due. Every settlement asks for confirmation first.
+  * Each settlement is a row in `enrolment_settlements`, holding payable and paid before and after, who recorded it and when, and is also written to the activity log.
+  * **No renewal-history row is created,** so old money doesn't count as today's income. A future money tile can count settlements by their "received on" date.
+* **Undo:** reverses one settlement's amount (later changes to the enrolment are kept), at most once, logged. The Settlements tab lists every settlement, undone ones included.
+* On the Enrolments list, an approved row's due amount links to its settle page.
+* **Checked:**
+  * The migration was applied to the test database only. Screenshots of the list and the form were taken with one temporary fixture row in the test database, removed afterwards.
+  * Tests: 70 tests, 356 assertions, all passing. New `DuesSettlementTest`: approved-only list and totals; paid and waived effects with before/after records; no renewal-history row; validation (more than the due, missing date, future date, missing reason, unknown kind) changes nothing; undo restores the due and can't run twice; redirects never leave the site.
+* **Roll back:** revert the commit. Settlements already saved have changed `batch_students.paid` or `payable`. Undo them first: each row holds the before values.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

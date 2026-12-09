@@ -101,7 +101,7 @@
                                 @endif
                             </td>
                             <td class="num">{{ number_format((float) $e->paid) }}</td>
-                            <td class="num">@if($due > 0)<span class="ad-warn-text">{{ number_format($due) }}</span>@else<span class="ad-zero">0</span>@endif</td>
+                            <td class="num">@if($due > 0)@if($e->enroll_status == 1)<a class="ad-warn-text" href="{{ route('admin.dues.show', $e->id) }}" title="Settle this due">{{ number_format($due) }}</a>@else<span class="ad-warn-text">{{ number_format($due) }}</span>@endif @else<span class="ad-zero">0</span>@endif</td>
                             <td class="ad-cell-sub">{{ $e->reference ?: '—' }}</td>
                             <td>
                                 @if($e->enroll_status == 0)

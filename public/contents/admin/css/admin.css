@@ -415,3 +415,8 @@ body.ad .ad-btn-danger-solid:hover { background: #912018; border-color: #912018;
 .ad-thumb { width: 56px; height: 36px; border-radius: 6px; object-fit: cover; background: var(--ad-subtle); border: 1px solid var(--ad-border); flex: 0 0 auto; }
 body.ad .ad-pill { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--ad-border); background: var(--ad-subtle); color: var(--ad-text-2); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: none; }
 body.ad .ad-pill:hover { border-color: var(--ad-border-strong); color: var(--ad-text); }
+.ad-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; padding: 16px 18px; }
+.ad-dl dt { color: var(--ad-muted); font-weight: 500; }
+.ad-dl dd { margin: 0; color: var(--ad-text); }
+.ad-legend { font-size: 14px; font-weight: 500; color: var(--ad-text-2); margin-bottom: 6px; }
+.ad-form .custom-control-label { font-weight: 400; }

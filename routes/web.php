@@ -468,6 +468,11 @@ Route::post('/admin/paid/member/update', 'PaidmemberController@student_update')-
 
 
 
+// Outstanding dues and manual settlement of old ones (Admin\DuesController).
+Route::get('/admin/dues', 'Admin\DuesController@index')->name('admin.dues');
+Route::get('/admin/dues/{id}', 'Admin\DuesController@show')->where('id', '[0-9]+')->name('admin.dues.show');
+Route::post('/admin/dues/{id}', 'Admin\DuesController@store')->where('id', '[0-9]+')->name('admin.dues.store');
+Route::post('/admin/dues/settlements/{id}/undo', 'Admin\DuesController@undo')->where('id', '[0-9]+')->name('admin.dues.undo');
 Route::resource('/admin/batch_student', 'Admin\BatchStudentController');
 //bt modificaiton
 Route::post('/admin/batch_student/enroll', 'Admin\BatchStudentController@loadData')->name('data-enroll');

@@ -22,6 +22,7 @@ class AdminNav
                     'match' => ['admin/student_info*', 'admin/find-student*', 'admin/profile/user/*', 'admin/updateProfile/*', 'admin/payment/user/*', 'admin/lecture/user/*', 'admin/live_class/user/*', 'admin/discussion/user/*', 'admin/exam/user/*', 'admin/modeltest/user/*', 'admin/all/student', 'admin/search*']],
                 ['title' => 'Enrolments', 'icon' => 'fa-user-check', 'url' => url('/admin/batch_student'), 'match' => ['admin/batch_student*', 'admin/get_batch_student*']],
                 ['title' => 'Payments', 'icon' => 'fa-receipt', 'url' => url('/admin/payment'), 'match' => ['admin/payment', 'admin/payment/report*', 'admin/paid/member*', 'admin/due/member*']],
+                ['title' => 'Outstanding dues', 'icon' => 'fa-hand-holding-usd', 'url' => url('/admin/dues'), 'match' => ['admin/dues*']],
                 ['title' => 'Renewal history', 'icon' => 'fa-history', 'url' => url('/admin/payment_history'), 'match' => ['admin/payment_history*']],
                 ['title' => 'Phone lists', 'icon' => 'fa-phone', 'url' => url('/admin/mobile_info'), 'match' => ['admin/mobile_info*', 'admin/whatsapp_info*']],
             ]],
