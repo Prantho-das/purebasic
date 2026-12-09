@@ -285,8 +285,8 @@ Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');
 Route::get('/admin/profile/user/{id}', 'AdminController@profile_admin');
 
-Route::get('/admin/updateProfile/user/{id}', 'AdminController@view_profile_admin');
-Route::post('/admin/updateProfile/user/{id}', 'AdminController@update_user_profile');
+Route::get('/admin/updateProfile/user/{id}', 'Admin\StudentProfileController@edit')->where('id', '[0-9]+')->name('admin.student.edit');
+Route::post('/admin/updateProfile/user/{id}', 'Admin\StudentProfileController@update')->where('id', '[0-9]+');
 
 Route::get('/admin/payment/user/{id}', 'AdminController@payment_admin');
 Route::post('/admin/updateSubscription/user/{userId}/batch/{batchId}', 'AdminController@update_subscription');

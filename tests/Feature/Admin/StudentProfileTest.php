@@ -47,4 +47,54 @@ class StudentProfileTest extends TestCase
     {
         $this->get('/admin/student_info/999999999')->assertNotFound();
     }
+
+    // ---------------------------------------------------------------- edit
+
+    private function form(array $over = [])
+    {
+        return $over + ['name' => 'Zz Edited', 'mobile' => '01711111111'];
+    }
+
+    public function test_edit_saves_fields_and_logs_without_the_password()
+    {
+        $s = $this->student(['name' => 'Zz Before', 'mobile' => '01700000001']);
+        $this->get('/admin/updateProfile/user/' . $s)->assertOk()->assertSee('Edit profile');
+
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['mobile' => '01700000001', 'BMDC' => 'A-123',
+            'password' => 'secret12', 'password_confirmation' => 'secret12']))
+            ->assertRedirect(route('admin.student', $s))->assertSessionHas('success');
+
+        $row = $this->row('students', $s);
+        $this->assertSame('Zz Edited', $row->name);
+        $this->assertSame('A-123', $row->BMDC);
+        $this->assertSame(md5('secret12'), $row->password);
+        $log = DB::table('admin_activity_log')->where('action', 'student.update')->where('subject_id', $s)->first();
+        $this->assertContains('Zz Before', $log->before);
+        $this->assertNotContains(md5('secret12'), $log->after);
+        $this->assertNotContains('secret12', $log->after);
+    }
+
+    public function test_edit_validates_password_and_sign_in_names()
+    {
+        $s = $this->student(['mobile' => '01700000002']);
+        $this->student(['mobile' => '01799999999', 'email' => 'taken@example.test']);
+        $before = $this->row('students', $s)->password;
+
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['password' => 'secret12', 'password_confirmation' => 'other']))
+            ->assertSessionHasErrors('password');
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['mobile' => '01799999999']))->assertSessionHasErrors('mobile');
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['email' => 'taken@example.test']))->assertSessionHasErrors('email');
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['mobile' => 'abc']))->assertSessionHasErrors('mobile');
+        $this->assertSame($before, $this->row('students', $s)->password);
+        $this->assertSame('01700000002', $this->row('students', $s)->mobile);
+    }
+
+    public function test_an_existing_duplicate_mobile_does_not_block_other_edits()
+    {
+        $this->student(['mobile' => '01788888888']);
+        $s = $this->student(['mobile' => '01788888888']);
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['mobile' => '01788888888', 'name' => 'Zz Dup']))->assertSessionHasNoErrors();
+        $this->assertSame('Zz Dup', $this->row('students', $s)->name);
+        $this->get('/admin/updateProfile/user/999999999')->assertNotFound();
+    }
 }

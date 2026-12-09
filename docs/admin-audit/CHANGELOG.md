@@ -405,6 +405,23 @@ No migration. Website content (`/admin/cms`) was already redesigned and is uncha
   * Smoke unchanged.
 * **Roll back:** revert the commit.
 
+## 2026-12-09: Student edit-profile page (owner request)
+
+No migration.
+
+* `/admin/updateProfile/user/{id}` (now `Admin\StudentProfileController@edit/update`). Before, it rendered inside the public website layout as six raw inputs: no validation, and the new password typed into a plain text box.
+* **Form:** admin layout with sections for name and sign-in, professional, personal and password. It covers all 14 profile columns; before, only name, mobile, e-mail and address.
+* **Validation:**
+  * Required name and mobile; phone format; e-mail format.
+  * **A changed mobile or e-mail is refused if another active student signs in with it.** Existing duplicates (101 mobiles, 231 e-mails) don't block other edits.
+* **Password:**
+  * Optional, masked, typed twice, at least 6 characters.
+  * Still stored as MD5, because the student login checks MD5.
+* **Logged:** only changed fields are saved and logged, never the password. Afterwards the page returns to the student profile with what changed.
+* **Checked:** 103 tests, 574 assertions, all passing (3 new in `StudentProfileTest`). Smoke unchanged.
+* **For the owner:** student passwords are MD5 hashes, which are weak. Moving to bcrypt needs a change to the student login (rehash on next sign-in). That's outside admin scope; it needs approval.
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

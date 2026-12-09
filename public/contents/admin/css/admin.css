@@ -435,3 +435,5 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 /* Media thumbnails in content lists */
 .ad-media-thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ad-border); background: var(--ad-subtle); display: block; }
 .ad-media-thumb--cover { width: 56px; height: 76px; }
+.ad-grid-main > div > .ad-card + .ad-card, .ad-grid-main > div + div .ad-card + .ad-card { margin-top: 16px; }
+@media (min-width: 1100px) { .ad-form-actions { position: sticky; top: 76px; } }

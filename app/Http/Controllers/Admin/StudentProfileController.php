@@ -83,4 +83,99 @@ class StudentProfileController extends Controller
             'settlements' => $settlements,
         ]);
     }
+
+    /** Fields an admin may edit, label => column. */
+    const FIELDS = [
+        'name' => 'Name', 'mobile' => 'Mobile', 'whatsapp_number' => 'WhatsApp', 'email' => 'E-mail',
+        'BMDC' => 'BMDC no.', 'medical' => 'Medical college', 'sessionn' => 'Session', 'position' => 'Position',
+        'qualification' => 'Qualification', 'levell' => 'Level', 'gender' => 'Gender', 'birth' => 'Date of birth',
+        'country' => 'Country', 'address' => 'Address',
+    ];
+
+    public function edit($studentId)
+    {
+        $s = DB::table('students')->where('id', $studentId)->first();
+        abort_if(!$s, 404);
+        return view('admin.student_profile', ['s' => $s]);
+    }
+
+    /**
+     * Save profile fields and, optionally, a new password.
+     * Students sign in with e-mail or mobile, so a CHANGED mobile or e-mail must not belong to another
+     * account (old duplicates are left alone). Passwords are stored as md5 because the student login
+     * still checks md5; the password itself is never logged.
+     */
+    public function update(\Illuminate\Http\Request $request, $studentId)
+    {
+        $s = DB::table('students')->where('id', $studentId)->first();
+        abort_if(!$s, 404);
+
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'mobile' => ['required', 'string', 'max:20', 'regex:/^\+?[0-9 \-]{6,20}$/'],
+            'whatsapp_number' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 \-]{6,20}$/'],
+            'email' => 'nullable|email|max:255',
+            'BMDC' => 'nullable|string|max:255',
+            'medical' => 'nullable|string|max:255',
+            'sessionn' => 'nullable|string|max:255',
+            'position' => 'nullable|string|max:50',
+            'qualification' => 'nullable|string|max:255',
+            'levell' => 'nullable|string|max:255',
+            'gender' => 'nullable|in:male,female,other',
+            'birth' => 'nullable|string|max:255',
+            'country' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'password' => 'nullable|string|min:6|max:100|confirmed',
+        ], [
+            'mobile.regex' => 'Enter a phone number: digits, spaces, dashes and an optional +.',
+            'whatsapp_number.regex' => 'Enter a phone number: digits, spaces, dashes and an optional +.',
+            'password.confirmed' => 'The two passwords do not match.',
+        ]);
+
+        $taken = function ($column, $value) use ($s) {
+            return $value !== null && $value !== '' && $value !== $s->$column
+                && DB::table('students')->where($column, $value)->where('id', '!=', $s->id)->where('status', '!=', '0')->exists();
+        };
+        $errors = [];
+        if ($taken('mobile', $data['mobile'])) {
+            $errors['mobile'] = 'Another student already signs in with this mobile number.';
+        }
+        if ($taken('email', $data['email'] ?? null)) {
+            $errors['email'] = 'Another student already signs in with this e-mail.';
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+
+        $update = [];
+        foreach (array_keys(self::FIELDS) as $col) {
+            $v = isset($data[$col]) ? trim((string) $data[$col]) : '';
+            $v = $v === '' ? null : $v;
+            if ($col === 'name' || $col === 'mobile') {
+                $v = (string) $v;
+            }
+            if ((string) $v !== (string) $s->$col) {
+                $update[$col] = $v;
+            }
+        }
+        $passwordChanged = !empty($data['password']);
+        if ($passwordChanged) {
+            $update['password'] = md5($data['password']);
+        }
+        if (!$update) {
+            return redirect()->route('admin.student', $s->id)->with('success', 'Nothing changed.');
+        }
+        $update['updated_at'] = Carbon::now();
+        DB::table('students')->where('id', $s->id)->update($update);
+
+        $logged = array_diff_key($update, ['password' => 1, 'updated_at' => 1]);
+        \App\Services\Admin\ActivityLog::record('student.update', 'students', (int) $s->id,
+            array_intersect_key((array) $s, $logged), $logged + ($passwordChanged ? ['password' => '(changed)'] : []));
+
+        $what = array_values(array_intersect_key(self::FIELDS, $logged));
+        if ($passwordChanged) {
+            $what[] = 'password';
+        }
+        return redirect()->route('admin.student', $s->id)->with('success', 'Saved: ' . implode(', ', $what) . '.');
+    }
 }
