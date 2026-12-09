@@ -1498,4 +1498,22 @@
   .skill-development-main .linked-course-parent .swiper {
     padding: 0 0px;
   }
-}/*# sourceMappingURL=responsive.css.map */
+}
+
+/* Decorative shapes in the batch sliders and locations sections cover the section title on
+   phones and tablets (the title spans the full width there), so hide them below 992px. */
+@media (max-width: 991px) {
+  .hsc-main .shape,
+  .hsc-main .shape-2,
+  .offline-branch-main .shape-1,
+  .offline-branch-main .shape-2 {
+    display: none;
+  }
+}
+/* Keep section titles above any decorative shape that still overlaps at in-between widths */
+.hsc-main .section-title-space,
+.offline-branch-main .section-title-space {
+  position: relative;
+  z-index: 2;
+}
+/*# sourceMappingURL=responsive.css.map */
