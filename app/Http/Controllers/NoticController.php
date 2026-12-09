@@ -237,86 +237,112 @@ class NoticController extends Controller
       $hasPublic = DB::table('notices')->where('status', 1)->where('batch_id', 'public')->exists();
     	return view('admin.notice.all', compact('notic', 'q', 'batch', 'batches', 'hasPublic'));
     }
+    /** Add a notice: to the website ("public") or to one or more batches (one row per batch, as before). */
     public function add_Notic(){
-      $data = Membership::where('status', 1)->where('show', 1)->get();
-    	return view('admin.notice.add',compact('data'));
+      return $this->noticeForm(new Notice());
     }
 
     public function notic_Uploads(Request $request){
-    	$this->validate($request,[
-    		'title'=>'required',
-    	],[
-    		'title.required'=>'Please enter title',
-    	]);
-    	// Rich text from the editor, cleaned (App\Support\RichText): it is shown unescaped on the Notices page
-    	$notice = (string) \App\Support\RichText::clean($request->notic);
+      if (!$request->filled('audience')) {   // older callers send only batch[]: no batch meant the website
+        $request->merge(['audience' => $request->input('batch') ? 'batches' : 'public']);
+      }
+      $this->validate($request, $this->noticeRules() + [
+        'audience' => 'required|in:public,batches',
+        'batch'    => 'required_if:audience,batches|array',
+        'batch.*'  => 'integer|exists:memberships,id',
+      ], $this->noticeMessages() + [
+        'batch.required_if' => 'Choose at least one batch, or send it to the website.',
+      ]);
+      $notice = $this->noticeFields($request);
+      $now = Carbon::now()->toDateTimeString();
+      $targets = $request->input('audience') === 'batches' ? array_values(array_unique(array_map('intval', (array) $request->input('batch')))) : ['public'];
 
-	if($request->batch){
-      foreach ($request->batch as $key => $batch) {
-        $notic=  Notice::insert([
-              'name' => $request->title,
-              'notice' => $notice,
-              'link' =>$request->link,
-              'created_at' => Carbon:: now()->toDateTime(),
-              'updated_at' => Carbon:: now()->toDateTime(),
-              'batch_id' => $batch,
-              'batch_name' => DB::table('batchpackages')->where('batch_id', $batch)->value('title'),
+      $ids = DB::transaction(function () use ($targets, $notice, $now) {
+        $ids = [];
+        foreach ($targets as $batch) {
+          $ids[] = DB::table('notices')->insertGetId($notice + [
+            'batch_id'   => (string) $batch,
+            'batch_name' => $batch === 'public' ? null : DB::table('batchpackages')->where('batch_id', $batch)->value('title'),
+            'status'     => 1,
+            'created_at' => $now,
+            'updated_at' => $now,
           ]);
-      }}else{
-		$notic=  Notice::insert([
-              'name' => $request->title,
-              'notice' => $notice,
-              'link' =>$request->link,
-              'created_at' => Carbon:: now()->toDateTime(),
-              'batch_id' => 'public',
-          ]);
-	}
+        }
+        return $ids;
+      });
+      foreach ($ids as $i => $id) {
+        \App\Services\Admin\ActivityLog::record('notice.create', 'notices', $id, null, $notice + ['batch_id' => (string) $targets[$i]]);
+      }
 
-
-    	if ($notic) {
-    		session()->flash('success','value');
-    		return redirect('/admin/all/notice');
-    	}else{
-    		session()->flash('error','value');
-    		return back();
-    	}
+      $where = $targets === ['public'] ? 'on the website' : 'to ' . count($targets) . ' ' . str_plural('batch', count($targets));
+      return redirect('/admin/all/notice')->with('success', 'Notice “' . str_limit($notice['name'], 60) . '” sent ' . $where . '.');
     }
 
     public function view_notic($id){
-      $data=Notice:: where('status',1)->where('id',$id)->first();
-      return view('admin.notice.view',compact('data'));
+      $data = Notice::where('status', 1)->findOrFail($id);
+      $readCount = DB::table('notification_history')->where('notice_id', $id)->count();
+      return view('admin.notice.view', compact('data', 'readCount'));
     }
 
     public function edit_notic($id){
-      $data=Notice:: where('status',1)->where('id',$id)->first();
-      return view('admin.notice.edit',compact('data'));
+      return $this->noticeForm(Notice::where('status', 1)->findOrFail($id));
     }
+
+    /** Save an edit. By default it shows as new to students again (their "read" marks are cleared, as before). */
     public function notic_Update(Request $request){
-        $id=$request->id;
+      $data = Notice::where('status', 1)->findOrFail((int) $request->input('id'));
+      $this->validate($request, $this->noticeRules(), $this->noticeMessages());
 
-        $data=[];
-        $data['name']=$request->title;
-        $data['notice'] = (string) \App\Support\RichText::clean($request->notic);
-        $data['link']=$request->link;
-        $data['updated_at'] = Carbon:: now()->toDateTime();
-        
-        $batch_id =Notice::where('id',$id)->value('batch_id');
-        $data['batch_name'] = DB::table('batchpackages')->where('batch_id', $batch_id)->value('title');
+      $fields = $this->noticeFields($request);
+      if ($data->batch_id !== 'public') {
+        $fields['batch_name'] = DB::table('batchpackages')->where('batch_id', $data->batch_id)->value('title') ?? $data->batch_name;
+      }
+      $before = array_intersect_key($data->getAttributes(), $fields);
+      $changed = array_filter($fields, function ($v, $k) use ($before) { return (string) $v !== (string) ($before[$k] ?? ''); }, ARRAY_FILTER_USE_BOTH);
 
+      $cleared = 0;
+      if ($changed) {
+        DB::table('notices')->where('id', $data->id)->update($changed + ['updated_at' => Carbon::now()->toDateTimeString()]);
+      }
+      if ($request->input('mark_unread') && $changed) {
+        $cleared = DB::table('notification_history')->where('notice_id', $data->id)->delete();
+      }
+      if ($changed) {
+        \App\Services\Admin\ActivityLog::record('notice.update', 'notices', $data->id,
+          array_intersect_key($before, $changed), $changed + ['read_marks_cleared' => $cleared]);
+      }
 
+      return redirect('/admin/all/notice')->with('success', $changed
+        ? 'Notice “' . str_limit($fields['name'], 60) . '” saved' . ($cleared ? ' and shown as new to ' . $cleared . ' ' . str_plural('student', $cleared) . ' again.' : '.')
+        : 'Nothing changed.');
+    }
 
-        
-        $update =  Notice::where('id',$id)->update($data);
-        $notification_history = DB::table('notification_history')->where('notice_id', $id)->delete();
-    	   
+    private function noticeForm(Notice $data){
+      $batches = Membership::where('status', 1)->orderBy('id', 'desc')->get(['id', 'plan', 'show']);
+      $readCount = $data->exists ? DB::table('notification_history')->where('notice_id', $data->id)->count() : 0;
+      return view('admin.notice.form', compact('data', 'batches', 'readCount'));
+    }
 
-        if ($update) {
-            session()->flash('update','value');
-            return redirect('/admin/all/notice');
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
+    private function noticeRules(){
+      return [
+        'title' => 'required|string|max:255',
+        'notic' => 'nullable|string|max:60000',
+        'link'  => 'nullable|string|max:1000',
+      ];
+    }
+
+    private function noticeMessages(){
+      return ['title.required' => 'Please enter a title.'];
+    }
+
+    /** Title, cleaned rich text (it is shown unescaped on the Notices page) and link. */
+    private function noticeFields(Request $request){
+      $link = trim((string) $request->input('link'));
+      return [
+        'name'   => trim((string) $request->input('title')),
+        'notice' => (string) \App\Support\RichText::clean($request->input('notic')),
+        'link'   => $link === '' ? null : $link,
+      ];
     }
 
     /**

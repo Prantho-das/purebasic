@@ -514,3 +514,11 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 | Old cards | Older cards keep feature text in the numbered fields. It is shown as is, flagged "Not a web address" on link fields, and never rewritten unless the admin changes it. | none | |
 | Empty values | An empty link field is saved as empty (NULL) instead of the text `null`, which students saw as a broken "Join" / "Schedule" button. Empty "take lessons from" / "first week" stay the text `null`, which the lesson pages expect (a real empty first week was read as week 0). | only the card being saved | revert commit |
 | Other | Unticking "Show on the website" saves; the cover photo is kept unless a new one is chosen or "Remove" is ticked (the file stays on disk). Adds and edits are in the activity log with only the changed fields (`course_card.create`, `course_card.update`). Edit has a "Remove this course card" link (archive, as on the list). | none | revert commit |
+
+## 2026-12-09: Notices add, edit and view rebuilt
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Add | One English form in the admin style. "Send to" is now an explicit choice: **Students of these batches** (a filterable tick list instead of a multi-select box that needed Ctrl-click) or **The website**. Before, forgetting to pick a batch silently published the notice on the website. Title is required and errors show beside the field; each batch still gets its own copy, made in one transaction and logged (`notice.create`). | none | revert commit |
+| Edit | Shows who it was sent to and how many students read it. Saving a change used to always clear every read mark (the notice showed as new to everyone, even after a typo fix); that is now the **Show as new again** box, ticked by default, and nothing is cleared when nothing changed. Changes are logged with the number of read marks cleared (`notice.update`). An unknown id is a 404 instead of a blank form. | clears `notification_history` rows for that notice only when the box is ticked (as before) | revert commit |
+| View | The detail page crashed for website notices (no batch). It now shows the notice as students see it, its link, who it went to, read count and last change, with an Edit button. | none | revert commit |

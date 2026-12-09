@@ -567,3 +567,9 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 .ad-details > summary:focus-visible { outline: none; box-shadow: var(--ad-ring); border-radius: var(--ad-radius); }
 body.ad .ad-field-warn { color: var(--ad-warning); }
 @media (prefers-reduced-motion: reduce) { .ad-details > summary::after { transition: none; } }
+
+/* Scrollable checkbox list (notice batches) */
+.ad-check-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--ad-border); border-radius: var(--ad-radius-sm); padding: 10px 12px; background: var(--ad-subtle); }
+.ad-check-list .form-check + .form-check { margin-top: 4px; }
+.ad-check-list.is-invalid { border-color: var(--ad-danger); }
+.ad-check-list.is-disabled { opacity: .55; }
