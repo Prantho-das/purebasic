@@ -73,11 +73,6 @@ class AdminController extends Controller
     }
 
 
-    public function student_result()
-    {
-        $result = Modeltest_answer::where('status', 1)->orderBy('id', 'desc')->get();
-        return view('admin.result.all', compact('result'));
-    }
 
     public function student_ex_result()
     {
@@ -104,11 +99,6 @@ class AdminController extends Controller
         return view('admin.result.point');
     }
 
-    public function point_lint($id)
-    {
-        $modeltest = Modeltest_answer:: where('modeltest_id', $id)->orderBy('point', 'desc')->get();
-        return view('admin.result.point_list', compact('modeltest'));
-    }
 
 
     public function view($id)
@@ -202,13 +192,6 @@ class AdminController extends Controller
     }
     
     
-    function details($studentId)
-    {
-
-        $otpRequired = Student::where('id', $studentId)->value('otp_required');
-        return view('admin.student_info.student_details', compact('studentId', 'otpRequired'));
-        
-    }
 
 
     function viewInformation($studentId, $batchId, $enrollId)
@@ -248,40 +231,10 @@ class AdminController extends Controller
         return view('user.student_profile', compact('profile'));
     }    
 
-
-    function view_profile_admin($id)
-    {
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if (empty($profile)) {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-        return view('admin.student_profile', compact('profile'));
-    }  
+  
 
 
-
-    function update_user_profile($id, Request $request)
-    {
-
-
-        $profileUpdate = DB::table('students')->where('id', $id)->update(['name' => $request->name, 'email' => $request->email, 'mobile' => $request->mobile, 'address' => $request->address]);
-        
-        if ($request->password) {
-            DB::table('students')->where('id', $id)->update(['password' => md5($request->password)]);
-            
-        }
-        
-
-        if (empty($profileUpdate)) {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-        return redirect('/admin/updateProfile/user/' . $id);
-    }  
+  
 
 
     function payment_admin($id) {
