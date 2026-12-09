@@ -1,10 +1,23 @@
-{{-- One menu item row + its children (recursive). Needs $item, $depth. --}}
+{{-- One menu item row + its children (recursive). Needs $item, $depth, $isFirst, $isLast (position among its siblings). --}}
 @php
     $kids = $item->allChildren;
     $isLink = $item->link_type === 'custom';
     $target = $isLink ? ($item->custom_url ?: '#') : ($item->model_name ?: 'Page');
 @endphp
-<tr class="{{ $item->is_active ? '' : 'cms-row-off' }}">
+<tr id="menu-{{ $item->id }}" class="{{ $item->is_active ? '' : 'cms-row-off' }}">
+    <td class="cms-col-order">
+        {{-- Move among siblings (same menu, same parent) --}}
+        <div class="menu-move" style="padding-left: {{ $depth * 14 }}px">
+            <form method="POST" action="{{ route('admin.menus.move', [$item->id, 'up']) }}">
+                @csrf
+                <button type="submit" class="cms-icon-btn" title="Move up" aria-label="Move {{ $item->name }} up" {{ $isFirst ? 'disabled' : '' }}><i class="fas fa-arrow-up"></i></button>
+            </form>
+            <form method="POST" action="{{ route('admin.menus.move', [$item->id, 'down']) }}">
+                @csrf
+                <button type="submit" class="cms-icon-btn" title="Move down" aria-label="Move {{ $item->name }} down" {{ $isLast ? 'disabled' : '' }}><i class="fas fa-arrow-down"></i></button>
+            </form>
+        </div>
+    </td>
     <td>
         <div style="padding-left: {{ $depth * 26 }}px" class="d-flex align-items-center">
             @if ($depth)<i class="fas fa-level-up-alt fa-rotate-90 mr-2" style="color:var(--cms-faint);font-size:11px" aria-hidden="true"></i>@endif
@@ -47,5 +60,5 @@
     </td>
 </tr>
 @foreach ($kids as $child)
-    @include('admin.menus._row', ['item' => $child, 'depth' => $depth + 1])
+    @include('admin.menus._row', ['item' => $child, 'depth' => $depth + 1, 'isFirst' => $loop->first, 'isLast' => $loop->last])
 @endforeach

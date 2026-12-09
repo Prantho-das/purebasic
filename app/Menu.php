@@ -27,7 +27,7 @@ class Menu extends Model
 
     public function children()
     {
-        return $this->hasMany(Menu::class, 'parent_id')->orderBy('sort_order');
+        return $this->hasMany(Menu::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function allChildren()

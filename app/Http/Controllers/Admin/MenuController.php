@@ -37,6 +37,38 @@ class MenuController extends Controller
         return back()->with('success', '"' . $menu->name . '" is now ' . ($menu->is_active ? 'shown on' : 'hidden from') . ' the website.');
     }
 
+    /**
+     * Move an item one place up or down among its siblings (same menu, same parent).
+     * The whole group is renumbered 1, 2, 3… so items that shared a position get a clear order.
+     */
+    public function move(Menu $menu, $direction)
+    {
+        $siblings = Menu::where('menu_type', $menu->menu_type)
+            ->where(function ($q) use ($menu) {
+                $menu->parent_id ? $q->where('parent_id', $menu->parent_id) : $q->whereNull('parent_id');
+            })
+            ->orderBy('sort_order')->orderBy('id')->get()->values();
+
+        $index = $siblings->search(function ($m) use ($menu) { return $m->id === $menu->id; });
+        $target = $direction === 'up' ? $index - 1 : $index + 1;
+
+        if ($index !== false && isset($siblings[$target])) {
+            $moved = $siblings[$index];
+            $siblings[$index] = $siblings[$target];
+            $siblings[$target] = $moved;
+        }
+
+        foreach ($siblings as $position => $item) {
+            if ((int) $item->sort_order !== $position + 1) {
+                $item->sort_order = $position + 1;
+                $item->save();
+            }
+        }
+
+        return redirect()->to(route('admin.menus.index') . '#menu-' . $menu->id)
+            ->with('success', '"' . $menu->name . '" moved ' . ($direction === 'up' ? 'up' : 'down') . '.');
+    }
+
     /** Options shared by the create and edit forms. */
     private function formData(Menu $menu)
     {

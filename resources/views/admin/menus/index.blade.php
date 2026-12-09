@@ -1,7 +1,16 @@
 @extends('layouts.admin')
 @section('content')
 @include('admin.inc.cms-style')
-<style>.cms-row-off td > * { opacity: .55; } .cms-row-off td:nth-child(3) > *, .cms-row-off td:last-child > * { opacity: 1; }</style>
+<style>
+    .cms-row-off td > * { opacity: .55; }
+    .cms-row-off td:nth-child(1) > *, .cms-row-off td:nth-child(4) > *, .cms-row-off td:last-child > * { opacity: 1; }
+    .cms-col-order { width: 92px; white-space: nowrap; }
+    .menu-move { display: flex; align-items: center; gap: 4px; }
+    .menu-move form { margin: 0; }
+    .menu-move .cms-icon-btn { width: 30px; height: 30px; }
+    .menu-move .cms-icon-btn:disabled { opacity: .3; cursor: default; pointer-events: none; }
+    tr:target td { background: var(--cms-primary-soft); transition: background 1.5s; }
+</style>
 <div class="cms-page">
     @component('admin.inc.cms-header', ['title' => 'Menu', 'crumbs' => ['Menu' => null],
         'subtitle' => 'Navigation links shown in the website header and footer. Sub-items appear as dropdowns.'])
@@ -41,10 +50,10 @@
             @else
                 <div class="cms-table-wrap">
                     <table class="cms-table">
-                        <thead><tr><th>Item</th><th>Sub-items</th><th>Status</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                        <thead><tr><th class="cms-col-order">Order</th><th>Item</th><th>Sub-items</th><th>Status</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach ($items as $item)
-                                @include('admin.menus._row', ['item' => $item, 'depth' => 0])
+                                @include('admin.menus._row', ['item' => $item, 'depth' => 0, 'isFirst' => $loop->first, 'isLast' => $loop->last])
                             @endforeach
                         </tbody>
                     </table>
