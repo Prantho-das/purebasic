@@ -28,7 +28,7 @@
                     <label for="slug">Slug <span class="cms-req">*</span></label>
                     <input type="text" id="slug" name="slug" class="form-control {{ $err('slug') }}" value="{{ old('slug', $menu->slug) }}" placeholder="courses" required
                         data-auto="{{ $isNew && !old('slug') ? '1' : '0' }}" pattern="[a-z0-9\-]+" title="Lowercase letters, numbers and dashes only">
-                    @if ($errors->has('slug'))<div class="cms-error">{{ $errors->first('slug') }}</div>@else<div class="cms-hint">A unique ID. Filled in from the name.</div>@endif
+                    @if ($errors->has('slug'))<div class="cms-error">{{ $errors->first('slug') }}</div>@else<div class="cms-hint">A unique ID. Filled in from the name or the page you choose.</div>@endif
                 </div>
             </div>
         </div>
@@ -171,7 +171,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var modelSel = document.getElementById('model_name'), typeSel = document.getElementById('menu_type');
 
     function slugify(v) { return v.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''); }
-    name.addEventListener('input', function () { if (slug.dataset.auto === '1') slug.value = slugify(name.value); });
+    // Slugs must be unique: if one is taken by another item, add -2, -3, …
+    var takenSlugs = @json($takenSlugs);
+    function uniqueSlug(v) {
+        var base = slugify(v) || 'menu-item', candidate = base, n = 2;
+        while (takenSlugs.indexOf(candidate) !== -1) { candidate = base + '-' + n++; }
+        return candidate;
+    }
+    name.addEventListener('input', function () { if (slug.dataset.auto === '1') slug.value = uniqueSlug(name.value); });
     slug.addEventListener('input', function () { slug.dataset.auto = slug.value ? '0' : '1'; });
 
     function sync() {
@@ -197,6 +204,13 @@ document.addEventListener('DOMContentLoaded', function () {
     var search = document.getElementById('url-search');
     var items = picker.querySelectorAll('.url-item');
 
+    // brief highlight so the user notices a field was filled in for them
+    function flash(el) {
+        el.classList.remove('is-flash');
+        void el.offsetWidth;
+        el.classList.add('is-flash');
+    }
+
     function markSelected() {
         var current = urlInput.value.trim();
         items.forEach(function (btn) {
@@ -213,8 +227,12 @@ document.addEventListener('DOMContentLoaded', function () {
             // a new item usually gets the page's name; never overwrite a name the user typed
             if (!name.value.trim()) {
                 name.value = btn.dataset.label;
-                name.dispatchEvent(new Event('input'));
             }
+            // the slug always follows the chosen page (made unique); typing a new name later keeps updating it
+            slug.value = uniqueSlug(btn.dataset.label);
+            slug.dataset.auto = '1';
+            slug.classList.remove('is-invalid');
+            flash(slug);
             urlInput.classList.remove('is-invalid');
             markSelected();
         });
@@ -272,6 +290,9 @@ document.addEventListener('DOMContentLoaded', function () {
     .url-item.is-selected { background: var(--cms-primary-soft); border-color: var(--cms-primary); }
     .url-item.is-selected .url-item-label { font-weight: 600; }
     .url-item.is-selected .url-item-check { visibility: visible; }
+    .is-flash { animation: cms-flash 1.2s ease-out; }
+    @keyframes cms-flash { 0%, 30% { background-color: var(--cms-primary-soft); border-color: var(--cms-primary); } 100% { background-color: #fff; } }
+    @media (prefers-reduced-motion: reduce) { .is-flash { animation: none; } }
     .url-noresults { padding: 16px 12px; font-size: 13px; color: var(--cms-muted); text-align: center; }
     @media (max-width: 575px) { .url-item-path { display: none; } .url-picker-head .cms-search { max-width: none; } }
 </style>

@@ -53,6 +53,8 @@ class MenuController extends Controller
             'classes'         => $menu->model_name === 'Class' ? LectureSheet::orderBy('title')->pluck('title', 'id')->toArray() : null,
             'books'           => $menu->model_name === 'Book' ? Book::all()->sortBy('display_name', SORT_NATURAL | SORT_FLAG_CASE)->pluck('display_name', 'id')->toArray() : null,
             'sitePages'       => $this->sitePages(),
+            // Slugs used by other items, so the form can suggest a unique one
+            'takenSlugs'      => Menu::when($menu->exists, function ($q) use ($menu) { $q->where('id', '!=', $menu->id); })->pluck('slug')->all(),
         ];
     }
 
