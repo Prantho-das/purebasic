@@ -72,127 +72,116 @@ class ModeltestController extends Controller
     }
 
     // questions
+    /** Questions of one exam ($id = exam id), with their options. */
     public function all_questions($id)
     {
-        $question = Question::where('modeltest_id', $id)->get();
-        return view('admin.question.all', compact('question', 'id'));
+        $exam = Modeltest::findOrFail($id);
+        $question = Question::where('modeltest_id', $exam->id)->orderBy('id')->get();
+        $options = Option::where('modeltest_id', $exam->id)->orderBy('id')->get()->groupBy('question_id');
+        $taken = $this->examTaken($exam->id);
+        return view('admin.question.all', compact('exam', 'question', 'options', 'taken', 'id'));
     }
-
 
     public function add_questions($id)
     {
-        $model = Modeltest::where('id', $id)->first();
-        return view('admin.question.add', compact('model'));
+        $exam = Modeltest::findOrFail($id);
+        $q = new Question();
+        $q->forceFill(['modeltest_id' => $exam->id, 'is_multi' => 1]);
+        return $this->questionForm($exam, $q, collect());
     }
 
     public function add_submit_questions(Request $request, $id)
     {
-        // return $request;
-        $data = [];
-        $data['question'] = $request->name;
-        $data['detailss'] = $request->detailss;
-        $data['solve_link'] = $request->solve_link;
-        $data['modeltest_id'] = $id;
-        $data['is_multi'] = (bool)$request->is_multi;
-
-        $create = Question::insertGetId($data);
-        foreach ($request->option as $key => $data) {
-            $curre = 0;
-            if (isset($data['correct'])) {
-                $curre = 1;
+        $exam = Modeltest::findOrFail($id);
+        list($data, $opts) = $this->questionData($request, null, false);
+        $now = Carbon::now()->toDateTimeString();
+        $qid = DB::transaction(function () use ($exam, $data, $opts, $now) {
+            $qid = DB::table('questions')->insertGetId($data + ['modeltest_id' => $exam->id, 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+            foreach ($opts as $o) {
+                DB::table('options')->insert(['question_id' => $qid, 'modeltest_id' => $exam->id, 'option' => $o['text'], 'correct_or_not' => $o['correct'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
             }
-            Option::insert([
-                'question_id' => $create,
-                'modeltest_id' => $id,
-                'option' => $data['option'],
-                'correct_or_not' => $curre,
-            ]);
-        }
+            return $qid;
+        });
+        \App\Services\Admin\ActivityLog::record('question.create', 'questions', $qid, null, $data + ['modeltest_id' => $exam->id, 'options' => $opts]);
 
-
-        if ($create) {
-            session()->flash('success', 'value');
-            return redirect()->back()->with('success', 'Successfully Added!!');
-        } else {
-            return redirect()->back()->with('error', 'Please try again!');
+        $count = DB::table('questions')->where('modeltest_id', $exam->id)->count();
+        if ($request->input('next') === 'another') {
+            return redirect('/admin/add/questions/' . $exam->id)->with('success', 'Question ' . $count . ' added. Add the next one.');
         }
+        return redirect('/admin/questions/' . $exam->id)->with('success', 'Question ' . $count . ' added.');
     }
-
 
     public function edit_questions($id)
     {
-        $data = Question::where('id', $id)->first();
-        return view('admin.question.edit', compact('data', 'id'));
+        $q = Question::findOrFail($id);
+        $exam = Modeltest::findOrFail($q->modeltest_id);
+        return $this->questionForm($exam, $q, Option::where('question_id', $q->id)->orderBy('id')->get());
     }
 
-
+    /**
+     * Save a question. Options are updated in place: students' saved answers point to option ids, and the old
+     * form deleted and re-created every option, which broke the answer review of everyone who had taken the exam.
+     * Once the exam has been taken, options can be reworded or added but not removed.
+     */
     public function edit_submit_questions(Request $request, $id)
     {
-        $que = Question::where('id', $id)->first();
-        $mult = $request->is_multi;
+        $q = Question::findOrFail($id);
+        $taken = $this->examTaken($q->modeltest_id);
+        list($data, $opts) = $this->questionData($request, $q, $taken);
+        $current = Option::where('question_id', $q->id)->get()->keyBy('id');
+        $keepIds = collect($opts)->pluck('id')->filter()->all();
+        $remove = $current->keys()->diff($keepIds)->values()->all();
+        $now = Carbon::now()->toDateTimeString();
 
-        $data = [];
-        $data['question'] = $request->name;
-        $data['detailss'] = $request->detailss;
-        $data['solve_link'] = $request->solve_link;
-        $data['modeltest_id'] = $que->modeltest_id;
-
-        if (isset($mult)) {
-            $data['is_multi'] = 1;
-        } else {
-            $data['is_multi'] = 0;
-        }
-
-
-        $create = Question::where('id', $id)->update($data);
-
-        Option::where('question_id', $id)->delete();
-
-        foreach ($request->option as $key => $data) {
-            $curre = 0;
-            if (isset($data['correct'])) {
-                $curre = 1;
+        $before = ['question' => $q->question, 'detailss' => $q->detailss, 'solve_link' => $q->solve_link, 'is_multi' => $q->is_multi,
+                   'options' => $current->map(function ($o) { return ['id' => $o->id, 'text' => $o->option, 'correct' => (int) $o->correct_or_not]; })->values()->all()];
+        DB::transaction(function () use ($q, $data, $opts, $current, $remove, $now) {
+            DB::table('questions')->where('id', $q->id)->update($data + ['updated_at' => $now]);
+            foreach ($opts as $o) {
+                if ($o['id'] && isset($current[$o['id']])) {
+                    $old = $current[$o['id']];
+                    if ($old->option !== $o['text'] || (int) $old->correct_or_not !== $o['correct']) {
+                        DB::table('options')->where('id', $o['id'])->update(['option' => $o['text'], 'correct_or_not' => $o['correct'], 'updated_at' => $now]);
+                    }
+                } else {
+                    DB::table('options')->insert(['question_id' => $q->id, 'modeltest_id' => $q->modeltest_id, 'option' => $o['text'], 'correct_or_not' => $o['correct'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+                }
             }
-            Option::insert([
-                'question_id' => $que->id,
-                'modeltest_id' => $que->modeltest_id,
-                'option' => $data['option'],
-                'correct_or_not' => $curre,
-            ]);
-        }
-        if ($create) {
-            session()->flash('edit', 'value');
-            return redirect()->back()->with('success', 'Successfully Eidt!!');
-        } else {
-            return redirect()->back()->with('error', 'Please try again!');
-        }
+            if ($remove) {
+                DB::table('options')->where('question_id', $q->id)->whereIn('id', $remove)->delete();
+            }
+        });
+        \App\Services\Admin\ActivityLog::record('question.update', 'questions', $q->id, $before, $data + ['options' => $opts, 'options_removed' => $remove]);
+
+        return redirect('/admin/questions/' . $q->modeltest_id . '#q' . $q->id)->with('success', 'Question saved.');
     }
 
-
-    // option
-
+    /** Delete a question (with its options) only while nobody has taken the exam; the full rows go to the activity log. */
     public function delete_questions($id)
     {
-        $data = Question::where('id', $id)->delete();
-        if ($data) {
-            session()->flash('delete', 'value');
-            return back();
-        } else {
-            return back();
+        $q = Question::findOrFail($id);
+        if ($this->examTaken($q->modeltest_id)) {
+            return back()->with('error', 'Students have taken this exam, so its questions can\'t be deleted: their answers point to them. Edit the question instead.');
         }
+        $opts = DB::table('options')->where('question_id', $q->id)->get();
+        DB::transaction(function () use ($q) {
+            DB::table('options')->where('question_id', $q->id)->delete();
+            DB::table('questions')->where('id', $q->id)->delete();
+        });
+        \App\Services\Admin\ActivityLog::record('question.delete', 'questions', $q->id, ['question' => $q->getAttributes(), 'options' => $opts->map(function ($o) { return (array) $o; })->all()], null);
+        return back()->with('success', 'Question deleted.');
     }
 
-    /** Options of one question ($id = question id); linked from the option add/edit pages. */
+    /** The separate option pages are replaced by the question form. */
     public function all_option($id)
     {
-        $option = Option::where('question_id', $id)->orderBy('id')->get();
-        return view('admin.option.all', compact('option', 'id'));
+        return redirect('/admin/edit/questions/' . (int) $id);
     }
 
     public function edit_option($id)
     {
-        $option = Option::where('id', $id)->first();
-        return view('admin.option.edit', compact('option', 'id'));
+        $option = Option::findOrFail($id);
+        return redirect('/admin/edit/questions/' . $option->question_id);
     }
 
 
@@ -221,7 +210,7 @@ class ModeltestController extends Controller
 
     public function add_option($id)
     {
-        return view('admin.option.add', compact('id'));
+        return redirect('/admin/edit/questions/' . (int) $id);
     }
 
     public function add_submit_option(Request $request, $id)
@@ -284,6 +273,9 @@ class ModeltestController extends Controller
 
     public function addQuestionsToTest(Request $request)
     {
+        if ($request->modeltest_id && $this->examTaken((int) $request->modeltest_id)) {
+            return redirect()->back()->with('error', 'Students have taken this exam; replacing all its questions would break their answers. Edit questions one by one.');
+        }
         if ($request->question && count($request->question) > 0) {
             $validate_questions_options = $this->validateQuestionsOptions();
             if ($validate_questions_options->fails()) {
@@ -531,6 +523,66 @@ class ModeltestController extends Controller
         \App\Services\Admin\ActivityLog::record('exam.delete', 'modeltests', (int) $id, (array) $m, null);
 
         return back()->with('success', '"' . $m->name . '" deleted.');
+    }
+
+    private function examTaken($examId)
+    {
+        return DB::table('modeltest_answers')->where('modeltest_id', $examId)->exists()
+            || DB::table('attent_modeltests')->where('modeltest_id', $examId)->exists();
+    }
+
+    private function questionForm(Modeltest $exam, Question $q, $options)
+    {
+        $taken = $this->examTaken($exam->id);
+        $number = $q->exists ? DB::table('questions')->where('modeltest_id', $exam->id)->where('id', '<=', $q->id)->count()
+                             : DB::table('questions')->where('modeltest_id', $exam->id)->count() + 1;
+        return view('admin.question.form', compact('exam', 'q', 'options', 'taken', 'number'));
+    }
+
+    /**
+     * [question columns, options [id, text, correct]]. MCQ (is_multi 1): each option is true or false.
+     * SBA (is_multi 0): exactly one best answer. Blank option rows are dropped (refused for saved options of a taken exam).
+     */
+    private function questionData(Request $request, $q, $taken)
+    {
+        $this->validate($request, [
+            'name'            => 'required|string|max:20000',
+            'detailss'        => 'nullable|string|max:20000',
+            'solve_link'      => 'nullable|string|max:255',
+            'option'          => 'required|array',
+            'option.*.text'   => 'nullable|string|max:255',
+        ], ['name.required' => 'Please enter the question.', 'option.*.text.max' => 'An option can be at most 255 characters.']);
+
+        $multi = $request->input('is_multi') ? 1 : 0;
+        $existing = $q ? Option::where('question_id', $q->id)->pluck('id')->map(function ($v) { return (int) $v; })->all() : [];
+        $opts = [];
+        $errors = [];
+        foreach ((array) $request->input('option') as $k => $row) {
+            $text = trim((string) ($row['text'] ?? ''));
+            $oid = isset($row['id']) && in_array((int) $row['id'], $existing, true) ? (int) $row['id'] : null;
+            if ($text === '') {
+                if ($oid && $taken) {
+                    $errors['option.' . $k . '.text'] = 'Students have answered this exam, so a saved option can\'t be removed. Reword it instead.';
+                }
+                continue;
+            }
+            $opts[] = ['id' => $oid, 'text' => $text, 'correct' => empty($row['correct']) ? 0 : 1];
+        }
+        if (count($opts) < 2) {
+            $errors['option'] = 'Enter at least two options.';
+        } elseif (!$multi && collect($opts)->sum('correct') !== 1) {
+            $errors['option'] = 'A single-best-answer question needs exactly one correct option.';
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+        $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
+        return [[
+            'question'   => trim($request->input('name')),
+            'detailss'   => $text('detailss'),
+            'solve_link' => $text('solve_link'),
+            'is_multi'   => $multi,
+        ], $opts];
     }
 
     public function validateQuestionsOptions()

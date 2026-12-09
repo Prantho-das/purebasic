@@ -578,3 +578,24 @@ body.ad .ad-field-warn { color: var(--ad-warning); }
 .ad-yt-preview { margin-top: 30px; aspect-ratio: 16 / 9; max-width: 220px; border-radius: var(--ad-radius-sm); border: 1px solid var(--ad-border); background: var(--ad-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .ad-yt-preview img { width: 100%; height: 100%; object-fit: cover; }
 @media (max-width: 767.98px) { .ad-yt-preview { margin-top: 0; } }
+
+/* Exam questions list */
+.ad-qlist { list-style: none; padding: 0; margin: 0; }
+.ad-qlist > .ad-card + .ad-card { margin-top: 12px; }
+.ad-q { padding: 16px 18px; }
+.ad-q__head { display: flex; gap: 12px; align-items: flex-start; }
+.ad-q__n { flex: 0 0 auto; min-width: 28px; height: 28px; border-radius: 999px; background: var(--ad-subtle); border: 1px solid var(--ad-border); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--ad-text-2); }
+.ad-q__text { flex: 1 1 auto; font-weight: 500; color: var(--ad-text); white-space: pre-line; }
+.ad-q__opts { list-style: none; margin: 10px 0 0 40px; padding: 0; display: grid; gap: 4px; }
+.ad-q__opts li { padding: 4px 10px; border-radius: var(--ad-radius-sm); color: var(--ad-text-2); }
+.ad-q__opts li.is-correct { background: var(--ad-success-soft); color: var(--ad-success); font-weight: 500; }
+.ad-q__opts li .fa-check { margin-left: 6px; }
+.ad-q__letter { display: inline-block; width: 18px; font-weight: 600; color: var(--ad-muted); }
+.ad-q__opts li.is-correct .ad-q__letter { color: var(--ad-success); }
+.ad-q__actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 10px; }
+/* Question form: option rows */
+.ad-opt-row { display: flex; gap: 10px; align-items: center; }
+.ad-opt-row + .ad-opt-row { margin-top: 8px; }
+.ad-opt-row__letter { flex: 0 0 22px; font-weight: 600; color: var(--ad-muted); text-align: center; }
+.ad-opt-row .form-control { flex: 1 1 auto; }
+.ad-opt-row__correct { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; margin: 0; font-size: 13px; color: var(--ad-text-2); }

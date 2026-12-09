@@ -94,7 +94,7 @@ class EnrolmentAndArchiveTest extends TestCase
 
         $qid = DB::table('questions')->insertGetId(['question' => 'Fixture question', 'modeltest_id' => 1]);
         DB::table('options')->insert(['question_id' => $qid, 'modeltest_id' => 1, 'option' => 'Option A', 'correct_or_not' => 1]);
-        $this->get('/admin/all/option/' . $qid)->assertStatus(200)->assertSee('Option A');
+        $this->get('/admin/all/option/' . $qid)->assertRedirect('/admin/edit/questions/' . $qid);   // the option pages are now part of the question form
     }
 
     public function test_not_found_student_no_longer_logs_the_admin_out()

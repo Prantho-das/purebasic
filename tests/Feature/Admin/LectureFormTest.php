@@ -60,7 +60,7 @@ class LectureFormTest extends TestCase
         $this->assertEquals(8, $row->video_id);
         $this->assertSame('free', $row->member_type);
         $this->assertSame('Doctor', $row->position);
-        $this->assertEqualsCanonicalizing([$b1, $b2], DB::table('lecture_batches')->where('lecture_id', $row->id)->pluck('membershipe_id')->map('intval')->all());
+        $this->assertEqualsCanonicalizing([$b1, $b2], DB::table('lecture_batches')->where('lecture_id', $row->id)->pluck('membershipe_id')->map(function ($v) { return (int) $v; })->all());
         $this->assertTrue(DB::table('admin_activity_log')->where('action', 'lecture.create')->where('subject_id', $row->id)->exists());
     }
 
