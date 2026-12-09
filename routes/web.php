@@ -280,7 +280,7 @@ Route::post('/admin/findUserByMobile/', 'AdminController@findUserByMobile');
 Route::get('/admin/student_info_by_name/', 'AdminController@studentByName');
 Route::post('/admin/findUserByName/', 'AdminController@findUserByName');
 
-Route::get('/admin/student_info/{studentId}', 'AdminController@details');
+Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');
 Route::get('/admin/profile/user/{id}', 'AdminController@profile_admin');

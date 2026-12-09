@@ -362,6 +362,28 @@ No migration.
   * Hiding an exam or question-bank topic from students without deleting it would need the student pages to check `status`. That's a student-side change, not made here.
 * **Roll back:** revert the commit.
 
+## 2026-12-09: Student profile page (owner request)
+
+No migration. Read-only page.
+
+* `/admin/student_info/{id}` (new `Admin\StudentProfileController`) replaces the bare list of nine links.
+* **Header:** photo (or placeholder), name, ID and code, mobile, joined date, and chips for active subscriptions, pending requests (linked to Enrolments) and the login-code setting.
+  * Actions: Edit profile, plus a "More" menu with the old "view as the student sees it" pages and the login-code switch (confirmation as before).
+* **Tiles:**
+  * Enrolments: active and pending counts.
+  * Paid, of payable.
+  * Due: links to Outstanding dues for this student.
+  * Exams taken: links to Results for this student.
+  * **Money counts approved enrolments only**, as on the Dues screen.
+* **Enrolments:** every enrolment with its status (active, ends soon, expired, pending, rejected), subscription dates, paid and payable, and due. An approved due links to its settle page.
+  * Old zero dates (`0000-00-00`) show as unknown instead of "30 Nov -0001".
+* **Recent exam results:** the last 10, with a link to all.
+* **Money received:** renewal-history rows and payment submissions with their status, plus a count of manual settlements.
+* **Details:** only the fields that are filled in.
+* Unknown IDs now return 404 instead of a page of links.
+* **Checked:** 96 tests, 523 assertions, all passing. New `StudentProfileTest` (3 tests). Smoke unchanged. Screenshots at desktop and phone width.
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.
