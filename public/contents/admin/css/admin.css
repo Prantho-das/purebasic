@@ -573,3 +573,8 @@ body.ad .ad-field-warn { color: var(--ad-warning); }
 .ad-check-list .form-check + .form-check { margin-top: 4px; }
 .ad-check-list.is-invalid { border-color: var(--ad-danger); }
 .ad-check-list.is-disabled { opacity: .55; }
+
+/* Lecture form: YouTube thumbnail */
+.ad-yt-preview { margin-top: 30px; aspect-ratio: 16 / 9; max-width: 220px; border-radius: var(--ad-radius-sm); border: 1px solid var(--ad-border); background: var(--ad-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ad-yt-preview img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 767.98px) { .ad-yt-preview { margin-top: 0; } }

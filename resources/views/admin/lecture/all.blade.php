@@ -19,6 +19,10 @@
         <a href="{{ $link(['tab' => 'archived']) }}" @if($tab === 'archived') aria-current="page" @endif>Archived <span class="ad-tabs__n">{{ number_format($counts->archived ?? 0) }}</span></a>
     </nav>
 
+    @if($noYoutubeCount && $tab === 'current')
+        <p class="ad-cell-sub mb-2"><i class="fas fa-exclamation-circle ad-warn-text" aria-hidden="true"></i>
+            <a href="{{ url('/admin/edit/lecturesheetupdate') }}">{{ number_format($noYoutubeCount) }} {{ str_plural('lecture', $noYoutubeCount) }} without a YouTube id</a> — the app can't play them.</p>
+    @endif
     @if($noBatchCount && !$nobatch && $tab === 'current')
         <p class="ad-cell-sub mb-2"><i class="fas fa-exclamation-circle ad-warn-text" aria-hidden="true"></i>
             <a href="{{ url('/admin/lecture-sheet') . '?show=nobatch' }}">{{ number_format($noBatchCount) }} {{ str_plural('lecture', $noBatchCount) }} in no batch</a> — students can't see them.</p>
@@ -107,11 +111,11 @@
                             <td class="ad-col-actions">
                                 
                                     @if($tab === 'current')
-                                        <a href="{{ url('/admin/view/lecture-sheet/' . $l->id) }}" class="btn btn-secondary btn-sm">View</a>
                                         <a href="{{ url('/admin/edit/lecture-sheet/' . $l->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                         <a data-post data-confirm="Archive “{{ $l->title }}”? Students will no longer see it. You can restore it later." data-confirm-label="Archive"
                                            href="{{ url('/admin/delete/lecture-sheet/' . $l->id) }}" class="btn btn-secondary btn-sm">Archive</a>
                                     @else
+                                        <a href="{{ url('/admin/edit/lecture-sheet/' . $l->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                         <a data-post href="{{ route('sheet.restore', $l->id) }}" class="btn btn-secondary btn-sm">Restore</a>
                                     @endif
                                                             </td>

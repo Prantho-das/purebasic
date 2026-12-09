@@ -82,187 +82,199 @@ class LectureSheetController extends Controller
         $subjects = DB::table('categories')->where('status', 1)->orderBy('name')->pluck('name');
         $chapterName = $chapter ? DB::table('chapters')->where('id', $chapter)->value('name') : null;
 
+        $noYoutubeCount = DB::table('lecture_sheets')->where('status', 1)->where(function ($w) { $w->whereNull('youtube_video_id')->orWhere('youtube_video_id', ''); })->count();
         return view('admin.lecture.all', compact('allsheet', 'tab', 'q', 'subject', 'batch', 'chapter', 'nobatch', 'counts',
-            'noBatchCount', 'lectureBatches', 'batches', 'currentBatches', 'subjects', 'chapterName'));
+            'noBatchCount', 'noYoutubeCount', 'lectureBatches', 'batches', 'currentBatches', 'subjects', 'chapterName'));
     }
 
-    public function addSheet()
+    /** Add a lecture. ?chapter= and ?batch= preselect them (e.g. from the lecture list filters). */
+    public function addSheet(Request $request)
     {
-        $data = Membership::where('status', 1)->get();
-        
-        $lastSerial = LectureSheet::where('cp_id', 1)->latest('id')->value('video_id');
-        
-        return view('admin.lecture.add', compact('data', 'lastSerial'));
+        $lecture = new LectureSheet();
+        $lecture->category = 'Batch';
+        $lecture->member_type = 'premium';
+        if ($request->filled('chapter') && ($ch = DB::table('chapters')->where('id', (int) $request->chapter)->first())) {
+            $lecture->cp_id = $ch->id;
+            $lecture->category = DB::table('categories')->where('id', $ch->cat_id)->value('name') ?: 'Batch';
+        }
+        $linked = $request->filled('batch') ? [(int) $request->batch] : [];
+        return $this->lectureForm($lecture, $linked);
     }
 
     public function sheetUploads(Request $request)
     {
-        $this->validate($request, [
-            'title' => 'required',
-            'batch' => 'required',
+        $data = $this->lectureData($request, null);
+        $data += ['position' => 'Doctor', 'levell' => 'BDS', 'batch_category' => 0, 'cat_id' => 1, 'status' => 1,
+                  'created_at' => Carbon::now(), 'updated_at' => Carbon::now()];
+        $batches = $this->lectureBatches($request);
 
-        ], [
-            'title.required' => 'Please enter title',
-            'batch.required' => 'Please enter batch',
+        $id = DB::transaction(function () use ($data, $batches) {
+            $id = DB::table('lecture_sheets')->insertGetId($data);
+            foreach ($batches as $b) {
+                DB::table('lecture_batches')->insert(['lecture_id' => $id, 'membershipe_id' => $b]);
+            }
+            return $id;
+        });
+        ActivityLog::record('lecture.create', 'lecture_sheets', $id, null, array_diff_key($data, ['created_at' => 1, 'updated_at' => 1]) + ['batches' => $batches]);
 
-        ]);
-
-        $data = [];
-        $data['date_time'] = $request->dateTime;
-        $data['title'] = $request->title;
-        $data['category'] = $request->category;
-        $data['cp_id'] = $request->cp_id;
-        $data['position'] = $request->position;
-        $data['levell'] = $request->levell;
-        $data['video'] = '<iframe width="560" height="315" src="https://www.youtube.com/embed/' . $request->youtube_video_id . '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
-        $data['youtube_video_id'] = $request->youtube_video_id;
-        $data['links'] = $request->links;
-        $data['v_link'] = $request->v_link;
-        $data['pdf'] = $request->pdf;
-        $data['video_id'] = $request->video_id;
-        $data['clinical_case'] = $request->clinical_case;
-        $data['price'] = $request->price;
-
-
-        $data['created_at'] = Carbon:: now()->toDateTime();
-
-
-        if ($request->has('lc_image') && $request->has('lc_video')) {
-            $image = $request->file('lc_image');
-            $video = $request->file('lc_video');
-
-            $imageName = SafeUpload::image($image, 'uploads/video', 'lc_image', 'lc_image');
-            $videoName = SafeUpload::save($video, 'uploads/video', 'lc_video', SafeUpload::VIDEOS, 'lc_video');
-
-            $data['thumb'] = $imageName;
-            $data['lc_video'] = $videoName;
-        }
-
-        if (isset($request->member_type)) {
-            $data['member_type'] = 'free';
-        } else {
-            $data['member_type'] = 'premium';
-        }
-
-        if (isset($request->isExam))
-        {
-            $data['isExam'] = $request->isExam;
-        }
-        else
-        {
-            $data['isExam'] = null;
-        }
-
-
-        $sheet = LectureSheet::insertGetId($data);
-        foreach ($request->batch as $key => $batch) {
-            LectureBatch::insert([
-                'lecture_id' => $sheet,
-                'membershipe_id' => $batch,
-            ]);
-        }
-
-
-        if ($sheet) {
-            session()->flash('success', 'value');
-            return redirect('/admin/lecture-sheet');
-        } else {
-            session()->flash('error', 'value');
-            return back();
-        }
-
+        return redirect('/admin/edit/lecture-sheet/' . $id)->with('success', 'Lecture “' . str_limit($data['title'], 60) . '” added to ' . count($batches) . ' ' . str_plural('batch', count($batches)) . '.');
     }
 
     public function editSheet($id)
     {
-        $tak = LectureSheet:: where('status', 1)->where('id', $id)->first();
-        $dataa = Membership:: where('status', 1)->get();
-        $datas = Membership:: where('status', 1)->get();
-        return view('admin.lecture.edit', compact('tak', 'dataa', 'datas'));
+        $lecture = LectureSheet::findOrFail($id);
+        $linked = DB::table('lecture_batches')->where('lecture_id', $lecture->id)->pluck('membershipe_id')->map(function ($v) { return (int) $v; })->all();
+        return $this->lectureForm($lecture, $linked);
     }
 
+    /**
+     * Save an edit. Only the batch links that were ticked off are removed and only new ones are added
+     * (before, every link was deleted first, links to archived batches were lost, and an empty choice crashed half-way).
+     * The creation date is no longer overwritten.
+     */
     public function sheetUpdate(Request $request)
     {
+        $lecture = LectureSheet::findOrFail((int) $request->input('id'));
+        $data = $this->lectureData($request, $lecture);
+        $wanted = $this->lectureBatches($request);
+        $current = DB::table('lecture_batches')->where('lecture_id', $lecture->id)->pluck('membershipe_id')->map(function ($v) { return (int) $v; })->unique()->values()->all();
+        $add = array_values(array_diff($wanted, $current));
+        $remove = array_values(array_diff($current, $wanted));
 
-        $id = $request->id;
-        $data = [];
-        $data['date_time'] = $request->dateTime;
-        $data['title'] = $request->title;
-        $data['category'] = $request->category;
-        $data['cp_id'] = $request->cp_id;
-        $data['position'] = $request->position;
-        $data['levell'] = $request->levell;
-        $data['video'] = $request->video;
-        $data['youtube_video_id'] = $request->youtube_video_id;
-        $data['links'] = $request->links;
-        $data['v_link'] = $request->v_link;
-        $data['pdf'] = $request->pdf;
-        $data['video_id'] = $request->video_id;
-        $data['created_at'] = Carbon:: now()->toDateTime();
-        $data['clinical_case'] = $request->clinical_case;
-        $data['price'] = $request->price;
-
-
-
-        if ($request->file('pdf')) {
-            $filename = SafeUpload::save($request->file('pdf'), 'uploads/pdf', time() . '_', SafeUpload::PDF, 'pdf');
-
-            $data['pdf'] = $filename;
+        $before = [];
+        $after = [];
+        foreach ($data as $col => $value) {
+            $old = $lecture->getOriginal($col);
+            if ((string) $old !== (string) $value || ($old === null) !== ($value === null)) {
+                $before[$col] = $old;
+                $after[$col] = $value;
+            }
         }
 
+        DB::transaction(function () use ($lecture, $after, $add, $remove) {
+            if ($after) {
+                DB::table('lecture_sheets')->where('id', $lecture->id)->update($after + ['updated_at' => Carbon::now()]);
+            }
+            if ($remove) {
+                DB::table('lecture_batches')->where('lecture_id', $lecture->id)->whereIn('membershipe_id', $remove)->delete();
+            }
+            foreach ($add as $b) {
+                DB::table('lecture_batches')->insert(['lecture_id' => $lecture->id, 'membershipe_id' => $b]);
+            }
+        });
 
-        if ($request->has('lc_image') && $request->has('lc_video')) {
-            $image = $request->file('lc_image');
-            $video = $request->file('lc_video');
-
-            $imageName = SafeUpload::image($image, 'uploads/video', 'lc_image', 'lc_image');
-            $videoName = SafeUpload::save($video, 'uploads/video', 'lc_video', SafeUpload::VIDEOS, 'lc_video');
-
-            $data['thumb'] = $imageName;
-            $data['lc_video'] = $videoName;
-        }
-        if (isset($request->member_type)) {
-            $data['member_type'] = 'free';
-        } else {
-            $data['member_type'] = 'premium';
-        }
-
-        if (isset($request->isExam))
-        {
-            $data['isExam'] = $request->isExam;
-        }
-        else
-        {
-            $data['isExam'] = null;
+        if ($after || $add || $remove) {
+            ActivityLog::record('lecture.update', 'lecture_sheets', $lecture->id,
+                $before + ($remove ? ['batches_removed' => $remove] : []),
+                $after + ($add ? ['batches_added' => $add] : []));
         }
 
-
-        $sheet = LectureSheet::where('id', $id)->update($data);
-
-        LectureBatch::where('lecture_id', $id)->delete();
-
-        foreach ($request->batch as $key => $batch) {
-            LectureBatch::insert([
-                'lecture_id' => $id,
-                'membershipe_id' => $batch,
-            ]);
-        }
-
-
-        if ($sheet) {
-            session()->flash('success', 'value');
-            return redirect('/admin/lecture-sheet');
-        } else {
-            session()->flash('error', 'value');
-            return back();
-        }
-
+        return redirect('/admin/edit/lecture-sheet/' . $lecture->id)->with('success', ($after || $add || $remove) ? 'Lecture saved.' : 'Nothing changed.');
     }
 
+    /** The old read-only page is replaced by the edit form. */
     public function viewSheet($id)
     {
-        $data = LectureSheet:: where('status', 1)->where('id', $id)->first();
-        return view('admin.lecture.view', compact('data'));
+        return redirect('/admin/edit/lecture-sheet/' . (int) $id);
+    }
+
+    private function lectureForm(LectureSheet $lecture, array $linked)
+    {
+        $subjects = DB::table('categories')->orderBy('id')->pluck('name', 'id');
+        $chapters = DB::table('chapters')->where('status', 1)->orderBy('cat_id')->orderBy('serial')->orderBy('id')->get(['id', 'cat_id', 'name']);
+        if ($lecture->cp_id && !$chapters->contains('id', $lecture->cp_id)) {
+            $chapters->push(DB::table('chapters')->where('id', $lecture->cp_id)->first(['id', 'cat_id', 'name']) ?: (object) ['id' => $lecture->cp_id, 'cat_id' => null, 'name' => 'Chapter #' . $lecture->cp_id]);
+        }
+        $batches = Membership::where('status', 1)->orWhereIn('id', $linked ?: [0])->orderBy('id', 'desc')->get(['id', 'plan', 'status']);
+        $quiz = $lecture->isExam && ctype_digit((string) $lecture->isExam) ? DB::table('modeltests')->where('id', (int) $lecture->isExam)->first(['id', 'name', 'status']) : null;
+        return view('admin.lecture.form', compact('lecture', 'linked', 'subjects', 'chapters', 'batches', 'quiz'));
+    }
+
+    /** Ticked batches (validated ids). */
+    private function lectureBatches(Request $request)
+    {
+        return collect((array) $request->input('batch'))->map(function ($v) { return (int) $v; })->filter()->unique()->values()->all();
+    }
+
+    /** Validated columns => values. Fields that are not on the form (position, level, uploads) are left alone. */
+    private function lectureData(Request $request, $lecture)
+    {
+        // A pasted YouTube address becomes its 11-character id.
+        $yt = trim((string) $request->input('youtube_video_id'));
+        if (preg_match('~(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $yt, $m)) {
+            $yt = $m[1];
+        }
+        $request->merge(['youtube_video_id' => $yt]);
+
+        // Old values that don't fit today's rules are accepted while they stay unchanged.
+        $same = function ($f) use ($request, $lecture) { return $lecture && trim((string) $request->input($f)) === (string) $lecture->getOriginal($f); };
+
+        $this->validate($request, [
+            'title'            => 'required|string|max:255',
+            'category'         => 'required|exists:categories,name',
+            'cp_id'            => 'required|integer|exists:chapters,id',
+            'batch'            => 'required|array|min:1',
+            'batch.*'          => 'integer|exists:memberships,id',
+            'youtube_video_id' => $same('youtube_video_id') ? 'nullable' : ['nullable', 'regex:/^[A-Za-z0-9_-]{11}$/'],
+            'video_id'         => 'nullable|numeric|min:0|max:100000',
+            'links'            => 'nullable|string|max:255',
+            'v_link'           => 'nullable|string|max:255',
+            'pdf'              => 'nullable|string|max:100',
+            'date_time'        => 'nullable|string|max:255',
+            'isExam'           => $same('isExam') ? 'nullable' : 'nullable|integer|min:1|max:999|exists:modeltests,id',
+            'price'            => 'nullable|required_with:clinical_case|integer|min:0|max:1000000',
+        ], [
+            'category.required'     => 'Choose the subject.',
+            'cp_id.required'        => 'Choose the chapter.',
+            'batch.required'        => 'Tick at least one batch; students only see lectures of their batch.',
+            'youtube_video_id.regex' => 'Paste a YouTube address or its 11-character video id.',
+            'isExam.exists'         => 'There is no exam with this number.',
+            'isExam.max'            => 'Only exams numbered up to 999 can be linked here.',
+            'price.required_with'   => 'Enter the price of the clinical case.',
+        ]);
+
+        $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
+        $data = [
+            'title'            => trim($request->input('title')),
+            'category'         => $request->input('category'),
+            'cp_id'            => (int) $request->input('cp_id'),
+            'youtube_video_id' => $yt === '' ? null : $yt,
+            'links'            => $text('links'),
+            'v_link'           => $text('v_link'),
+            'pdf'              => $text('pdf'),
+            'date_time'        => $text('date_time'),
+            'isExam'           => $text('isExam'),
+            'member_type'      => $request->input('free') ? 'free' : 'premium',
+            'clinical_case'    => $request->input('clinical_case') ? 1 : null,
+            'price'            => $request->input('clinical_case') && $text('price') !== null ? (int) $request->input('price') : null,
+        ];
+
+        // Keep the stored empty values the student pages already handle.
+        if ($lecture) {
+            foreach (['youtube_video_id', 'isExam', 'links', 'v_link', 'pdf', 'date_time'] as $col) {
+                if ($data[$col] === null && $lecture->getOriginal($col) === '') {
+                    $data[$col] = '';
+                }
+            }
+        }
+
+        // Serial: blank puts the lecture last in its chapter.
+        $serial = $text('video_id');
+        if ($serial === null) {
+            $serial = ($lecture && (int) $lecture->cp_id === $data['cp_id'] && $lecture->video_id !== null)
+                ? $lecture->video_id
+                : (float) DB::table('lecture_sheets')->where('cp_id', $data['cp_id'])->max('video_id') + 1;
+        }
+        $data['video_id'] = (float) $serial;
+
+        // The player embed is made from the YouTube id; an existing embed is kept when the id is unchanged or cleared.
+        if ($yt !== '' && (!$lecture || $yt !== (string) $lecture->getOriginal('youtube_video_id') || stripos((string) $lecture->video, $yt) === false)) {
+            $data['video'] = '<iframe width="560" height="315" src="https://www.youtube.com/embed/' . $yt . '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
+        } elseif (!$lecture) {
+            $data['video'] = null;
+        }
+
+        return $data;
     }
 
 
@@ -286,31 +298,47 @@ class LectureSheetController extends Controller
     }
 
 
+    /** Lectures without a YouTube id (the app needs it), 30 at a time, with the id read from the stored player when possible. */
     public function youtubevideoidupdate()
     {
-        $total_left = LectureSheet:: where('status', 1)->where('youtube_video_id', '')->count();
-        $taks = LectureSheet:: where('status', 1)->where('youtube_video_id', '')->limit(20)->latest()->get();
+        $missing = function () {
+            return LectureSheet::where('status', 1)->where(function ($w) { $w->whereNull('youtube_video_id')->orWhere('youtube_video_id', ''); });
+        };
+        $total_left = $missing()->count();
+        $taks = $missing()->orderBy('id', 'desc')->limit(30)->get(['id', 'title', 'category', 'video', 'created_at']);
+        foreach ($taks as $t) {
+            $t->suggested = preg_match('~youtube(?:-nocookie)?\.com/embed/([A-Za-z0-9_-]{11})~', (string) $t->video, $m) ? $m[1] : '';
+        }
         return view('admin.lecture.youtubeidedit', compact('taks', 'total_left'));
     }
 
     public function youtubevideoidsubmit(Request $request)
     {
-        if ($request->has('id')) {
-            $ids = $request->id;
-            $youtube_video_ids = $request->youtube_video_id;
-            foreach ($ids as $id) {
-                $is_exist = LectureSheet::find($id);
-
-                if ($is_exist) {
-                    if (!empty($youtube_video_ids[$id])) {
-                        $is_exist->youtube_video_id = $youtube_video_ids[$id];
-                        $is_exist->save();
-                    }
-
-                }
+        $saved = 0;
+        $bad = [];
+        foreach ((array) $request->input('youtube_video_id') as $id => $yt) {
+            $yt = trim((string) $yt);
+            if ($yt === '') {
+                continue;
             }
+            if (preg_match('~(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $yt, $m)) {
+                $yt = $m[1];
+            }
+            $lecture = LectureSheet::where('status', 1)->find((int) $id);
+            if (!$lecture || ($lecture->youtube_video_id !== null && $lecture->youtube_video_id !== '')) {
+                continue;   // gone, or filled meanwhile
+            }
+            if (!preg_match('/^[A-Za-z0-9_-]{11}$/', $yt)) {
+                $bad[] = '#' . $lecture->id;
+                continue;
+            }
+            $before = $lecture->youtube_video_id;
+            DB::table('lecture_sheets')->where('id', $lecture->id)->update(['youtube_video_id' => $yt, 'updated_at' => Carbon::now()]);
+            ActivityLog::record('lecture.youtube_id', 'lecture_sheets', $lecture->id, ['youtube_video_id' => $before], ['youtube_video_id' => $yt]);
+            $saved++;
         }
 
-        return redirect('/admin/edit/lecturesheetupdate');
+        $res = redirect('/admin/edit/lecturesheetupdate')->with('success', $saved ? 'Saved ' . $saved . ' YouTube ' . str_plural('id', $saved) . '.' : 'Nothing to save.');
+        return $bad ? $res->with('error', ($saved ? 'Saved ' . $saved . '. ' : '') . 'Not a YouTube address or id: ' . implode(', ', $bad) . '.') : $res;
     }
 }

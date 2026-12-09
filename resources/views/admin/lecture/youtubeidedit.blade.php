@@ -1,93 +1,50 @@
 @extends('layouts.admin')
+{{-- Lectures without a YouTube id. The app plays lectures by this id; the id is suggested from the stored website player when it has one. --}}
 @section('content')
-    <div id="content-wrapper">
+    @component('admin.components.page-header', [
+        'title' => 'Missing YouTube ids',
+        'sub' => number_format($total_left) . ' current ' . str_plural('lecture', $total_left) . ' without one' . ($total_left > $taks->count() ? ' · showing the newest ' . $taks->count() : ''),
+    ])
+        <a href="{{ url('/admin/lecture-sheet') }}" class="btn btn-secondary btn-sm">Back to lectures</a>
+    @endcomponent
 
-        <div class="container-fluid">
-            <div class="card mb-3">
-                <div class="card-header">
-                    <div class="row">
-                        <div class="col-md-10">
-                            <a href="{{url('/admin/lecture-sheet')}}"></a><i class="fas fa-users"></i>
-                            Lecture-Sheet</a>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <form action="{{url('/admin/update/youtubevideoid')}}" method="post" enctype="multipart/form-data">
-                        @csrf
-                        <div class="row">
-                            <h3>Total Left: {{$total_left}}</h3>
-                        </div>
-                        @foreach($taks as $tak)
-                        <div class="row">
-                            <input type="hidden" name="id[{{$tak->id}}]" class="form-control" value="{{$tak->id}}">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="nf-email" class=" form-control-label">Lecture Video</label>
-                                    <input type="text" name="video[{{$tak->id}}]" class="form-control" value="{{$tak->video}}">
-                                </div>
-                            </div>
+    @include('admin.inc.flash')
 
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="nf-email" class=" form-control-label">Youtube video ID for app lecture</label>
-                                    @php
-                                    $after_first = str_replace('<iframe width="560" height="315" src="https://www.youtube.com/embed/','',$tak->video);
-
-                                     if(strpos($after_first,'title="YouTube video player"'))
-                                         {
-                                          $final_string = str_replace('" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>','',$after_first);
-                                         }else{
-                                          $final_string = str_replace('" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>','',$after_first);
-                                         }
-                                     @endphp
-                                    <input type="text" name="youtube_video_id[{{$tak->id}}]" class="form-control" value="{{$final_string}}">
-                                </div>
-                            </div>
-                        </div>
-
+    <div class="ad-card">
+        @if($taks->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-check-circle', 'title' => 'Every current lecture has a YouTube id'])
+        @else
+            <form method="post" action="{{ url('/admin/update/youtubevideoid') }}">
+                @csrf
+                <div class="ad-table-wrap">
+                    <table class="ad-table">
+                        <thead>
+                        <tr>
+                            <th>Lecture</th>
+                            <th style="width: 34%">YouTube address or id</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($taks as $t)
+                            <tr>
+                                <td>
+                                    <a class="ad-cell-main" href="{{ url('/admin/edit/lecture-sheet/' . $t->id) }}">{{ $t->title }}</a>
+                                    <div class="ad-cell-sub">#{{ $t->id }} · {{ str_replace('_', ' ', $t->category) }}{{ $t->suggested ? ' · id read from the website player' : ' · no website player' }}</div>
+                                </td>
+                                <td>
+                                    <label for="yt-{{ $t->id }}" class="sr-only">YouTube id for {{ $t->title }}</label>
+                                    <input id="yt-{{ $t->id }}" type="text" name="youtube_video_id[{{ $t->id }}]" class="form-control form-control-sm" value="{{ $t->suggested }}" maxlength="200" placeholder="Leave blank to skip">
+                                </td>
+                            </tr>
                         @endforeach
-
-                        <div class="row">
-                            <div class="col-md-12">
-                                <button type="submit" class="btn btn-primary btn-sm">
-                                    <i class="fa fa-dot-circle-o"></i> Submit
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card-footer small text-muted">www.purebasic.com.bd</div>
-            </div>
-
-        </div>
-
+                <div class="ad-card__body d-flex align-items-center justify-content-between flex-wrap" style="gap: 12px">
+                    <span class="ad-cell-sub">Filled boxes are saved; blank ones are skipped.</span>
+                    <button type="submit" class="btn btn-primary">Save ids</button>
+                </div>
+            </form>
+        @endif
     </div>
-
-    
-    <a class="scroll-to-top rounded" href="#page-top">
-        <i class="fas fa-angle-up"></i>
-    </a>
 @endsection
-
-
-@section('admin_js')
-    <script src="https://code.jquery.com/jquery-1.12.4.js"></script>
-    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
-
-    <script>
-
-        $('#doctor_radio_btn').on('click', function () {
-            $('#student').hide();
-            $('#doctor').show();
-        })
-
-        $('#student_radio_btn').on('click', function () {
-            $('#doctor').hide();
-            $('#student').show();
-        })
-
-    </script>
-@endsection
-
-
