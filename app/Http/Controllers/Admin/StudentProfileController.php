@@ -19,27 +19,7 @@ class StudentProfileController extends Controller
         abort_if(!$s, 404);
         $now = Carbon::now();
 
-        $enrolments = DB::table('batch_students as bs')
-            ->leftJoin('memberships as m', 'm.id', '=', 'bs.batch_id')
-            ->where('bs.student_id', $s->id)
-            ->select('bs.id', 'bs.batch_id', 'bs.payable', 'bs.paid', 'bs.enroll_status', 'bs.subscription_start', 'bs.subscription_end',
-                'bs.created_at', 'm.plan')
-            ->orderBy('bs.id', 'desc')
-            ->get()
-            ->map(function ($e) use ($now) {
-                $end = $e->subscription_end ? Carbon::parse($e->subscription_end) : null;
-                $e->due = max(0, round((float) $e->payable - (float) $e->paid, 2));
-                if ((int) $e->enroll_status === 0) {
-                    $e->state = 'pending';
-                } elseif ((int) $e->enroll_status === 2) {
-                    $e->state = 'rejected';
-                } elseif ($end && $end->gt($now)) {
-                    $e->state = $end->lte($now->copy()->addDays(7)) ? 'expiring' : 'active';
-                } else {
-                    $e->state = 'expired';
-                }
-                return $e;
-            });
+        $enrolments = $this->enrolments($s->id, $now);
 
         $approved = $enrolments->where('enroll_status', 1);
         $money = [
@@ -73,6 +53,7 @@ class StudentProfileController extends Controller
 
         return view('admin.student_info.student_details', [
             's' => $s,
+            'tab' => 'overview',
             'enrolments' => $enrolments,
             'activeCount' => $enrolments->whereIn('state', ['active', 'expiring'])->count(),
             'pendingCount' => $enrolments->where('state', 'pending')->count(),
@@ -82,6 +63,116 @@ class StudentProfileController extends Controller
             'results' => $results,
             'examStats' => $examStats,
             'settlements' => $settlements,
+        ]);
+    }
+
+    /** Every enrolment of a student, newest first, with its state (pending, rejected, active, expiring, expired) and due. */
+    private function enrolments($studentId, Carbon $now)
+    {
+        return DB::table('batch_students as bs')
+            ->leftJoin('memberships as m', 'm.id', '=', 'bs.batch_id')
+            ->where('bs.student_id', $studentId)
+            ->select('bs.id', 'bs.batch_id', 'bs.fees', 'bs.payable', 'bs.paid', 'bs.enroll_status', 'bs.subscription_start', 'bs.subscription_end',
+                'bs.reference', 'bs.created_at', 'm.plan', 'm.graduation')
+            ->orderBy('bs.id', 'desc')
+            ->get()
+            ->map(function ($e) use ($now) {
+                $end = $e->subscription_end ? Carbon::parse($e->subscription_end) : null;
+                $e->due = max(0, round((float) $e->payable - (float) $e->paid, 2));
+                $e->days_left = null;
+                if ((int) $e->enroll_status === 0) {
+                    $e->state = 'pending';
+                } elseif ((int) $e->enroll_status === 2) {
+                    $e->state = 'rejected';
+                } elseif ($end && $end->gt($now)) {
+                    $e->state = $end->lte($now->copy()->addDays(7)) ? 'expiring' : 'active';
+                    $e->days_left = (int) ceil($now->diffInSeconds($end) / 86400);
+                } else {
+                    $e->state = 'expired';
+                }
+                return $e;
+            });
+    }
+
+    private function student($studentId)
+    {
+        $s = DB::table('students')->where('id', $studentId)->first();
+        abort_if(!$s, 404);
+        return $s;
+    }
+
+    /** The old "view as student" profile: the overview already shows everything it did. */
+    public function legacyProfile($studentId)
+    {
+        return redirect()->route('admin.student', $studentId);
+    }
+
+    /**
+     * Subscriptions: each enrolment with its renewals, and the manual "add payment or extend" form
+     * (posted to AdminController@update_subscription, which needs enrolments.manage).
+     */
+    public function subscriptions($studentId)
+    {
+        $s = $this->student($studentId);
+        $now = Carbon::now();
+        $enrolments = $this->enrolments($s->id, $now);
+
+        $history = DB::table('batch_subscription_history as h')
+            ->leftJoin('users as u', 'u.id', '=', 'h.created_by')
+            ->where('h.student_id', $s->id)
+            ->select('h.id', 'h.batch_id', 'h.reference_id', 'h.paid', 'h.payable', 'h.subscription_start', 'h.subscription_end', 'h.created_at', 'u.name as by_name')
+            ->orderBy('h.id', 'desc')->get()->groupBy('batch_id');
+
+        // the newest row per batch is the one update_subscription changes
+        $latest = $enrolments->unique('batch_id');
+
+        return view('admin.student_info.subscriptions', [
+            's' => $s, 'tab' => 'subscriptions', 'enrolments' => $latest, 'older' => $enrolments->count() - $latest->count(),
+            'history' => $history,
+            'canManage' => \App\Support\AdminAccess::can(\Illuminate\Support\Facades\Auth::user(), 'enrolments.manage'),
+        ]);
+    }
+
+    /** Course access: the links a student's course cards give them (content, schedule, live class, discussion). */
+    public function access($studentId, $focus = null)
+    {
+        $s = $this->student($studentId);
+        $now = Carbon::now();
+        $enrolments = $this->enrolments($s->id, $now)->filter(function ($e) {
+            return (int) $e->enroll_status === 1;
+        })->unique('batch_id');
+
+        $cards = DB::table('batchpackages')->whereIn('batch_id', $enrolments->pluck('batch_id')->all())
+            ->select('id', 'batch_id', 'title', 'fild_4', 'fild_5', 'fild_6', 'fild_9')->orderBy('id')->get()->groupBy('batch_id');
+
+        return view('admin.student_info.access', [
+            's' => $s, 'tab' => 'access', 'focus' => $focus, 'enrolments' => $enrolments->sortBy(function ($e) {
+                return in_array($e->state, ['active', 'expiring'], true) ? 0 : 1;
+            })->values(), 'cards' => $cards,
+        ]);
+    }
+
+    /** Exams: what each active batch offers and every result the student has. */
+    public function exams($studentId)
+    {
+        $s = $this->student($studentId);
+        $now = Carbon::now();
+        $active = $this->enrolments($s->id, $now)->whereIn('state', ['active', 'expiring'])->unique('batch_id');
+
+        $offered = DB::table('modeltest_batches as mb')->join('modeltests as mt', 'mt.id', '=', 'mb.modeltest_id')
+            ->whereIn('mb.membershipe_id', $active->pluck('batch_id')->all())->whereNull('mb.lecture_id')
+            ->selectRaw('mb.membershipe_id as batch_id, count(distinct mb.modeltest_id) as n')
+            ->groupBy('mb.membershipe_id')->pluck('n', 'batch_id');
+
+        $results = DB::table('modeltest_answers as a')
+            ->leftJoin('modeltests as mt', 'mt.id', '=', 'a.modeltest_id')
+            ->where('a.student_id', $s->id)
+            ->select('a.id', 'a.modeltest_id', 'a.exam_pattern', 'a.point', 'a.point_1', 'a.percentage', 'a.right_answers', 'a.wrong_answers',
+                'a.unanswered_questions', 'a.status', 'a.created_at', 'mt.name as exam_name', 'mt.exam_in_minutes as marks')
+            ->orderBy('a.id', 'desc')->paginate(50);
+
+        return view('admin.student_info.exams', [
+            's' => $s, 'tab' => 'exams', 'active' => $active, 'offered' => $offered, 'results' => $results,
         ]);
     }
 
@@ -103,8 +194,8 @@ class StudentProfileController extends Controller
     /**
      * Save profile fields and, optionally, a new password.
      * Students sign in with e-mail or mobile, so a CHANGED mobile or e-mail must not belong to another
-     * account (old duplicates are left alone). Passwords are stored as md5 because the student login
-     * still checks md5; the password itself is never logged.
+     * account (old duplicates are left alone). Passwords are stored with bcrypt (App\Support\StudentPassword);
+     * the password itself is never logged.
      */
     public function update(\Illuminate\Http\Request $request, $studentId)
     {

@@ -469,3 +469,12 @@ Not changed (student-facing, outside the admin scope): `WebsiteController` line 
 | Permissions | Two new modules for roles: `course_content` and `schedules` (view / manage). Every create, edit, publish, card link and delete is in the activity log. | none | revert commit |
 
 Not changed: the text fields of notices, help, reviews and category descriptions stay plain text, because the student and website pages print them as plain text; rich text there would show raw tags to students.
+
+## 2026-12-09: Student passwords, student record tabs, live login codes
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Student passwords | New and changed student passwords (registration, reset, profile, admin edit) are stored with bcrypt (`App\Support\StudentPassword`). Existing MD5 passwords keep working; each is re-stored as bcrypt the next time that student signs in with the right password. No password is reset and no bulk update runs. | `students.password` of a student who signs in (one row at a time) | **Don't revert only the code**: students already upgraded would be refused. Revert together with a version that still accepts bcrypt. |
+| Subjects page | `App\Subject` now reads the `categories` table (the admin's Subjects page edits it; there is no `subjects` table). Fixes the crash on `/lecture-sheeet-view`. | none | revert commit |
+| Student record tabs | A student's page now has tabs: **Overview**, **Subscriptions** (each batch with its renewal history and the "record a payment or set the end date" form, which needs Enrolments manage), **Course access** (the content, schedule, live class and discussion links of the student's course cards) and **Exams** (exams open now, and every result). The old "view as student" URLs (`/admin/payment/user/{id}`, `lecture`, `live_class`, `discussion`, `exam`, `modeltest`) open these tabs; `/admin/profile/user/{id}` (which crashed) opens the overview. They used to render the public website's layout. The student's own pages are unchanged. | none | revert commit |
+| Login codes | The Students list has a **Login code** column, and a "Waiting for a login code" strip lists codes requested in the last 15 minutes. Both refresh every 4 seconds while the tab is open, without reloading (`/admin/student_info/otps`, not cached). A code disappears once the student enters it. Needs Students view. | none (read only) | revert commit |

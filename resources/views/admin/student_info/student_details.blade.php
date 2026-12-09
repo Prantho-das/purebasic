@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 {{-- One student at a glance. Read-only: every action opens the screen that already does it.
-     "View as student" links open the older pages that render what the student sees. --}}
+     Tabs lead to the student's subscriptions, course access and exams. --}}
 @php
     $displayName = $s->name ?: 'Student #' . $s->id;
     $taka = function ($v) { return '৳' . number_format((float) $v); };
@@ -50,15 +50,6 @@
             <div class="dropdown d-inline-block">
                 <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">More</button>
                 <div class="dropdown-menu dropdown-menu-right">
-                    <h6 class="dropdown-header">View as the student sees it</h6>
-                    <a class="dropdown-item" href="{{ url('/admin/profile/user/' . $s->id) }}">Profile</a>
-                    <a class="dropdown-item" href="{{ url('/admin/payment/user/' . $s->id) }}">Payment history</a>
-                    <a class="dropdown-item" href="{{ url('/admin/lecture/user/' . $s->id) }}">Lectures</a>
-                    <a class="dropdown-item" href="{{ url('/admin/live_class/user/' . $s->id) }}">Live classes</a>
-                    <a class="dropdown-item" href="{{ url('/admin/discussion/user/' . $s->id) }}">Discussion</a>
-                    <a class="dropdown-item" href="{{ url('/admin/exam/user/' . $s->id) }}">Model tests</a>
-                    <a class="dropdown-item" href="{{ url('/admin/modeltest/user/' . $s->id) }}">Model test history</a>
-                    <div class="dropdown-divider"></div>
                     <a class="dropdown-item" data-post
                        data-confirm="{{ $s->otp_required ? 'Turn off the login code (OTP) for this student? They will sign in with their password only.' : 'Turn on the login code (OTP) for this student?' }}"
                        data-confirm-label="{{ $s->otp_required ? 'Turn off' : 'Turn on' }}"
@@ -67,6 +58,7 @@
             </div>
         </div>
     </header>
+    @include('admin.student_info._tabs')
 
     <div class="ad-kpis">
         @include('admin.components.kpi', ['label' => 'Enrolments', 'value' => number_format($enrolments->count()),

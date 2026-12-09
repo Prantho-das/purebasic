@@ -127,6 +127,34 @@ class AdminController extends Controller
      * Student list: ?status=active|archived|all, ?q= (ID, name, e-mail, mobile), ?with=subscription.
      * Also used by the top-bar search (findStudent) with status "all".
      */
+    /**
+     * Live login codes for the student list (polled every few seconds by the page).
+     * codes: the pending code of each student id asked for (null once used); recent: codes requested in the
+     * last 15 minutes, newest first. A code is cleared when the student enters it, so a shown code is unused.
+     */
+    public function studentOtps(Request $request)
+    {
+        $ids = array_slice(array_filter(array_map('intval', explode(',', (string) $request->query('ids', '')))), 0, 100);
+        $codes = [];
+        if ($ids) {
+            foreach (DB::table('students')->whereIn('id', $ids)->select('id', 'otp')->get() as $row) {
+                $codes[$row->id] = $row->otp === null ? null : str_pad((string) $row->otp, 4, '0', STR_PAD_LEFT);
+            }
+        }
+        $now = Carbon::now();
+        $recent = DB::table('students')->whereNotNull('otp')->where('updated_at', '>=', $now->copy()->subMinutes(15))
+            ->orderBy('updated_at', 'desc')->limit(10)->select('id', 'name', 'mobile', 'otp', 'updated_at')->get()
+            ->map(function ($r) use ($now) {
+                $mins = (int) floor(Carbon::parse($r->updated_at)->diffInSeconds($now) / 60);
+                return ['id' => $r->id, 'name' => $r->name ?: 'Student #' . $r->id, 'mobile' => $r->mobile,
+                    'otp' => str_pad((string) $r->otp, 4, '0', STR_PAD_LEFT), 'ago' => $mins < 1 ? 'just now' : $mins . ' min ago',
+                    'url' => route('admin.student', $r->id)];
+            })->values();
+
+        return response()->json(['codes' => (object) $codes, 'recent' => $recent])
+            ->header('Cache-Control', 'no-store, private');
+    }
+
     public function studentsList(Request $request, $defaultStatus = 'active')
     {
         $status = $request->query('status', $defaultStatus);
@@ -159,7 +187,7 @@ class AdminController extends Controller
         };
 
         $items = $base($status)
-            ->select('id', 'name', 'email', 'mobile', 'country', 'photo', 'status', 'created_at', 'updated_at')
+            ->select('id', 'name', 'email', 'mobile', 'country', 'photo', 'status', 'otp', 'created_at', 'updated_at')
             ->selectSub(function ($c) use ($now) {
                 $c->from('batch_students')->selectRaw('count(*)')->whereColumn('batch_students.student_id', 'students.id')
                     ->where('enroll_status', 1)->where('subscription_end', '>', $now);
@@ -219,17 +247,6 @@ class AdminController extends Controller
 
 
 
-    function profile_admin($id)
-    {
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if (empty($profile)) {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-        return view('user.student_profile', compact('profile'));
-    }    
 
   
 
@@ -237,21 +254,6 @@ class AdminController extends Controller
   
 
 
-    function payment_admin($id) {
-        
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-        $enrolledBatches = BatchStudent::where('student_id',$id)->with('course')->latest('updated_at')->get()->chunk(3);
-
-        return view('admin.payment_history', compact('profile', 'enrolledBatches'));      
-        
-    }    
 
 
 
@@ -348,105 +350,15 @@ class AdminController extends Controller
 
  
  
-    function live_class_admin($id) {
-
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-         $enrolledBatches = DB::table('batch_students as a')
-        ->join('batchpackages as b', function ($joinOne) {
-            $joinOne->on('a.batch_id', '=', 'b.batch_id');
-        })
-        ->where('a.student_id', '=', $id)->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('a.batch_id','a.subscription_end', 'b.title', 'b.fild_9')->latest('a.enroll_at')
-        ->get();
-
-        return view('user.live_class_by_user', compact('profile', 'enrolledBatches'));      
-        
-    }
     
 
-    function lecture_admin($id) {
-
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-        
-     
-         $enrolledBatches = DB::table('batch_students as a')
-        ->join('batchpackages as b', function ($joinOne) {
-            $joinOne->on('a.batch_id', '=', 'b.batch_id');
-        })
-        ->where('a.student_id', '=', $id)->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('a.batch_id','a.subscription_end', 'b.title', 'b.fild_5')->latest('a.enroll_at')
-        ->get();   
-
-
-
-        return view('user.lecture_by_user', compact('profile', 'enrolledBatches'));      
-        
-    }
     
     
 
-    function discussion_admin($id) {
 
 
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-         $enrolledBatches = DB::table('batch_students as a')
-        ->join('batchpackages as b', function ($joinOne) {
-            $joinOne->on('a.batch_id', '=', 'b.batch_id');
-        })
-        ->where('a.student_id', '=', $id)->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('a.batch_id','a.subscription_end', 'b.title', 'b.fild_6')->latest('a.enroll_at')
-        ->get();
-
-        return view('user.discussion_by_user', compact('profile', 'enrolledBatches'));      
-        
-    }
-
-
-    function exam_admin($id) {
-
-        $profile = Student:: where('status', 1)->where('id', $id)->first();
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin/student_info');
-        }
-
-         $enrolledBatches = DB::table('batch_students as a')
-        ->join('batchpackages as b', function ($joinOne) {
-            $joinOne->on('a.batch_id', '=', 'b.batch_id');
-        })
-        ->where('a.student_id', '=', $id)->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('a.batch_id','a.subscription_end', 'b.title')->latest('a.enroll_at')
-        ->get();
-
-        return view('user.exam_by_user', compact('profile', 'enrolledBatches'));      
-        
-    }
     
     
-    function modeltest_history_admin($id)
-    {
-
-        $point = Modeltest_answer:: where('student_id', $id)->where('exam_pattern', '=', 'Regular exam')->orderBy('created_at', 'desc')->paginate(100);
-        return view('user.my_exam_history', compact('point'));
-
-    }
 
 
     public function enableOtp($id)

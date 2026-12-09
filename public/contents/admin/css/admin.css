@@ -505,3 +505,45 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 /* Summernote 0.8 expects Bootstrap 3, which hides its popovers until shown; Bootstrap 4 doesn't */
 .note-popover.popover { display: none; max-width: none; }
 .note-popover .popover-content, .note-popover .note-popover-content { padding: 4px 6px; }
+
+/* Student record sub-pages */
+.ad-profile--compact { margin-bottom: 8px; }
+.ad-profile--compact .ad-profile__photo { width: 56px; height: 56px; }
+.ad-tabs ~ .ad-card + .ad-card, .ad-tabs ~ .ad-card + .ad-cell-sub { margin-top: 16px; }
+.ad-tabs ~ .ad-card .ad-card__head .ad-chip { margin-left: 8px; }
+.ad-tabs ~ .ad-card .ad-card__head > .ad-cell-sub { margin-left: auto; }
+.ad-card--muted { opacity: .72; }
+.ad-sub__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 20px; padding: 14px 18px; border-bottom: 1px solid var(--ad-border); }
+.ad-sub__facts > div { display: flex; flex-direction: column; gap: 2px; }
+.ad-sub__k { font-size: 12px; font-weight: 500; color: var(--ad-muted); text-transform: uppercase; letter-spacing: .04em; }
+.ad-sub__form { padding: 12px 18px; border-top: 1px solid var(--ad-border); background: var(--ad-subtle); border-radius: 0 0 var(--ad-radius) var(--ad-radius); }
+.ad-sub__form > summary { cursor: pointer; font-weight: 500; color: var(--ad-primary); }
+.ad-sub__form[open] > summary { margin-bottom: 12px; }
+.ad-sub__help { margin: 0 0 12px; max-width: 70ch; }
+.ad-access { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px 20px; padding: 14px 18px; }
+.ad-access + .ad-access { border-top: 1px solid var(--ad-border); }
+.ad-access__card { display: flex; flex-direction: column; gap: 2px; }
+.ad-access__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ad-access__links li { display: grid; grid-template-columns: 18px 140px minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; }
+.ad-access__links li.is-focus { background: var(--ad-primary-soft); }
+.ad-access__links i { color: var(--ad-muted); text-align: center; }
+.ad-access__label { color: var(--ad-muted); }
+.ad-access__url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) {
+    .ad-access { grid-template-columns: 1fr; }
+    .ad-access__links li { grid-template-columns: 18px 1fr; }
+    .ad-access__url, .ad-access__links li > .ad-zero { grid-column: 2; }
+}
+
+/* Student list: live login codes */
+.ad-otp { font-family: var(--ad-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-weight: 600; letter-spacing: .12em; font-variant-numeric: tabular-nums; border-radius: 4px; padding: 1px 4px; }
+.ad-otp.is-new { animation: ad-otp-flash 1.6s ease-out; }
+@keyframes ad-otp-flash { from { background: var(--ad-primary-soft); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ad-otp.is-new { animation: none; } }
+.ad-otp--big { font-size: 20px; color: var(--ad-text); }
+.ad-otp-live { margin-bottom: 16px; }
+.ad-otp-live .ad-card__head > .ad-cell-sub { margin-left: auto; }
+.ad-otp-live__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ad-otp-live__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--ad-border); }
+.ad-otp-live__list li > div { display: flex; flex-direction: column; min-width: 0; }
+.ad-live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #12b76a; vertical-align: middle; }

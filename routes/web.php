@@ -265,6 +265,7 @@ Route::get('/admin', 'AdminController@index')->name('index');
 Route::get('/adminOtp', 'WebsiteController@adminOtp');
 
 Route::get('/admin/student_info/', 'AdminController@studentsList');
+Route::get('/admin/student_info/otps', 'AdminController@studentOtps')->name('admin.students.otps');
 Route::get('/admin/mobile_info/', 'AdminController@mobileList');
 Route::get('/admin/whatsapp_info/', 'AdminController@whatsappList');
 
@@ -283,20 +284,20 @@ Route::post('/admin/findUserByName/', 'AdminController@legacyFind');
 Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');
-Route::get('/admin/profile/user/{id}', 'AdminController@profile_admin');
+Route::get('/admin/profile/user/{id}', 'Admin\StudentProfileController@legacyProfile')->where('id', '[0-9]+');
 
 Route::get('/admin/updateProfile/user/{id}', 'Admin\StudentProfileController@edit')->where('id', '[0-9]+')->name('admin.student.edit');
 Route::post('/admin/updateProfile/user/{id}', 'Admin\StudentProfileController@update')->where('id', '[0-9]+');
 
-Route::get('/admin/payment/user/{id}', 'AdminController@payment_admin');
+Route::get('/admin/payment/user/{id}', 'Admin\StudentProfileController@subscriptions')->where('id', '[0-9]+')->name('admin.student.subscriptions');
 Route::post('/admin/updateSubscription/user/{userId}/batch/{batchId}', 'AdminController@update_subscription');
 
 
-Route::get('/admin/lecture/user/{id}', 'AdminController@lecture_admin');
-Route::get('/admin/live_class/user/{id}', 'AdminController@live_class_admin');
-Route::get('/admin/discussion/user/{id}', 'AdminController@discussion_admin');
-Route::get('/admin/exam/user/{id}', 'AdminController@exam_admin');
-Route::get('/admin/modeltest/user/{id}', 'AdminController@modeltest_history_admin');
+Route::get('/admin/lecture/user/{id}', 'Admin\StudentProfileController@access')->where('id', '[0-9]+')->defaults('focus', 'schedule')->name('admin.student.access');
+Route::get('/admin/live_class/user/{id}', 'Admin\StudentProfileController@access')->where('id', '[0-9]+')->defaults('focus', 'live');
+Route::get('/admin/discussion/user/{id}', 'Admin\StudentProfileController@access')->where('id', '[0-9]+')->defaults('focus', 'discussion');
+Route::get('/admin/exam/user/{id}', 'Admin\StudentProfileController@exams')->where('id', '[0-9]+')->name('admin.student.exams');
+Route::get('/admin/modeltest/user/{id}', 'Admin\StudentProfileController@exams')->where('id', '[0-9]+');
 
 
 

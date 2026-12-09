@@ -99,7 +99,7 @@ class EnrolmentAndArchiveTest extends TestCase
 
     public function test_not_found_student_no_longer_logs_the_admin_out()
     {
-        $this->get('/admin/profile/user/999999999')->assertRedirect('/admin/student_info');
+        $this->get('/admin/payment/user/999999999')->assertNotFound();
         $this->get('/admin')->assertStatus(200);
     }
 }
