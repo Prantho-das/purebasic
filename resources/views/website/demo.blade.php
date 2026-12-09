@@ -1,134 +1,84 @@
 @extends('layouts.register')
 @section('content')
+{{-- Free demo registration (/demo/register). Styles: site-pages.css + auth.css --}}
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v=1">
 
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="register_bg">
-                      <div class="row">
-                      <div class="col-md-2"></div>
-                      <div class="col-md-8">
-                        <img src="{{asset('contents/website')}}/img/aaaa1.jpg" width="100%" style="margin-bottom: 20px;">
-                          <div class="register_form">
-                              <form class="" id="registration" action="{{url('/demo/student/submit')}}" method="post" enctype="multipart/form-data">
-                                @csrf
-                                <div class="form-group{{ $errors->has('name') ? ' is-invalid' : '' }}">
-                                    <label>Name</label>
-                                    <input type="text" class="form-control" name="name" value="{{old('name')}}" placeholder="Full Name">
-                                    @if ($errors->has('name'))
-                                        <span class="invalid-feedback" role="alert">
-                                            <strong>{{ $errors->first('name') }}</strong>
-                                        </span>
-                                    @endif
-                                </div>
-                                <div class="form-group{{ $errors->has('email') ? ' is-invalid' : '' }}">
-                                    <label>E-Mail</label>
-                                    <div>
-                                        <input type="email" class="form-control"  name="email" value="{{old('email')}}" placeholder="Enter a valid e-mail">
-                                        @if ($errors->has('email'))
-                                            <span class="invalid-feedback" role="alert">
-                                                <strong>{{ $errors->first('email') }}</strong>
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
-                                
+@php
+    $e = function ($field) use ($errors) { return $errors->has($field) ? $errors->first($field) : null; };
+    $attrs = function ($field, $id) use ($errors) {
+        return $errors->has($field) ? 'aria-invalid="true" aria-describedby="err-' . $id . '"' : '';
+    };
+@endphp
 
-                                <div class="form-group{{ $errors->has('mobile') ? ' is-invalid' : '' }}">
-                                    <label>Phone Number</label>
-                                    <div>
-                                        <input name="mobile" data-parsley-type="number" maxlength="11" minlength="11" value="{{old('mobile')}}" type="text" class="form-control"  placeholder="Mobile Number" minlength="11" maxlength="11">
-                                        @if ($errors->has('mobile'))
-                                            <span class="invalid-feedback" role="alert">
-                                                <strong>{{ $errors->first('mobile') }}</strong>
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
+@include('website.partials.page_banner', ['title' => 'Free demo class'])
 
+<section class="sp-section sp-soft au-section">
+    <div class="container ed-container-expand">
+        <div class="au-card">
+            @include('website.partials.auth_aside', [
+                'eyebrow' => 'Try it free',
+                'heading' => 'See how we teach before you enrol',
+                'text'    => 'Register for the demo and get instant access to sample classes and exams.',
+                'points'  => [
+                    'Watch real lectures from our mentors',
+                    'Try the online exam system',
+                    'No payment needed',
+                ],
+            ])
 
+            <div class="au-main">
+                <h2 class="au-title">Register for the free demo</h2>
+                <p class="au-text">Already have an account? <a class="au-link" href="{{ route('student.login') }}">Log in</a></p>
 
-                                <div class="form-group{{ $errors->has('medical') ? ' is-invalid' : '' }}">
-                                    <label>Medical / Dental college</label>
-                                    <div>
-                                        <input name="medical" value="{{old('medical')}}" type="text" class="form-control"  placeholder="Your answer">
-                                        @if ($errors->has('medical'))
-                                            <span class="invalid-feedback" role="alert">
-                                                <strong>{{ $errors->first('medical') }}</strong>
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
-								  
-								   <div class="form-group" style="display:none">
-                                         <div>
-                                            @foreach($data as $data)
-                                                 <input type="hidden" name="group" value="6" >
-                                            @endforeach
-                                    </div>
-                                </div>
+                @if ($errors->any())
+                    <div class="sp-alert sp-alert--error" role="alert"><span>Please check the highlighted fields below.</span></div>
+                @endif
 
-
-
-                                <div class="form-group{{ $errors->has('password') ? ' is-invalid' : '' }}">
-                                    <label>Pasword</label>
-                                    <div>
-                                        <input type="password" name="password" class="form-control" value="{{old('password')}}"  placeholder="Password">
-                                        @if ($errors->has('password'))
-                                            <span class="invalid-feedback" role="alert">
-                                                <strong>{{ $errors->first('password') }}</strong>
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <div class="m-t-10">
-                                        <input type="password" class="form-control" name="password_confirmation" placeholder="Re-Type Password">
-                                    </div>
-                                </div>
-
-                                        <button type="submit" class="btn btn-primary waves-effect waves-light">
-                                            Registration
-                                        </button>
-
-
-                            </form>
-                          </div>
-                      </div>
-                      <div class="col-md-2"></div>
-                  </div>
+                <form id="registration" class="au-form" action="{{ url('/demo/student/submit') }}" method="post" data-au-form>
+                    @csrf
+                    <input type="hidden" name="group" value="6">
+                    <div class="sp-field">
+                        <label for="demo-name">Full name</label>
+                        <input type="text" id="demo-name" name="name" value="{{ old('name') }}" autocomplete="name" required {!! $attrs('name', 'demo-name') !!}>
+                        @if ($e('name'))<p class="sp-field__error" id="err-demo-name">{{ $e('name') }}</p>@endif
                     </div>
-                </div>
+                    <div class="sp-field au-half">
+                        <label for="demo-mobile">Mobile number</label>
+                        <input type="tel" id="demo-mobile" name="mobile" value="{{ old('mobile') }}" autocomplete="tel" inputmode="tel"
+                               minlength="11" maxlength="11" placeholder="01XXXXXXXXX" required {!! $attrs('mobile', 'demo-mobile') !!}>
+                        @if ($e('mobile'))<p class="sp-field__error" id="err-demo-mobile">{{ $e('mobile') }}</p>@endif
+                    </div>
+                    <div class="sp-field au-half">
+                        <label for="demo-email">Email</label>
+                        <input type="email" id="demo-email" name="email" value="{{ old('email') }}" autocomplete="email"
+                               placeholder="you@example.com" required {!! $attrs('email', 'demo-email') !!}>
+                        @if ($e('email'))<p class="sp-field__error" id="err-demo-email">{{ $e('email') }}</p>@endif
+                    </div>
+                    <div class="sp-field">
+                        <label for="demo-medical">Medical or dental college</label>
+                        <input type="text" id="demo-medical" name="medical" value="{{ old('medical') }}" required {!! $attrs('medical', 'demo-medical') !!}>
+                        @if ($e('medical'))<p class="sp-field__error" id="err-demo-medical">{{ $e('medical') }}</p>@endif
+                    </div>
+                    @include('website.partials.auth_password', [
+                        'name' => 'password', 'id' => 'demo-password', 'label' => 'Password', 'class' => 'au-half',
+                        'autocomplete' => 'new-password', 'minlength' => 6, 'error' => $e('password'),
+                    ])
+                    @include('website.partials.auth_password', [
+                        'name' => 'password_confirmation', 'id' => 'demo-password2', 'label' => 'Confirm password', 'class' => 'au-half',
+                        'autocomplete' => 'new-password', 'minlength' => 6,
+                    ])
+                    <div class="au-row">
+                        <button type="submit" class="common-btn-design sp-btn sp-btn--submit au-submit">
+                            Start the free demo
+                            <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
+    </div>
+</section>
 
-
-  <script src="https://code.jquery.com/jquery-1.12.4.js"></script>
-  <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
-<script>
-  $( function() {
-    $( "#datepicker" ).datepicker();
-  } );
-  </script>
-
-
-<script>
-$(function(){
-    $('#doctor').hide();
-
-    $('.doctor').on('click',function(){
-        $('#doctor').toggle();
-    })
-
-})
-
-$(function(){
-    $('#student').hide();
-
-    $('.student').on('click',function(){
-        $('#student').toggle();
-    })
-
-})
-
-</script>
-
+@include('website.partials.auth_script')
 @endsection

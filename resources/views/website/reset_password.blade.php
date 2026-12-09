@@ -1,66 +1,65 @@
 @extends('layouts.register')
 @section('content')
-            @if(Session:: has('error'))
-                <div class="alert">
-                  Please provide a valid email or mobile number
-                </div>
-             @endif
+{{-- Forgot password, step 1 (/student/reset_password). Styles: site-pages.css + auth.css --}}
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v=1">
 
-    <div class="row container" style="margin-top:1rem;">
+@include('website.partials.page_banner', ['title' => 'Reset password'])
 
-        <div class="col-3">&nbsp</div>
-  
-        <div class="col-6 submitForm">
-      
-            <div class="progress">
-                <span style='font-size:1.5rem; color: #0066ff;'>Step 1</span>
-                <span  style='font-size:3rem; color: #39393a;'>&#x2192</span>
-                <span style='font-size:1.5rem; color: #39393a;'>Step 2</span>
-            </div>
-            
-            <form action="{{url('/student/reset_otp')}}" method="post" id="searchForm">
+<section class="sp-section sp-soft au-section">
+    <div class="container ed-container-expand">
+        <div class="au-card au-card--narrow">
+            @include('website.partials.auth_aside', [
+                'eyebrow' => 'Account help',
+                'heading' => 'Forgot your password? It happens.',
+                'text'    => 'Reset it in two quick steps and you’ll be back in your classes in no time.',
+                'points'  => [
+                    'Enter the mobile number you registered with',
+                    'Type the code we send you by SMS',
+                    'Choose a new password and log in',
+                ],
+            ])
+
+            <div class="au-main">
+                <ol class="au-steps" aria-label="Progress">
+                    <li class="is-current" aria-current="step"><span>1</span> Your number</li>
+                    <li><span>2</span> New password</li>
+                </ol>
+                <h2 class="au-title">Find your account</h2>
+                <p class="au-text">Enter the mobile number or email you registered with. We’ll send you a code to reset your password.</p>
+
+                @if (session('error'))
+                    <div class="sp-alert sp-alert--error" role="alert"><span>We couldn’t find an active account with that mobile number or email. Please check it and try again.</span></div>
+                @endif
+
+                <form action="{{ url('/student/reset_otp') }}" method="post" id="searchForm" class="au-form" data-au-form>
                     @csrf
-                    
-                <h3><label id ="loginOption" for="email"></label></h3>
-                
-                <input type="text" name="email" placeholder="Phone Number" id="mobile" required>
-                
-                <button type="submit" class="submitButton">
-                    <h3>Next</h3>
-                </button>
-                
-            </form>
+                    <div class="sp-field">
+                        <label for="mobile">Mobile number or email</label>
+                        <input type="text" name="email" id="mobile" value="{{ old('email') }}" autocomplete="username"
+                               placeholder="01XXXXXXXXX" required autofocus
+                               @if ($errors->has('email')) aria-invalid="true" aria-describedby="err-mobile" @endif>
+                        @if ($errors->has('email'))<p class="sp-field__error" id="err-mobile">{{ $errors->first('email') }}</p>@endif
+                    </div>
+                    <div class="au-row">
+                        <button type="submit" class="common-btn-design sp-btn sp-btn--submit au-submit">
+                            Send code
+                            <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
+                        </button>
+                    </div>
+                </form>
+                <p class="au-switch">Remembered it? <a class="au-link" href="{{ route('student.login') }}">Back to login</a></p>
+            </div>
         </div>
     </div>
+</section>
 
-    <!--script>
-
-        var elem = document.getElementById("loginOption");
-        
-        if(Intl.DateTimeFormat().resolvedOptions().timeZone.split('/')[1]=="Dhaka"){ 
-            
-            elem.innerText = "To reset password, please enter your valid phone number and click Next";
-
-        }
-        else {
-            
-            elem.innerText = "To reset password, please enter your valid email address and click Next..";
-
-        }
-    </script-->
-    
-
-    <script>
-    
-        var searchForm = document.getElementById('searchForm');
-        searchForm.onsubmit = function(){
-            let mobile = document.getElementById('mobile');
-            let newValue = mobile.value.replace(/\D/g,'');
-            newValue = newValue.replace(/^(88)/,"");
-            mobile.value = newValue;
-            searchForm.submit();
-        };
-    
-    </script>
-
+@include('website.partials.auth_script')
+<script>
+// Phone numbers: keep digits only and drop a leading 88 country code (emails are left as typed)
+document.getElementById('searchForm').addEventListener('submit', function () {
+    var f = document.getElementById('mobile');
+    if (f.value.indexOf('@') === -1) f.value = f.value.replace(/\D/g, '').replace(/^88/, '');
+});
+</script>
 @endsection

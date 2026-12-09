@@ -1,184 +1,86 @@
 @extends('layouts.register')
 @section('content')
-    <section class="log-register-main no-before-after">
-        <div class="container">
-            <div class="row">
-                <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                    <div class="login-reg-tabs">
-                        <h3>We have sent an OTP to {{ $student->mobile }}; Please enter the OTP </h3>
-                        <div class="tab-content" id="myTabContent">
-                            <div class="tab-pane fade show active" id="login-tab-pane" role="tabpanel"
-                                aria-labelledby="login-tab" tabindex="0">
-                                <form method="post"
-                                id="otp-form"
-                                    action="{{ url('student/otp/verify/' . $student->id . '/' . $is_login) }}">
-                                @csrf
-                                <div class="form-group otp-container">
-                                    <input type="text" class="otp-input" maxlength="1" required>
-                                    <input type="text" class="otp-input" maxlength="1" required>
-                                    <input type="text" class="otp-input" maxlength="1" required>
-                                    <input type="text" class="otp-input" maxlength="1" required>
-                                </div>
-                                <input type="hidden" id="otp-value" name="otp" value="">
-                                <button type="button" class="btn btn-primary common-btn-design" id="otp-submit-btn">Submit
-                                    OTP
-                                    <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
-                                </button>
+{{-- Verification code after login or registration (/student/otp/{id}/{login|reg}). Styles: site-pages.css + auth.css --}}
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v=1">
 
-                                </form>
-                                <div class="text-center">Time Remaining <label timer id='timer' class="timer"></label>
-                                </div>
-                                <div class="text-center">
-                                    <a id="resend" href="{{ '/student/otp/' . $id . '/login' }}"
-                                        class="forget-pass">Resend
-                                        OTP</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+@php $isReg = $is_login === 'reg'; @endphp
 
-                </div>
-            </div>
-        </div>
-    </section>
+@include('website.partials.page_banner', ['title' => 'Verify your phone'])
 
+<section class="sp-section sp-soft au-section">
+    <div class="container ed-container-expand">
+        <div class="au-card au-card--narrow">
+            @include('website.partials.auth_aside', [
+                'eyebrow' => $isReg ? 'Almost done' : 'Secure login',
+                'heading' => $isReg ? 'One last step to finish your account' : 'Keeping your account safe',
+                'text'    => 'The code makes sure only you can open your account, even if someone else knows your password.',
+                'points'  => [
+                    'The code is 4 digits long',
+                    'It arrives by SMS within a minute',
+                    'Never share the code with anyone',
+                ],
+            ])
 
-    {{-- <div class="row container" style="margin-top:0.5rem;">
+            <div class="au-main">
+                <h2 class="au-title">Enter the verification code</h2>
+                <p class="au-text">We sent a code to <strong>{{ $student->mobile }}</strong>. Type it below to continue.</p>
 
-        <div class="col-3">&nbsp</div>
+                @if (session('success'))
+                    <div class="sp-alert sp-alert--ok" role="status"><span>{{ session('success') }}</span></div>
+                @endif
+                @if (session('error'))
+                    <div class="sp-alert sp-alert--error" role="alert"><span>That code is not correct. Please check the SMS and try again.</span></div>
+                @endif
 
-        <div class="col-6 submitForm">
-
-            <div class="progress">
-                <span style='font-size:1.5rem; color: #0066ff;'>Step 1</span>
-                <span style='font-size:3rem; color: #0066ff;'>&#x2192</span>
-                <span style='font-size:1.5rem; color: #0066ff;'>Step 2</span>
-                <span style='font-size:3rem; color: #0066ff;'>&#x2192</span>
-                <span style='font-size:1.5rem; color: #39393a;'>Step 3</span>
-            </div>
-
-            <div style="margin: 0.1rem;">&nbsp;</div>
-            <h3 style="color: red;">WhatsApp <a style="color: green;"
-                    href="https://api.whatsapp.com/send?phone=%2B8801673652555">+8801673652555 </a> if you do not receive
-                otp..</h3>
-
-
-            <div id="otpSection">
-
-                <form method="post" action="{{ url('student/otp/verify/' . $student->id . '/' . $is_login) }}">
+                <form id="otp-form" class="au-form" method="post" action="{{ url('student/otp/verify/' . $student->id . '/' . $is_login) }}" data-au-form>
                     @csrf
-
-                    <h3><label>We have sent an OTP to {{ $student->mobile }}; Please enter the OTP and click Next..</label>
-                    </h3>
-                    <h3></h3>
-
-                    <input name="otp" type="text" placeholder="OTP" required
-                        value="{{ $otpRequired == 0 ? $otp : '' }}">
-                    @if ($errors->has('otp'))
-                        <span role="alert">
-                            <strong>{{ $errors->first('otp') }}</strong>
-                        </span>
-                    @endif
-
-
-                    @if (Session::has('error'))
-                        <div class="alert alert-danger" role="alert">
-                            Wrong OTP Please Enter Valid OTP
-                        </div>
-                    @endif
-
-                    <button type="submit" class="submitButton">
-                        <h3>Next</h3>
-                    </button>
-
+                    <div class="sp-field au-code">
+                        <label for="otp">Verification code</label>
+                        <input type="text" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code"
+                               pattern="[0-9]{4,6}" maxlength="6" required autofocus
+                               @if ($errors->has('otp')) aria-invalid="true" aria-describedby="err-otp" @endif>
+                        @if ($errors->has('otp'))<p class="sp-field__error" id="err-otp">{{ $errors->first('otp') }}</p>@endif
+                    </div>
+                    <div class="au-row">
+                        <button type="submit" class="common-btn-design sp-btn sp-btn--submit au-submit" id="otp-submit-btn">
+                            Verify and continue
+                            <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
+                        </button>
+                    </div>
+                    <div class="au-row">
+                        <p class="au-timer" id="otp-wait" aria-live="polite">Didn’t get it? You can ask for a new code in <strong id="timer">2:00</strong></p>
+                        <p class="au-timer" id="otp-resend" hidden>
+                            Didn’t get the code?
+                            @if ($isReg)
+                                Message us on WhatsApp and we’ll help you.
+                            @else
+                                <a class="au-link" href="{{ route('student.login') }}">Log in again to get a new one</a>
+                            @endif
+                        </p>
+                    </div>
                 </form>
             </div>
-
         </div>
-    </div> --}}
+    </div>
+</section>
 
-    <script>
-        var timeoutHandle;
+@include('website.partials.auth_script')
+<script>
+(function () {
+    var input = document.getElementById('otp');
+    input.addEventListener('input', function () { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
 
-        function countdown(minutes, seconds) {
-
-            document.getElementById("resend").style.display = "none";
-
-            function tick() {
-                var counter = document.getElementById("timer");
-                counter.innerText =
-                    minutes.toString() + ":" + (seconds < 10 ? "0" : "") + String(seconds);
-                seconds--;
-                if (seconds > 0) {
-                    timeoutHandle = setTimeout(tick, 1000);
-                } else if (seconds == 0) {
-                    document.getElementById("otpSection").style.display = "none";
-                    document.getElementById("resend").style.display = "unset";
-                } else {
-                    if (minutes >= 1) {
-                        setTimeout(function() {
-                            countdown(minutes - 1, 59);
-                        }, 1000);
-                    }
-                }
-            }
-            tick();
-
+    var left = 120, timer = document.getElementById('timer');
+    var tick = setInterval(function () {
+        left--;
+        timer.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+        if (left <= 0) {
+            clearInterval(tick);
+            document.getElementById('otp-wait').hidden = true;
+            document.getElementById('otp-resend').hidden = false;
         }
-
-        countdown(2, 00);
-
-
-        const otpInputs = document.querySelectorAll('.otp-input');
-        otpInputs.forEach((input, index) => {
-            input.addEventListener('input', (e) => {
-                // Allow only digits
-                if (e.target.value.length > 0 && !/^\d$/.test(e.target.value)) {
-                    e.target.value = '';
-                    return;
-                }
-                // Move to next input if a digit is entered
-                if (e.target.value.length === 1 && index < otpInputs.length - 1) {
-                    otpInputs[index + 1].focus();
-                }
-            });
-
-            input.addEventListener('keydown', (e) => {
-                // Move to previous input on backspace if empty
-                if (e.key === 'Backspace' && !e.target.value && index > 0) {
-                    otpInputs[index - 1].focus();
-                }
-            });
-
-            // Allow pasting OTP
-            input.addEventListener('paste', (e) => {
-                e.preventDefault();
-                const pasteData = e.clipboardData.getData('text').replace(/\D/g, ''); // Only digits
-                if (pasteData.length <= otpInputs.length) {
-                    for (let i = 0; i < pasteData.length && i < otpInputs.length; i++) {
-                        otpInputs[i].value = pasteData[i];
-                        if (i < otpInputs.length - 1) {
-                            otpInputs[i + 1].focus();
-                        }
-                    }
-                }
-            });
-        });
-
-
-        document.getElementById('otp-submit-btn').addEventListener('click', () => {
-            let otpValue = '';
-            otpInputs.forEach(input => {
-                otpValue += input.value;
-            });
-            document.getElementById('otp-value').value = otpValue;
-
-            // Submit the form
-            const form = document.querySelector('#otp-form');
-            form.submit();
-        });
-
-
-        
-    </script>
+    }, 1000);
+})();
+</script>
 @endsection

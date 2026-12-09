@@ -123,4 +123,9 @@ php artisan db:seed --class=MenuSeeder --force
 # Optional: fill the homepage hero with real copy and 8 courses (2 slides).
 # This OVERWRITES the hero section's title, subtitle, button link and slides; it skips courses that do not exist.
 php artisan db:seed --class=HeroSectionSeeder --force
+
+# Add the pages that were missing from the menus: "Our mentors" under About us, a "Free learning"
+# dropdown (Free lectures, Free exams, Help & tutorials) before Notices, and 3 footer Quick links.
+# Safe to re-run: only items whose slug is missing are added. Run after MenuSeeder if you use it.
+php artisan db:seed --class=MenuPagesSeeder --force
 ```

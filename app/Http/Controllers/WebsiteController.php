@@ -117,45 +117,6 @@ class WebsiteController extends Controller
 
 
 
-    public function main_page()
-    {
-
-
-        $userId = Session::get('id');
-
-        $profile = Student::where('status', 1)->where('id', $userId)->first();
-
-        $publicNotice = DB::table('notices')->where('batch_id', 'public')->value('notice');
-
-
-        if (!empty($profile)) {
-            $all = DB::table('batch_students as a')
-                ->join('notices as b', function ($joinOne) {
-                    $joinOne->on('a.batch_id', '=', 'b.batch_id');
-                })->where('a.student_id', Session::get('id'))->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->count();
-
-            $read = DB::table('notification_history')
-                ->where('user_id', Session::get('id'))->count();
-
-            $new = $all - $read;
-
-            if ($profile->user_type = "mentor") {
-                $question_count = DB::table('posts')->where('answer_count', 0)->count();
-            } else {
-                $question_count = DB::table('posts')->where('user_id', $userId)->where('new_count', 1)->count();
-            }
-        } else {
-
-            $new = 0;
-            $question_count = 0;
-        }
-
-
-        return view('website.main_page', compact('new', 'question_count', 'publicNotice',));
-    }
-
-
-
     public function batch_details($batch_id)
     {
 
@@ -286,7 +247,7 @@ class WebsiteController extends Controller
     {
         $hasRoot = Batchpackage::where('batch_id', $batch_id)->value("fild_7");
 
-        if ($hasRoot != "null") {
+        if (!empty($hasRoot) && $hasRoot != "null") { // no package row = not a copy of another batch
             $liveLink = Batchpackage::where('batch_id', (int) $hasRoot)->value("fild_9");
         } else {
 
@@ -568,7 +529,8 @@ class WebsiteController extends Controller
         $batch_2 = LectureSheet::where('levell', 'BDS')->where('member_type', 'free')->where('status', 1)->count();
         $batch_3 = LectureSheet::where('levell', 'BCS')->where('member_type', 'free')->where('status', 1)->count();
 
-        return view('website.free_lecture', compact('batch_1', 'batch_2', 'batch_3'));
+        $page = \App\SitePage::contentFor('free-learning');
+        return view('website.free_lecture', compact('page', 'batch_1', 'batch_2', 'batch_3'));
     }
 
 
@@ -579,7 +541,7 @@ class WebsiteController extends Controller
 
         $hasRoot = Batchpackage::where('batch_id', $batch_id)->value("fild_7");
 
-        if ($hasRoot != "null") {
+        if (!empty($hasRoot) && $hasRoot != "null") { // no package row = not a copy of another batch
             $batch_lecture = LectureBatch::where('membershipe_id', (int) $hasRoot)->get();
         } else {
 
@@ -597,19 +559,32 @@ class WebsiteController extends Controller
         // $items = Category::whereIn('name',$subject_list)->get();
 
         $categories = Category::whereIn('name', $subject_list)->where('status', 1)->get()->chunk(4);
-        return view('user.free_lectures_subjects', compact('batch_id', 'categories', 'color_array'));
+        $track = $this->freeTrackName($batch_id);
+        return view('user.free_lectures_subjects', compact('batch_id', 'categories', 'color_array', 'track'));
     }
 
 
 
 
 
+    // Name of a free-lecture track for headings and breadcrumbs ("Medicine", "Dentistry", "BCS" or the batch name)
+    private function freeTrackName($batch_id)
+    {
+        $names = [1 => 'Medicine', 2 => 'Dentistry', 3 => 'BCS'];
+        if (isset($names[(int) $batch_id])) {
+            $page = \App\SitePage::contentFor('free-learning')['tracks'];
+            $key = ['', 'medicine', 'dentistry', 'bcs'][(int) $batch_id];
+            return $page[$key . '_title'] ?: $names[(int) $batch_id];
+        }
+        return Membership::where('id', $batch_id)->value('plan') ?: 'Free lectures';
+    }
+
     public function free_lectures_chapters($batch_id, $subject_id)
     {
 
         $hasRoot = Batchpackage::where('batch_id', $batch_id)->value("fild_7");
 
-        if ($hasRoot != "null") {
+        if (!empty($hasRoot) && $hasRoot != "null") { // no package row = not a copy of another batch
             $batch_lecture = LectureBatch::where('membershipe_id', (int) $hasRoot)->get();
         } else {
 
@@ -636,7 +611,8 @@ class WebsiteController extends Controller
 
         $chapters = Chapter::whereIn('id', $chapter_list)->where('status', 1)->orderBy('serial', 'asc')->get()->chunk(100);
         //        return view('website.chapter',compact('chapter','subject_id','batch_id'));
-        return view('user.free_lectures_chapters', compact('chapters', 'subject_id', 'subject_info', 'batch_id', 'startsFrom'));
+        $track = $this->freeTrackName($batch_id);
+        return view('user.free_lectures_chapters', compact('chapters', 'subject_id', 'subject_info', 'batch_id', 'startsFrom', 'track'));
     }
 
 
@@ -645,7 +621,7 @@ class WebsiteController extends Controller
 
         $hasRoot = Batchpackage::where('batch_id', $batch_id)->value("fild_7");
 
-        if ($hasRoot != "null") {
+        if (!empty($hasRoot) && $hasRoot != "null") { // no package row = not a copy of another batch
             $batch_lecture_ids = LectureBatch::where('membershipe_id', (int) $hasRoot)->pluck('lecture_id');
         } else {
 
@@ -678,7 +654,9 @@ class WebsiteController extends Controller
         }
 
         // return view('website.class_info',compact('info','batch_id'));
-        return view('user.free_lectures_classes', compact('info', 'batch_id', 'subject_id', 'chapter_id', 'startsFrom'));
+        $track = $this->freeTrackName($batch_id);
+        $chapter = Chapter::find($chapter_id);
+        return view('user.free_lectures_classes', compact('info', 'batch_id', 'subject_id', 'subject', 'chapter', 'chapter_id', 'startsFrom', 'track'));
     }
 
 
@@ -692,7 +670,7 @@ class WebsiteController extends Controller
 
         $hasRoot = Batchpackage::where('batch_id', $batch_id)->value("fild_7");
 
-        if ($hasRoot != "null") {
+        if (!empty($hasRoot) && $hasRoot != "null") { // no package row = not a copy of another batch
             $batch_lecture_ids = LectureBatch::where('membershipe_id', (int) $hasRoot)->where('lecture_id', $id)->first();
         } else {
 
@@ -709,7 +687,9 @@ class WebsiteController extends Controller
         $sheet = LectureSheet::where('id', $id)->where('status', 1)->first() ?? abort(404);
 
         $subject_id = Category::where('name', $sheet->category)->first()->id;
-        return view('user.free_lectures_video', compact('sheet', 'batch_id', 'subject_id'));
+        $track = $this->freeTrackName($batch_id);
+        $startsFrom = Batchpackage::where('batch_id', $batch_id)->value('fild_8');
+        return view('user.free_lectures_video', compact('sheet', 'batch_id', 'subject_id', 'track', 'startsFrom'));
     }
 
 
@@ -733,7 +713,8 @@ class WebsiteController extends Controller
 
         $batch_3 = Modeltest::with('batch')->whereIn('id', $modeltestBatch_3)->count();
 
-        return view('website.free_exam', compact('batch_1', 'batch_2', 'batch_3'));
+        $page = \App\SitePage::contentFor('free-learning');
+        return view('website.free_exam', compact('page', 'batch_1', 'batch_2', 'batch_3'));
     }
 
     public function free_classes($batch_id)
@@ -2241,22 +2222,59 @@ class WebsiteController extends Controller
 
     public function help()
     {
+        // Videos and questions: Admin → Help. Page text: Admin → CMS → Pages → Help & tutorials.
+        $page = \App\SitePage::contentFor('help');
         $tutorials = DB::table('help')->where('is_tutorial', 1)->orderBy('serial', 'asc')->get();
-        return view('website.help', compact('tutorials'));
+        $faqs = DB::table('help')->where('is_tutorial', 0)->orderBy('serial', 'asc')->get()
+            ->filter(function ($f) { return trim($f->title) !== '' && strtolower(trim($f->title)) !== 'n/a'; });
+        return view('website.help', compact('page', 'tutorials', 'faqs'));
     }
 
 
 
+    // All lectures of one chapter (/my/class/{chapter id}). Each lecture opens through a course the student
+    // is enrolled in; free lectures through the free tracks. Premium lectures without an enrolment stay locked.
     public function class_info($idd)
     {
-        $info = LectureSheet::where('cp_id', $idd)->where('status', 1)->orderBy('id', 'desc')->get();
-        return view('website.class_info', compact('info', 'idd'));
+        $chapter = Chapter::find($idd);
+        $info = LectureSheet::where('cp_id', $idd)->where('status', 1)->orderBy('video_id', 'asc')->orderBy('id', 'asc')->get();
+        $access = $this->lectureAccess($info->pluck('id'));
+
+        return view('website.class_info', compact('info', 'idd', 'chapter', 'access'));
     }
 
+    // Chapters of one subject (/my/chapter/{subject id})
     public function chapter($id)
     {
-        $chapter = Chapter::where('cat_id', $id)->where('status', 1)->orderBy('id', 'desc')->get();
-        return view('website.chapter', compact('chapter'));
+        $subject = Category::find($id) ?? abort(404);
+        $chapter = Chapter::where('cat_id', $id)->where('status', 1)->orderBy('serial', 'asc')->orderBy('id', 'asc')->get();
+        $counts = LectureSheet::whereIn('cp_id', $chapter->pluck('id'))->where('status', 1)
+            ->selectRaw('cp_id, count(*) as total')->groupBy('cp_id')->pluck('total', 'cp_id');
+
+        return view('website.chapter', compact('chapter', 'subject', 'counts'));
+    }
+
+    /**
+     * For each lecture id: ['batch' => id, 'free' => bool] for the course it can be opened through, or nothing.
+     * Courses that copy another (fild_7) share that course's lectures.
+     */
+    private function lectureAccess($lectureIds)
+    {
+        $access = [];
+        $enrolled = BatchStudent::where('student_id', session()->get('id'))->where('enroll_status', 1)->pluck('batch_id');
+        foreach ($enrolled as $batchId) {
+            $root = Batchpackage::where('batch_id', $batchId)->value('fild_7');
+            $source = (!empty($root) && $root != 'null') ? (int) $root : $batchId;
+            foreach (LectureBatch::where('membershipe_id', $source)->whereIn('lecture_id', $lectureIds)->pluck('lecture_id') as $lid) {
+                $access[$lid] = $access[$lid] ?? ['batch' => $batchId, 'free' => false];
+            }
+        }
+        // Free lectures not in an enrolled course open through the free tracks (batches 1–3)
+        $free = LectureSheet::whereIn('id', $lectureIds)->where('member_type', 'free')->pluck('id');
+        foreach (LectureBatch::whereIn('membershipe_id', [1, 2, 3])->whereIn('lecture_id', $free)->get(['lecture_id', 'membershipe_id']) as $row) {
+            $access[$row->lecture_id] = $access[$row->lecture_id] ?? ['batch' => $row->membershipe_id, 'free' => true];
+        }
+        return $access;
     }
 
     public function adminOtp()
@@ -2365,15 +2383,19 @@ class WebsiteController extends Controller
     public function news()
     {
 
-        return view('website.news');
+        $page = \App\SitePage::contentFor('news');
+        return view('website.news', compact('page'));
     }
 
     public function mentors()
     {
 
+        // Mentors: Admin → Mentors. Page text: Admin → CMS → Pages → Mentors. Founder: About us page.
+        $page = \App\SitePage::contentFor('mentors');
+        $founder = \App\SitePage::contentFor('about-us')['founder'];
         $mentors = Mentor::orderBy('updated_at', 'desc')->get();
 
-        return view('website.mentors', compact('mentors'));
+        return view('website.mentors', compact('page', 'founder', 'mentors'));
     }
 
 

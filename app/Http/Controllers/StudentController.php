@@ -24,8 +24,8 @@ class StudentController extends Controller
 {
     public function register()
     {
-        $data = Membership::where('status', 1)->get();
-        return view('website.register', compact('data'));
+        // Same page as login, with the registration tab open
+        return view('website.login', ['startRegister' => true]);
     }
 
     public function register_form(Request $request)
@@ -1266,8 +1266,11 @@ class StudentController extends Controller
                 return redirect('/student/otp/' . $id . '/login');
             } else {
                 session()->flash('error', 'Invalid password, please try again');
-                return redirect('/student/login');
+                return redirect('/student/login')->withInput($request->only('email'));
             }
         }
+
+        session()->flash('error', 'We could not find an account with that mobile number or email.');
+        return redirect('/student/login')->withInput($request->only('email'));
     }
 }

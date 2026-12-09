@@ -1,112 +1,72 @@
 @extends('layouts.register')
 @section('content')
+{{-- Mentors (/mentors). Text: Admin → CMS → Pages → Mentors. Mentors: Admin → Mentors. Founder: CMS → Pages → About us. --}}
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
 
-    <div class="homeContainer">
-    
-    
-        <div class="row">
-            
-            <div class="col-3">&nbsp</div>
-            
-            <div class="col-6 marginAbove paddingBelow round" id="founder">
-                
-                <div id="founderSlide">
-                
-                    <h2>Founder</h2>
-                
-                
-                	<h3>Dr Sarwer Biplob</h3>
-                	<p>BMDC Reg. No. 5379
-                	<br>BDS, MCPS (Dental Surgery)
-                	<br>FCPS (Final), MS Resident (Phase B) OMFS
-                	<br>MSc (Course) Craniofacial Imaging, USM
-                	<br>Member, American Academy of Oral Medicine (AAOM)
-                	<br>Medical Officer
-                	<br>Oral & Maxillofacial Surgery
-                	<br>BSMMU</p>
+@php
+    $photo = function ($file) {
+        $path = $file ? 'uploads/mentor/' . $file : null;
+        $size = $path && is_file(public_path($path)) ? @getimagesize(public_path($path)) : false;
+        return ($size && $size[0] >= 100 && $size[1] >= 100) ? asset($path) : asset('assets/images/placeholder.svg');
+    };
+    $founderPhoto = !empty($founder['photo']) && is_file(storage_path('app/public/' . $founder['photo']))
+        ? asset('storage/' . $founder['photo']) : asset('assets/images/placeholder.svg');
+    $credentials = array_filter((array) $founder['credentials']);
+    $showFounder = $page['founder']['_visible'] && trim((string) $founder['name']) !== '';
+@endphp
+
+@include('website.partials.page_banner', ['title' => $page['banner']['title'] ?: 'Our mentors'])
+
+<section class="sp-section">
+    <div class="container ed-container-expand">
+        @include('website.partials.page_heading', $page['intro'])
+
+        @if ($showFounder)
+            <article class="sp-founder">
+                <div class="sp-founder__photo">
+                    <img src="{{ $founderPhoto }}" alt="{{ $founder['name'] }}" loading="lazy">
                 </div>
-            
-            </div>
-            
-            <div class="col-6">&nbsp</div>
-        
-        </div>
-        
-        
-        
-        <div class="row">
-            
-            <div class="col-3">&nbsp</div>
-            
-            <div class="col-6 marginAbove paddingBelow round centerText" id="mentors">
-               
-               <div id="mentorSlides"> 
-                
-                    <h2>Mentors</h2>
-                
-                
-                
-                
-                    @foreach($mentors as $mentor)
-                
-                            
-                            <div class="mentorSlide">
-                                
-                                <h3 class="w3-center">{{$mentor->name}}</h3>
-                                <p class="w3-large">{{$mentor->designation}}</p>
-                                
-                            </div>
-                            
-                    @endforeach
-                    
-                    <!--div>
-                        <button class="moveButton" onclick="moveToMentor(-1)"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--la" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 32 32" data-icon="la:angle-left"><path fill="currentColor" d="m19.031 4.281l-11 11l-.687.719l.687.719l11 11l1.438-1.438L10.187 16L20.47 5.719z"></path></svg></button>
-        
-                        <button style="float:right" class="moveButton" onclick="moveToMentor(1)"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--la" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 32 32" data-icon="la:angle-right"><path fill="currentColor" d="M12.969 4.281L11.53 5.72L21.812 16l-10.28 10.281l1.437 1.438l11-11l.687-.719l-.687-.719z"></path></svg></button>
-                    </div-->
-                    
+                <div class="sp-founder__body">
+                    <span class="sp-tag">{{ $page['founder']['heading'] ?: 'Founder' }}</span>
+                    <h3>{{ $founder['name'] }}</h3>
+                    @if ($founder['role'])<p class="sp-founder__role">{{ $founder['role'] }}</p>@endif
+                    @if (count($credentials))
+                        <ul class="sp-founder__creds">
+                            @foreach ($credentials as $line)<li>{{ $line }}</li>@endforeach
+                        </ul>
+                    @endif
+                    @if ($founder['reg_no'])<p class="sp-founder__reg">{{ $founder['reg_no'] }}</p>@endif
+                    <a href="{{ route('aboutUs') }}" class="sp-link-arrow">More about Pure Basic
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                    </a>
                 </div>
-                
-        
-                
+            </article>
+        @endif
+
+        @if ($mentors->count())
+            <div class="sp-mentors">
+                @foreach ($mentors as $mentor)
+                    <article class="sp-mentor">
+                        <div class="sp-mentor__photo">
+                            <img src="{{ $photo($mentor->image) }}" alt="{{ $mentor->name }}" loading="lazy">
+                        </div>
+                        <div class="sp-mentor__body">
+                            <h3>{{ $mentor->name }}</h3>
+                            @if ($mentor->designation)<p>{{ $mentor->designation }}</p>@endif
+                        </div>
+                    </article>
+                @endforeach
             </div>
-            
-            <div class="col-3">&nbsp</div>
-        
+        @else
+            <div class="sp-empty">
+                <h3>Mentors coming soon</h3>
+                <p>We’re adding our mentors’ profiles. Please check back shortly.</p>
+            </div>
+        @endif
+
+        <div class="sp-after">
+            @include('website.partials.page_callout', ['c' => $page['callout']])
         </div>
     </div>
-    
-    
-    
-    <script>
-    
-
-    var mentorIndex = 0;
-    
-
-    mentorCarousel();
-    
-    
-
-    
-    
-    
-    function mentorCarousel() {
-      var i;
-      var elem = document.getElementsByClassName("mentorSlide");
-      for (i = 0; i < elem.length; i++) {
-        elem[i].style.display = "none";  
-      }
-      mentorIndex++;
-      if (mentorIndex > elem.length) {mentorIndex = 1}    
-      elem[mentorIndex-1].style.display = "block";  
-      setTimeout(mentorCarousel, 4000); // Change image every 6 seconds
-    }
-    
-    
-    </script>
-
-
-   
-
+</section>
 @endsection

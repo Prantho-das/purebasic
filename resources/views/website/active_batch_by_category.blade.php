@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Courses page: /batches and /batches/category/{id}. Styles in public/assets/css/courses.css. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/courses.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('assets/css/courses.css') }}?v=5">
 
 @php
     $enrolledBatches = $enrolledBatches ?? [];

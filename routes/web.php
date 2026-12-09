@@ -5,10 +5,11 @@
 
 Auth::routes(['register' => false]);
 
+// Maintenance tools: admins only (they were open to any visitor)
 Route::get('/clear-cache', function () {
     Artisan::call('cache:clear');
     return "Cache is cleared";
-});
+})->middleware('auth');
 
 // $url = \Request::url();
 // $check = strstr($url,"http://");
@@ -25,7 +26,8 @@ Route::get('/adminOtp', 'WebsiteController@adminOtp');
 Route::get('/search', 'WebsiteController@searchPage')->name('web.search');
 
 
-Route::get('updateBulkStudentID', 'StudentController@updateBulkStudentID');
+// Rewrites every student's student_id: admins only
+Route::get('updateBulkStudentID', 'StudentController@updateBulkStudentID')->middleware('auth');
 
 Route::get('/student/free_lecture', 'WebsiteController@free_lecture')->name('free_lecture');
 Route::get('/student/free_exam', 'WebsiteController@free_exam')->name('free_exam');
@@ -52,7 +54,6 @@ Route::post('/clinical_case/answer', 'WebsiteController@clinical_case_answer');
 Route::get('/clinical_case/answer/{id}', 'WebsiteController@clinical_case_answer');
 
 
-Route::get('/main_page', 'WebsiteController@main_page');
 
 //Route::get('/student/class/{id}', 'WebsiteController@free_video')->name('free_video');
 
@@ -202,7 +203,8 @@ Route::get('/help', 'WebsiteController@help')->name('help');
 Route::get('/books', 'WebsiteController@books')->name('books');
 Route::get('/notices', 'WebsiteController@notices')->name('notices');
 
-Route::get('/main_page', 'WebsiteController@main_page')->name('main_page');
+// Old home page; old bookmarks and the question bank menu now go to the real home page
+Route::get('/main_page', function () { return redirect('/', 301); })->name('main_page');
 Route::get('/', 'WebsiteController@home')->name('home');
 Route::get('/home', 'WebsiteController@home')->name('home');
 Route::get('/batches', 'WebsiteController@active_batches')->name('batches');

@@ -1,0 +1,197 @@
+/*
+ * Login, registration, verification code and password reset pages.
+ * Builds on site-pages.css (sp-section, sp-field, sp-alert, sp-btn).
+ */
+.au-section { padding: 80px 0 100px; }
+.au-card {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    max-width: 1080px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid var(--sp-line);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(14, 42, 71, .09);
+}
+.au-card--narrow { max-width: 980px; }
+
+/* Brand panel */
+.au-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 46px 40px;
+    color: #d5e3f0;
+    background: linear-gradient(160deg, #0e2a47 0%, #0b3a5c 60%, #04577a 100%);
+    overflow: hidden;
+}
+.au-aside::after {
+    content: "";
+    position: absolute;
+    right: -90px;
+    bottom: -90px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    border: 40px solid rgba(2, 179, 228, .16);
+    pointer-events: none;
+}
+.au-aside__eyebrow {
+    display: inline-block;
+    align-self: flex-start;
+    margin-bottom: 18px;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(2, 179, 228, .18);
+    color: #7fdcf7;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.au-aside h2 { margin: 0 0 12px; font-size: 30px; line-height: 1.25; font-weight: 600; color: #fff; }
+.au-aside p { margin: 0; font-size: 15px; line-height: 1.7; color: #c3d4e4; }
+.au-points { list-style: none; margin: 28px 0 0; padding: 0; }
+.au-points li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.55; color: #e5eef6; }
+.au-points li + li { margin-top: 14px; }
+.au-points svg { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; color: #34d1b5; }
+.au-help {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    padding-top: 32px;
+    font-size: 14px;
+    color: #a9bfd3;
+}
+.au-help a { color: #7fdcf7; font-weight: 600; text-decoration: none; }
+.au-help a:hover { color: #fff; text-decoration: underline; }
+
+/* Form side */
+.au-main { padding: 46px 48px; }
+.au-title { margin: 0 0 6px; font-size: 28px; line-height: 1.3; font-weight: 600; color: var(--sp-ink); }
+.au-text { margin: 0 0 24px; font-size: 15px; line-height: 1.65; color: var(--sp-text); }
+.au-text strong { color: var(--sp-ink); }
+
+.au-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 28px;
+    padding: 5px;
+    border-radius: 14px;
+    background: #eef3f8;
+}
+.au-tab {
+    min-height: 46px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--sp-text);
+    font: 600 15px 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+}
+.au-tab:hover { color: var(--sp-navy); }
+.au-tab[aria-selected="true"] { background: #fff; color: var(--sp-navy); box-shadow: 0 2px 8px rgba(14, 42, 71, .1); }
+
+.au-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
+.au-form > .sp-field, .au-form > .au-row { grid-column: 1 / -1; }
+.au-form > .sp-field.au-half { grid-column: auto; }
+.sp-field select {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px;
+    border: 1px solid var(--sp-line);
+    border-radius: 10px;
+    background: #fff;
+    font: 400 15px 'Poppins', sans-serif;
+    color: var(--sp-ink);
+}
+.sp-field select:focus { border-color: var(--sp-cyan); }
+.sp-field__hint { margin: 6px 0 0; font-size: 13px; color: var(--sp-text); }
+
+/* Password with show/hide */
+.au-pass { position: relative; }
+.au-pass input { padding-right: 52px; }
+.au-pass__toggle {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #6b7785;
+    cursor: pointer;
+}
+.au-pass__toggle:hover { color: var(--sp-navy); }
+.au-pass__toggle svg { width: 20px; height: 20px; }
+.au-pass__toggle .is-off { display: none; }
+.au-pass__toggle[aria-pressed="true"] .is-on { display: none; }
+.au-pass__toggle[aria-pressed="true"] .is-off { display: block; }
+
+.au-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.au-link { font-size: 15px; font-weight: 600; color: var(--sp-cyan-text); text-decoration: none; }
+.au-link:hover { color: var(--sp-navy); text-decoration: underline; }
+.au-submit { width: 100%; justify-content: center; }
+.au-switch { margin: 22px 0 0; text-align: center; font-size: 15px; color: var(--sp-text); }
+.au-switch button { padding: 0; border: 0; background: none; font: inherit; }
+.au-switch .au-link { font-weight: 600; cursor: pointer; }
+
+/* Verification code */
+.au-code input {
+    height: 64px !important;
+    font-size: 28px !important;
+    font-weight: 600 !important;
+    letter-spacing: .5em;
+    text-align: center;
+    padding-left: .5em !important;
+}
+.au-timer { margin: 0; font-size: 14px; color: var(--sp-text); }
+.au-timer strong { color: var(--sp-ink); font-variant-numeric: tabular-nums; }
+
+/* Steps (password reset) */
+.au-steps { display: flex; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+.au-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a96a3;
+}
+.au-steps li + li::before { content: ""; width: 26px; height: 2px; background: var(--sp-line); }
+.au-steps span {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #eef3f8;
+    font-size: 13px;
+}
+.au-steps .is-done span, .au-steps .is-current span { background: var(--sp-cyan); color: #fff; }
+.au-steps .is-current { color: var(--sp-ink); }
+
+@media (prefers-reduced-motion: reduce) { .au-tab { transition: none; } }
+@media (max-width: 991px) {
+    .au-card { grid-template-columns: 1fr; }
+    .au-aside { padding: 32px 28px; }
+    .au-aside h2 { font-size: 24px; }
+    .au-points { margin-top: 20px; }
+    .au-help { padding-top: 22px; }
+    /* On small screens the form comes first */
+    .au-main { order: -1; }
+}
+@media (max-width: 767px) {
+    .au-section { padding: 40px 0 70px; }
+    .au-card { border-radius: 18px; }
+    .au-main { padding: 28px 20px 30px; }
+    .au-title { font-size: 24px; }
+    .au-form { grid-template-columns: 1fr; }
+    .au-form > .sp-field.au-half { grid-column: 1 / -1; }
+}

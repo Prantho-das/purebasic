@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Free book library. Text: Admin → CMS → Pages → Books. Books: Admin → Books. Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=3">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
 
 @php
     $intro = $page['intro'];

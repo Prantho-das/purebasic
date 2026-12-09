@@ -64,6 +64,8 @@
 
                     </div>
 
+                    {{-- Stacked footer columns on tablets and phones need space between them --}}
+                    <style>@media (max-width: 991px) { .f-item.link { margin-bottom: 30px; } }</style>
                     @foreach (\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
                         <div class="col-lg-2 col-md-6">
                             <div class="f-item link">

@@ -2,7 +2,7 @@
 @section('content')
 {{-- Course details: /batch_details/{batch_id}. Styles in courses.css (cards) and course-details.css. --}}
 <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
-<link rel="stylesheet" href="{{ asset('assets/css/courses.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('assets/css/courses.css') }}?v=5">
 <link rel="stylesheet" href="{{ asset('assets/css/course-details.css') }}?v=2">
 
 @php

@@ -308,5 +308,203 @@ return [
                 ],
             ],
         ],
+        'mentors' => [
+            'title'       => 'Mentors',
+            'url'         => '/mentors',
+            'icon'        => 'fa-chalkboard-teacher',
+            'description' => 'The mentors page. Mentors themselves are added in Admin → Mentors; the founder comes from the About us page.',
+            'sections'    => [
+                'banner' => [
+                    'label'  => 'Page banner',
+                    'icon'   => 'fa-heading',
+                    'help'   => 'The title at the top of the page, above the breadcrumb.',
+                    'fields' => [
+                        'title' => ['type' => 'text', 'label' => 'Page title', 'default' => 'Our mentors', 'max' => 60],
+                    ],
+                ],
+                'intro' => [
+                    'label'  => 'Introduction',
+                    'icon'   => 'fa-align-left',
+                    'help'   => 'The heading and text above the mentors.',
+                    'fields' => [
+                        'eyebrow'   => ['type' => 'text', 'label' => 'Small label', 'default' => 'Learn from the best', 'max' => 40],
+                        'heading'   => ['type' => 'text', 'label' => 'Heading', 'default' => 'Mentors who have been where you are going', 'max' => 120],
+                        'highlight' => ['type' => 'text', 'label' => 'Highlighted word', 'default' => 'Mentors', 'max' => 30,
+                                        'hint' => 'A word from the heading to show in a cyan box. Leave empty for none.'],
+                        'text'      => ['type' => 'textarea', 'label' => 'Text', 'max' => 500,
+                                        'default' => 'Our mentors are dental surgeons and post-graduate trainees from the country’s leading hospitals. They teach the way they studied: basics first, then exam practice.'],
+                    ],
+                ],
+                'founder' => [
+                    'label'  => 'Founder',
+                    'icon'   => 'fa-user-tie',
+                    'toggle' => true,
+                    'help'   => 'Shows the founder from About us → Founder (photo, name and qualifications are edited there).',
+                    'fields' => [
+                        'heading' => ['type' => 'text', 'label' => 'Small label', 'default' => 'Founder', 'max' => 40],
+                    ],
+                ],
+                'callout' => [
+                    'label'  => 'Help box',
+                    'icon'   => 'fa-question-circle',
+                    'toggle' => true,
+                    'help'   => 'A box at the end of the page with a button.',
+                    'fields' => [
+                        'heading'     => ['type' => 'text', 'label' => 'Heading', 'default' => 'Want to learn with them?', 'max' => 100],
+                        'text'        => ['type' => 'textarea', 'label' => 'Text', 'max' => 300, 'default' => 'Browse the running batches and join the one that fits your exam.'],
+                        'button_text' => ['type' => 'text', 'label' => 'Button text', 'default' => 'See courses', 'max' => 40],
+                        'button_link' => ['type' => 'text', 'label' => 'Button link', 'default' => '/batches', 'max' => 255],
+                    ],
+                ],
+            ],
+        ],
+
+        'help' => [
+            'title'       => 'Help & tutorials',
+            'url'         => '/help',
+            'icon'        => 'fa-life-ring',
+            'description' => 'Video tutorials and common questions. Videos and questions are added in Admin → Help.',
+            'sections'    => [
+                'banner' => [
+                    'label'  => 'Page banner',
+                    'icon'   => 'fa-heading',
+                    'help'   => 'The title at the top of the page, above the breadcrumb.',
+                    'fields' => [
+                        'title' => ['type' => 'text', 'label' => 'Page title', 'default' => 'Help & tutorials', 'max' => 60],
+                    ],
+                ],
+                'intro' => [
+                    'label'  => 'Introduction',
+                    'icon'   => 'fa-align-left',
+                    'help'   => 'The heading and text above the videos.',
+                    'fields' => [
+                        'eyebrow'   => ['type' => 'text', 'label' => 'Small label', 'default' => 'Help centre', 'max' => 40],
+                        'heading'   => ['type' => 'text', 'label' => 'Heading', 'default' => 'How to use Pure Basic', 'max' => 120],
+                        'highlight' => ['type' => 'text', 'label' => 'Highlighted word', 'default' => 'Pure Basic', 'max' => 30,
+                                        'hint' => 'A word from the heading to show in a cyan box. Leave empty for none.'],
+                        'text'      => ['type' => 'textarea', 'label' => 'Text', 'max' => 500,
+                                        'default' => 'Short videos that show how to watch lectures, sit exams and get the most from your course.'],
+                    ],
+                ],
+                'faq' => [
+                    'label'  => 'Questions',
+                    'icon'   => 'fa-question',
+                    'toggle' => true,
+                    'help'   => 'Questions are help items that are not marked as a tutorial in Admin → Help.',
+                    'fields' => [
+                        'heading' => ['type' => 'text', 'label' => 'Heading', 'default' => 'Common questions', 'max' => 100],
+                    ],
+                ],
+                'callout' => [
+                    'label'  => 'Help box',
+                    'icon'   => 'fa-question-circle',
+                    'toggle' => true,
+                    'help'   => 'A box at the end of the page with a button.',
+                    'fields' => [
+                        'heading'     => ['type' => 'text', 'label' => 'Heading', 'default' => 'Still need help?', 'max' => 100],
+                        'text'        => ['type' => 'textarea', 'label' => 'Text', 'max' => 300, 'default' => 'Message us on WhatsApp or send us a message. We usually reply within a few hours.'],
+                        'button_text' => ['type' => 'text', 'label' => 'Button text', 'default' => 'Contact us', 'max' => 40],
+                        'button_link' => ['type' => 'text', 'label' => 'Button link', 'default' => '/contact', 'max' => 255],
+                    ],
+                ],
+            ],
+        ],
+
+        'news' => [
+            'title'       => 'News',
+            'url'         => '/news',
+            'icon'        => 'fa-newspaper',
+            'description' => 'Links to official notice boards (BSMMU, BCPS, BCS).',
+            'sections'    => [
+                'banner' => [
+                    'label'  => 'Page banner',
+                    'icon'   => 'fa-heading',
+                    'help'   => 'The title at the top of the page, above the breadcrumb.',
+                    'fields' => [
+                        'title' => ['type' => 'text', 'label' => 'Page title', 'default' => 'News', 'max' => 60],
+                    ],
+                ],
+                'intro' => [
+                    'label'  => 'Introduction',
+                    'icon'   => 'fa-align-left',
+                    'help'   => 'The heading and text above the links.',
+                    'fields' => [
+                        'eyebrow'   => ['type' => 'text', 'label' => 'Small label', 'default' => 'Official notices', 'max' => 40],
+                        'heading'   => ['type' => 'text', 'label' => 'Heading', 'default' => 'Exam news from official sources', 'max' => 120],
+                        'highlight' => ['type' => 'text', 'label' => 'Highlighted word', 'default' => 'official', 'max' => 30,
+                                        'hint' => 'A word from the heading to show in a cyan box. Leave empty for none.'],
+                        'text'      => ['type' => 'textarea', 'label' => 'Text', 'max' => 500,
+                                        'default' => 'Circulars, exam dates and results are published on these official notice boards. Check them regularly so you never miss a deadline.'],
+                    ],
+                ],
+                'sources' => [
+                    'label'  => 'Notice boards',
+                    'icon'   => 'fa-link',
+                    'help'   => 'Each card opens the notice board in a new tab.',
+                    'fields' => [
+                        'source1_name' => ['type' => 'text', 'label' => 'Source 1: name', 'default' => 'BSMMU', 'max' => 60],
+                        'source1_text' => ['type' => 'textarea', 'label' => 'Source 1: text', 'max' => 250, 'default' => 'Academic notices from Bangabandhu Sheikh Mujib Medical University: residency, MS, MD and admission news.'],
+                        'source1_url'  => ['type' => 'text', 'label' => 'Source 1: link', 'max' => 500, 'default' => 'https://bsmmu.edu.bd/notice-category/1/academic'],
+                        'source2_name' => ['type' => 'text', 'label' => 'Source 2: name', 'default' => 'BCPS', 'max' => 60],
+                        'source2_text' => ['type' => 'textarea', 'label' => 'Source 2: text', 'max' => 250, 'default' => 'Notices from the Bangladesh College of Physicians and Surgeons: FCPS and MCPS exam dates and results.'],
+                        'source2_url'  => ['type' => 'text', 'label' => 'Source 2: link', 'max' => 500, 'default' => 'https://www.bcps.edu.bd/notice.php'],
+                        'source3_name' => ['type' => 'text', 'label' => 'Source 3: name', 'default' => 'BCS', 'max' => 60],
+                        'source3_text' => ['type' => 'textarea', 'label' => 'Source 3: text', 'max' => 250, 'default' => 'BCS exam notices from the Bangladesh Public Service Commission.'],
+                        'source3_url'  => ['type' => 'text', 'label' => 'Source 3: link', 'max' => 500, 'default' => 'http://www.bpsc.gov.bd/site/view/psc_exam/BCS%20Examination/%E0%A6%AC%E0%A6%BF%E0%A6%B8%E0%A6%BF%E0%A6%8F%E0%A6%B8-%E0%A6%AA%E0%A6%B0%E0%A7%80%E0%A6%95%E0%A7%8D%E0%A6%B7%E0%A6%BE'],
+                        'source4_name' => ['type' => 'text', 'label' => 'Source 4: name', 'default' => '', 'max' => 60, 'hint' => 'Leave the name empty to hide this source.'],
+                        'source4_text' => ['type' => 'textarea', 'label' => 'Source 4: text', 'max' => 250, 'default' => ''],
+                        'source4_url'  => ['type' => 'text', 'label' => 'Source 4: link', 'max' => 500, 'default' => ''],
+                    ],
+                ],
+            ],
+        ],
+
+        'free-learning' => [
+            'title'       => 'Free learning',
+            'url'         => '/student/free_lecture',
+            'icon'        => 'fa-gift',
+            'description' => 'The free lectures and free exams pages. Lectures and exams are marked free in the lecture and exam admin.',
+            'sections'    => [
+                'lectures' => [
+                    'label'  => 'Free lectures: introduction',
+                    'icon'   => 'fa-align-left',
+                    'help'   => 'The heading and text on the free lectures page.',
+                    'fields' => [
+                        'eyebrow'   => ['type' => 'text', 'label' => 'Small label', 'default' => 'Free lectures', 'max' => 40],
+                        'heading'   => ['type' => 'text', 'label' => 'Heading', 'default' => 'Start learning today, for free', 'max' => 120],
+                        'highlight' => ['type' => 'text', 'label' => 'Highlighted word', 'default' => 'free', 'max' => 30,
+                                        'hint' => 'A word from the heading to show in a cyan box. Leave empty for none.'],
+                        'text'      => ['type' => 'textarea', 'label' => 'Text', 'max' => 500,
+                                        'default' => 'Watch selected lectures from our courses without paying. Pick your track to see the subjects.'],
+                    ],
+                ],
+                'exams' => [
+                    'label'  => 'Free exams: introduction',
+                    'icon'   => 'fa-align-left',
+                    'help'   => 'The heading and text on the free exams page.',
+                    'fields' => [
+                        'eyebrow'   => ['type' => 'text', 'label' => 'Small label', 'default' => 'Free exams', 'max' => 40],
+                        'heading'   => ['type' => 'text', 'label' => 'Heading', 'default' => 'Test yourself with free model tests', 'max' => 120],
+                        'highlight' => ['type' => 'text', 'label' => 'Highlighted word', 'default' => 'free', 'max' => 30,
+                                        'hint' => 'A word from the heading to show in a cyan box. Leave empty for none.'],
+                        'text'      => ['type' => 'textarea', 'label' => 'Text', 'max' => 500,
+                                        'default' => 'Sit real model tests in the same format as the exam and see where you stand.'],
+                    ],
+                ],
+                'tracks' => [
+                    'label'  => 'Tracks',
+                    'icon'   => 'fa-th-large',
+                    'help'   => 'The three cards on both pages.',
+                    'fields' => [
+                        'medicine_title' => ['type' => 'text', 'label' => 'Medicine: title', 'default' => 'Medicine', 'max' => 40],
+                        'medicine_text'  => ['type' => 'textarea', 'label' => 'Medicine: text', 'max' => 200, 'default' => 'Lectures for MBBS graduates preparing for post-graduation and residency exams.'],
+                        'dentistry_title' => ['type' => 'text', 'label' => 'Dentistry: title', 'default' => 'Dentistry', 'max' => 40],
+                        'dentistry_text'  => ['type' => 'textarea', 'label' => 'Dentistry: text', 'max' => 200, 'default' => 'Lectures for BDS graduates preparing for FCPS, MS and MD in dentistry.'],
+                        'bcs_title' => ['type' => 'text', 'label' => 'BCS: title', 'default' => 'BCS', 'max' => 40],
+                        'bcs_text'  => ['type' => 'textarea', 'label' => 'BCS: text', 'max' => 200, 'default' => 'Lectures for doctors preparing for the BCS (Health) exam.'],
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
