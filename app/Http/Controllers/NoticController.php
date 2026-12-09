@@ -107,68 +107,133 @@ class NoticController extends Controller
     }
 
 
+    // ---------------------------------------------------------------- reviews (CMS)
+
     public function allreview(){
-        $notic=Problem:: where('status',1)->orderBy('id','desc')->get();
-        return view('admin.review.all',compact('notic'));
+        $reviews = Problem::where('status', 1)->orderBy('id', 'desc')->get();
+        $usage = $this->reviewUsage();
+        return view('admin.review.all', compact('reviews', 'usage'));
     }
+
     public function addreview(){
-        return view('admin.review.add');
+        return view('admin.review.add', ['data' => new Problem()]);
     }
 
-     public function reviewUploads(Request $request){
-        $this->validate($request,[
-            'name'=>'required',
-        ],[
-            'name.required'=>'Please enter name',
-        ]);
+    public function reviewUploads(Request $request){
+        $this->validate($request, $this->reviewRules(), $this->reviewMessages());
 
-        $data=[];
-        $data['name']=$request->name;
-        $data['review']=$request->review;
-        $data['photo']='';
-        $data['created_at']=Carbon:: now()->toDateTime();
+        $review = new Problem();
+        $review->name = $request->name;
+        $review->review = $request->review;
+        $review->photo = $request->hasFile('photo') ? $this->storeReviewPhoto($request) : '';
+        $review->status = 1;
+        $review->save();
 
-              if ($request->has('photo')) {
-           $image = $request->file('photo');
-
-
-           $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-           $image->move(public_path('uploads/review/'),$imageName);
-
-           $data['photo']=$imageName;
-
-        }
-
-        $review=Problem:: insertGetId($data);
-
-
-
-        if ($review) {
-            session()->flash('success','value');
-            return redirect('/admin/all/review');
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
+        return redirect('/admin/all/review')->with('success', 'Review by "' . $review->name . '" added.');
     }
 
-     public function viewreview($id){
-      $data=Problem:: where('status',1)->where('id',$id)->first();
-      return view('admin.review.view',compact('data'));
+    /** The old read-only page is replaced by the edit form. */
+    public function viewreview($id){
+        return redirect('/admin/edit/review/' . $id);
+    }
+
+    public function editreview($id){
+        $data = Problem::where('status', 1)->findOrFail($id);
+        $usedIn = $this->reviewUsage()[$data->id] ?? [];
+        return view('admin.review.edit', compact('data', 'usedIn'));
+    }
+
+    public function updatereview($id, Request $request){
+        $review = Problem::where('status', 1)->findOrFail($id);
+        $this->validate($request, $this->reviewRules(), $this->reviewMessages());
+
+        $review->name = $request->name;
+        $review->review = $request->review;
+        if ($request->hasFile('photo')) {
+            $this->deleteReviewPhoto($review->photo);
+            $review->photo = $this->storeReviewPhoto($request);
+        }
+        $review->save();
+
+        // Testimonial sections keep a copy of the review; refresh it so the homepage shows the edit.
+        $this->syncTestimonials($review->id, $review->toArray());
+
+        return redirect('/admin/all/review')->with('success', 'Review by "' . $review->name . '" updated.');
     }
 
     public function deletereview($id){
-      $notic=Problem:: where('status',1)->where('id',$id)->delete();
-      if ($notic) {
-        session()->flash('delete','value');
-            return back();
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
+        $review = Problem::where('status', 1)->findOrFail($id);
+        $this->deleteReviewPhoto($review->photo);
+        $review->delete();
+        $removed = $this->syncTestimonials($review->id, null);
+
+        return back()->with('success', 'Review by "' . $review->name . '" deleted'
+            . ($removed ? ' and removed from the homepage.' : '.'));
     }
 
+    /** review id => [titles of testimonial sections showing it] */
+    private function reviewUsage(){
+        $map = [];
+        foreach (\App\HomeSection::where('section_type', 'testimonial')->get() as $section) {
+            foreach ((array) $section->dynamic_data as $row) {
+                if (!empty($row['problem_id'])) {
+                    $map[$row['problem_id']][] = $section->title;
+                }
+            }
+        }
+        return array_map('array_unique', $map);
+    }
 
+    /** Update (or with null, remove) a review inside testimonial sections. Returns how many were touched. */
+    private function syncTestimonials($reviewId, $data){
+        $touched = 0;
+        foreach (\App\HomeSection::where('section_type', 'testimonial')->get() as $section) {
+            $rows = (array) $section->dynamic_data;
+            $changed = false;
+            foreach ($rows as $k => $row) {
+                if (($row['problem_id'] ?? null) == $reviewId) {
+                    if ($data === null) { unset($rows[$k]); } else { $rows[$k]['review_data'] = $data; }
+                    $changed = true;
+                    $touched++;
+                }
+            }
+            if ($changed) {
+                $section->update(['dynamic_data' => array_values($rows)]);
+            }
+        }
+        return $touched;
+    }
+
+    private function reviewRules(){
+        return [
+            'name'   => 'required|string|max:255',
+            'review' => 'required|string|max:5000',
+            'photo'  => 'nullable|image|max:2048',
+        ];
+    }
+
+    private function reviewMessages(){
+        return [
+            'name.required'   => 'Please enter the student’s name.',
+            'review.required' => 'Please enter the review text.',
+            'photo.image'     => 'The photo must be an image file (JPG, PNG, GIF or WEBP).',
+            'photo.max'       => 'The photo must be 2 MB or smaller.',
+        ];
+    }
+
+    private function storeReviewPhoto(Request $request){
+        $image = $request->file('photo');
+        $name = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
+        $image->move(public_path('uploads/review/'), $name);
+        return $name;
+    }
+
+    private function deleteReviewPhoto($name){
+        $path = public_path('uploads/review/' . $name);
+        if ($name && is_file($path)) {
+            @unlink($path);
+        }
+    }
 
     public function allNews(){
         $news=Reaply:: where('status',1)->orderBy('id','desc')->get();

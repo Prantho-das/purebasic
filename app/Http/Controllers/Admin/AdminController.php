@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Post;
@@ -104,9 +107,13 @@ class AdminController extends Controller
     public function socialMediaUpdate(Request $request)
     {
         $request->validate([
-            'links' => 'required|array',
-            'links.*' => 'required|url', // Each link must be a valid URL or empty? Adjust if allowing empty.
-        ]);
+            'links'   => 'required|array',
+            'links.*' => 'nullable|url|max:500', // empty = that profile is not shown
+        ], [
+            'links.*.url' => 'The :attribute link must be a full web address starting with https://',
+        ], collect($this->getSocialTypes())->mapWithKeys(function ($t) {
+            return ["links.$t" => ucfirst($t)];
+        })->all());
 
         $socialTypes = $this->getSocialTypes();
         $newArray = [];
@@ -130,7 +137,7 @@ class AdminController extends Controller
 
         
 
-        return redirect()->back()->with('success', 'Social media links updated successfully!');
+        return redirect()->back()->with('success', 'Social media links saved.');
     }
 
 
@@ -188,15 +195,19 @@ class AdminController extends Controller
             'site_description' => 'nullable|string|max:500',
             'site_phone' => 'nullable|string|max:20',
             'site_email' => 'nullable|email|max:100',
-            'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048', // 2MB
+            'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp,svg|max:2048', // 2MB
+        ], [
+            'site_logo.max'   => 'The logo must be 2 MB or smaller.',
+            'site_logo.mimes' => 'The logo must be a JPG, PNG, GIF, WEBP or SVG file.',
         ]);
 
         DB::transaction(function () use ($request) {
             // Handle logo upload
             if ($request->hasFile('site_logo')) {
-                // Delete old logo if exists
-                if (!empty($request->old_logo)) {
-                    Storage::delete('public/' . $request->old_logo);
+                // Delete the logo that is being replaced
+                $oldLogo = DB::table('business_settings')->where('type', 'site_logo')->value('value');
+                if (!empty($oldLogo)) {
+                    Storage::disk('public')->delete($oldLogo);
                 }
                 $logoPath = $request->file('site_logo')->store('logos', 'public');
                 DB::table('business_settings')
@@ -214,6 +225,11 @@ class AdminController extends Controller
 
         
 
-        return redirect()->back()->with('success', 'Site settings updated successfully!');
+        // The website reads these through get_business_setting(), which caches for an hour.
+        foreach ($this->getSettingTypes() as $type) {
+            Cache::forget('business_setting_' . $type);
+        }
+
+        return redirect()->back()->with('success', 'Site settings saved. The website now shows the new details.');
     }
 }

@@ -13,23 +13,67 @@ use Illuminate\Http\Request;
 
 class MenuController extends Controller
 {
+    /** Where each menu type is shown on the website. */
+    const LOCATIONS = [
+        'header'  => ['label' => 'Header menu',     'icon' => 'fa-window-maximize', 'hint' => 'Main navigation at the top of every page.'],
+        'other'   => ['label' => 'Header – extra',  'icon' => 'fa-ellipsis-h',      'hint' => 'Secondary links shown in the header next to the main menu.'],
+        'footer'  => ['label' => 'Footer menu',     'icon' => 'fa-grip-lines',      'hint' => 'Links in the website footer.'],
+        'sidebar' => ['label' => 'Sidebar',         'icon' => 'fa-columns',         'hint' => 'Not shown on the website at the moment.'],
+    ];
+
     public function index()
     {
-        $menus = Menu::root()->active()->with('allChildren')->orderBy('sort_order')->get();
+        // All menus, active or not, so disabled items can be found and re-enabled.
+        $menus = Menu::root()->with('allChildren')->orderBy('sort_order')->orderBy('id')->get()->groupBy('menu_type');
+        $locations = self::LOCATIONS;
+        $total = Menu::count();
 
-        return view('admin.menus.index', compact('menus'));
+        return view('admin.menus.index', compact('menus', 'locations', 'total'));
+    }
+
+    public function toggle(Menu $menu)
+    {
+        $menu->update(['is_active' => !$menu->is_active]);
+        return back()->with('success', '"' . $menu->name . '" is now ' . ($menu->is_active ? 'shown on' : 'hidden from') . ' the website.');
+    }
+
+    /** Options shared by the create and edit forms. */
+    private function formData(Menu $menu)
+    {
+        $exclude = $menu->exists ? $this->descendantIds($menu)->push($menu->id)->all() : [];
+
+        return [
+            'menu'            => $menu,
+            'parents'         => Menu::whereNotIn('id', $exclude)->orderBy('menu_type')->orderBy('sort_order')->get(),
+            'locations'       => self::LOCATIONS,
+            'batches'         => Batchpackage::orderBy('title')->pluck('title', 'id')->toArray(),
+            'batchCategories' => BatchCategory::orderBy('name')->pluck('name', 'id')->toArray(),
+            // Class and Book pages don't exist on the website (their links resolve to "#"), so these
+            // long lists are only loaded for an existing item that already uses one of them.
+            'classes'         => $menu->model_name === 'Class' ? LectureSheet::orderBy('title')->pluck('title', 'id')->toArray() : null,
+            'books'           => $menu->model_name === 'Book' ? Book::orderBy('name')->pluck('name', 'id')->toArray() : null,
+        ];
+    }
+
+    private function descendantIds(Menu $menu)
+    {
+        $ids = collect();
+        foreach (Menu::where('parent_id', $menu->id)->get() as $child) {
+            $ids->push($child->id);
+            $ids = $ids->merge($this->descendantIds($child));
+        }
+        return $ids;
     }
     public function create()
     {
-        $menus = Menu::active()->orderBy('name')->get();
-        $models = ['Batch', 'Class', 'Book','BatchCategory']; // Updated list
-        $menuTypes = ['header', 'footer', 'sidebar', 'other'];
-        $batches = Batchpackage::pluck('title as name', 'id')->toArray();
-        $batchCategories = BatchCategory::pluck('name', 'id')->toArray();
-        $classes = LectureSheet::pluck('title as name', 'id')->toArray(); // Adjust model
-        $books = Book::pluck('name', 'id')->toArray();
-
-        return view('admin.menus.create', compact('menus', 'models', 'menuTypes', 'batches', 'classes', 'books','batchCategories'));
+        $menu = new Menu([
+            'menu_type'  => request('type', 'header'),
+            'link_type'  => 'custom',
+            'is_active'  => true,
+            'sort_order' => (int) Menu::max('sort_order') + 1,
+            'parent_id'  => request('parent'),
+        ]);
+        return view('admin.menus.create', $this->formData($menu));
     }
 
     public function store(Request $request)
@@ -67,7 +111,7 @@ class MenuController extends Controller
 
         Menu::create($data);
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu created!');
+        return redirect()->route('admin.menus.index')->with('success', 'Menu item "' . $data['name'] . '" created.');
     }
 
     public function show(Menu $menu)
@@ -77,15 +121,7 @@ class MenuController extends Controller
 
     public function edit(Menu $menu)
     {
-        $menus = Menu::where('id', '!=', $menu->id)->active()->orderBy('name')->get();
-        $models = ['Batch', 'Class', 'Book','BatchCategory']; // Updated list
-        $menuTypes = ['header', 'footer', 'sidebar', 'other'];
-        $batches = Batchpackage::pluck('title as name', 'id')->toArray();
-        $batchCategories = BatchCategory::pluck('name', 'id')->toArray();
-        $classes = LectureSheet::pluck('title as name', 'id')->toArray();
-        $books = Book::pluck('name', 'id')->toArray();
-
-        return view('admin.menus.edit', compact('menu', 'menus', 'models', 'menuTypes', 'batches', 'classes', 'books','batchCategories'));
+        return view('admin.menus.edit', $this->formData($menu));
     }
 
     public function update(Request $request, Menu $menu)
@@ -119,13 +155,16 @@ class MenuController extends Controller
 
         $menu->update($data);
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu updated!');
+        return redirect()->route('admin.menus.index')->with('success', 'Menu item "' . $menu->name . '" updated.');
     }
 
     public function destroy(Menu $menu)
     {
-        $menu->delete();
+        // Remove sub-items too, otherwise they become invisible orphans.
+        $ids = $this->descendantIds($menu)->push($menu->id);
+        Menu::whereIn('id', $ids)->delete();
 
-        return redirect()->route('admin.menus.index')->with('success', 'Menu deleted!');
+        $extra = $ids->count() > 1 ? ' and ' . ($ids->count() - 1) . ' sub-item(s)' : '';
+        return redirect()->route('admin.menus.index')->with('success', '"' . $menu->name . '"' . $extra . ' deleted.');
     }
 }

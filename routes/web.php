@@ -320,8 +320,10 @@ Route::post('/admin/update/youtubevideoid', 'LectureSheetController@youtubevideo
 Route::get('/admin/all/review', 'NoticController@allreview')->name('all.review');
 Route::get('/admin/add/review', 'NoticController@addreview')->name('add.review');
 Route::post('/admin/upload/review', 'NoticController@reviewUploads')->name('review.Uploads');
-Route::get('/admin/delete/review/{id}', 'NoticController@deletereview')->name('review.delete');
+Route::delete('/admin/delete/review/{id}', 'NoticController@deletereview')->name('review.delete');
 Route::get('/admin/view/review/{id}', 'NoticController@viewreview')->name('review.view');
+Route::get('/admin/edit/review/{id}', 'NoticController@editreview')->name('review.edit');
+Route::post('/admin/update/review/{id}', 'NoticController@updatereview')->name('review.update');
 
 
 //new//
@@ -355,7 +357,7 @@ Route::post('/admin/add/mentor', 'MentorController@store')->name('store.mentor')
 Route::get('/admin/view/mentor/{id}', 'MentorController@view')->name('mentor.view');
 Route::get('/admin/edit/mentor/{id}', 'MentorController@edit')->name('mentor.edit');
 Route::post('/admin/update/mentor/{id}', 'MentorController@update')->name('mentor.Updated');
-Route::get('/admin/delete/mentor/{id}', 'MentorController@delete')->name('mentor.delete');
+Route::delete('/admin/delete/mentor/{id}', 'MentorController@delete')->name('mentor.delete');
 
 //notic//
 Route::get('/admin/all/notice', 'NoticController@all_Notic')->name('all.notice');
@@ -564,30 +566,36 @@ Route::get('/app/video/{id}', 'App\VideoLectureController@playVideo');
 
 
 
-// cms
-Route::get('/admin/home-page-edit', 'Admin\CmsController@index');
+// cms (overview page lives in the authenticated admin group below)
 
 
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth']], function () {
     Route::get('locations', 'Admin\LocationController@index')->name('admin.locations.index');
     Route::post('locations', 'Admin\LocationController@store')->name('admin.locations.store');
+    // must come before locations/{id}, otherwise "section-title" is treated as an id
+    Route::put('locations/section-title', 'Admin\LocationController@sectionTitleUpdate')->name('admin.locations.section-title-update');
     Route::put('locations/{id}', 'Admin\LocationController@update')->name('admin.locations.update');
     Route::delete('locations/{id}', 'Admin\LocationController@destroy')->name('admin.locations.destroy');
-    Route::put('locations/section-title', 'Admin\LocationController@sectionTitleUpdate')->name('admin.locations.section-title-update');
 });
 
 
 
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth'], 'as' => 'admin.'], function () {
+    Route::get('cms', 'Admin\CmsController@index')->name('cms.index');
+    Route::get('home-page-edit', function () { return redirect()->route('admin.cms.index'); });
+    Route::post('sections/{section}/toggle', 'Admin\SectionController@toggle')->name('sections.toggle');
+    Route::post('sections/{section}/move', 'Admin\SectionController@move')->name('sections.move');
     Route::resource('sections', 'Admin\SectionController');
+    Route::post('menus/{menu}/toggle', 'Admin\MenuController@toggle')->name('menus.toggle');
     Route::resource('menus', 'Admin\MenuController');
     Route::get('sections/{section}/data-input', 'Admin\SectionController@dataInput')->name('sections.data-input');
     Route::post('sections/{section}/data-input', 'Admin\SectionController@saveData')->name('sections.save-data');
     Route::resource('batch-categories', 'Admin\BatchCategoryController');
 
     Route::get('/subscribers', 'SubscriberController@index')->name('subscribers.index');
+    Route::get('/subscribers/export', 'SubscriberController@export')->name('subscribers.export');
     Route::delete('/subscribers/{subscriber}', 'SubscriberController@destroy')->name('subscribers.destroy');
 
     Route::get('/social-media', 'Admin\AdminController@socialMediaView')->name('social-media.index');

@@ -11,35 +11,31 @@ use App\Membership;
 use App\Mentor;
 use App\Problem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class SectionController extends Controller
 {
     public function index()
     {
-        $sections = HomeSection::orderBy('order_num')->get();
+        $sections = HomeSection::orderBy('order_num')->orderBy('id')->get();
         return view('admin.sections.index', compact('sections'));
     }
 
     public function create()
     {
-        return view('admin.sections.create');
+        $section = new HomeSection([
+            'is_active'    => 1,
+            'order_num'    => (int) HomeSection::max('order_num') + 1,
+            'section_type' => request('type'),
+        ]);
+        return view('admin.sections.create', compact('section'));
     }
 
     public function store(Request $request)
     {
-
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'subtitle' => 'nullable|string',
-            'section_type' => 'required|string',
-            'main_image' => 'nullable|image|max:2048',
-            'order_num' => 'required|integer',
-            'is_active' => 'boolean'
-        ]);
-
-        $data = $request->all();
-        $data['dynamic_data'] = [];  // প্রথমে খালি
+        $data = $this->validateSection($request);
+        $data['dynamic_data'] = [];
 
         if ($request->hasFile('main_image')) {
             $data['main_image'] = $request->file('main_image')->store('images', 'public');
@@ -47,10 +43,9 @@ class SectionController extends Controller
 
         $section = HomeSection::create($data);
 
-        // সেকশন তৈরি হলে data-input পেজে রিডাইরেক্ট
         return redirect()
             ->route('admin.sections.data-input', $section->id)
-            ->with('success', 'সেকশন তৈরি হয়েছে! এখন ডায়নামিক ডেটা অ্যাড করো।');
+            ->with('success', 'Section created. Now add its content below.');
     }
 
     public function edit(HomeSection $section)
@@ -60,17 +55,17 @@ class SectionController extends Controller
 
     public function update(Request $request, HomeSection $section)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'subtitle' => 'nullable|string',
-            'section_type' => 'required|string',
-            'main_image' => 'nullable|image|max:2048',
-            'order_num' => 'required|integer',
-            'is_active' => 'boolean'
-        ]);
+        $data = $this->validateSection($request);
 
-        $data = $request->all();
-        $data['is_active'] = $request->has('is_active') ? 1 : 0;
+        // Each type stores differently shaped content, so a type change starts empty.
+        if ($data['section_type'] !== $section->section_type) {
+            $data['dynamic_data'] = [];
+        }
+
+        if ($request->filled('remove_main_image') && $section->main_image) {
+            Storage::disk('public')->delete($section->main_image);
+            $data['main_image'] = null;
+        }
 
         if ($request->hasFile('main_image')) {
             if ($section->main_image) {
@@ -80,7 +75,7 @@ class SectionController extends Controller
         }
 
         $section->update($data);
-        return redirect()->route('admin.sections.index')->with('success', 'সেকশন আপডেট হয়েছে!');
+        return redirect()->route('admin.sections.index')->with('success', 'Section "' . $section->title . '" updated.');
     }
 
     public function destroy(HomeSection $section)
@@ -88,407 +83,300 @@ class SectionController extends Controller
         if ($section->main_image) {
             Storage::disk('public')->delete($section->main_image);
         }
+        $title = $section->title;
         $section->delete();
-        return redirect()->route('admin.sections.index')->with('success', 'সেকশন ডিলিট হয়েছে!');
+        return redirect()->route('admin.sections.index')->with('success', 'Section "' . $title . '" deleted.');
     }
 
-    // নতুন: Data Input পেজ শো করো
+    /** Show / hide a section on the homepage with one click. */
+    public function toggle(HomeSection $section)
+    {
+        $section->update(['is_active' => !$section->is_active]);
+        $state = $section->is_active ? 'now visible on' : 'now hidden from';
+        return back()->with('success', '"' . $section->title . '" is ' . $state . ' the homepage.');
+    }
+
+    /** Move a section one place up or down. */
+    public function move(Request $request, HomeSection $section)
+    {
+        $direction = $request->input('direction') === 'up' ? -1 : 1;
+        $sections  = HomeSection::orderBy('order_num')->orderBy('id')->get()->values();
+        $index     = $sections->search(function ($s) use ($section) {
+            return $s->id === $section->id;
+        });
+        $target    = $index + $direction;
+
+        if ($index !== false && $target >= 0 && $target < $sections->count()) {
+            $ordered = $sections->all();
+            [$ordered[$index], $ordered[$target]] = [$ordered[$target], $ordered[$index]];
+
+            DB::transaction(function () use ($ordered) {
+                foreach ($ordered as $position => $s) {
+                    if ((int) $s->order_num !== $position + 1) {
+                        $s->update(['order_num' => $position + 1]);
+                    }
+                }
+            });
+        }
+
+        return back();
+    }
+
     public function dataInput(HomeSection $section)
     {
         $type = $section->section_type;
 
-        $mentors         = ($type === 'mentor')
+        $mentors = $type === 'mentor'
             ? Mentor::select('id', 'name')->orderBy('name')->get()
             : collect();
 
-        $batches         = in_array($type, ['batch', 'hero_slider'])
-            ? Membership::select('id', 'plan')->orderBy('id')->get()
+        $batches = in_array($type, ['batch', 'hero_slider'])
+            ? Membership::select('id', 'plan')->orderBy('id', 'desc')->get()
             : collect();
 
-        $batch_categories = ($type === 'batch_category')
+        $batch_categories = $type === 'batch_category'
             ? BatchCategory::select('id', 'name')->orderBy('name')->get()
             : collect();
 
-        $books           = ($type === 'books')
-            ? Book::select('id', 'name', 'author')->orderBy('name')->get()
+        $books = $type === 'books'
+            ? Book::select('id', 'name')->orderBy('name')->get()
             : collect();
 
-        $problems        = ($type === 'testimonial')
+        $problems = $type === 'testimonial'
             ? Problem::select('id', 'name', 'review', 'status')->orderBy('id', 'desc')->get()
             : collect();
 
-        $notices         = ($type === 'notice')
-            ? \DB::table('notices')->select('id', 'notice', 'batch_name')->orderBy('id', 'desc')->get()
+        $notices = $type === 'notice'
+            ? DB::table('notices')->select('id', 'notice', 'batch_name')->orderBy('id', 'desc')->get()
             : collect();
 
         return view('admin.sections.data-input', compact('section', 'mentors', 'batches', 'batch_categories', 'books', 'problems', 'notices'));
     }
 
-    // নতুন: Dynamic Data সেভ করো (mentor-এর জন্য)
+    /**
+     * Save the repeatable content of a section.
+     *
+     * Every row posts its current image path in a hidden "*_existing_image[]" field,
+     * so removing or reordering rows never attaches an image to the wrong item.
+     * The stored shape of dynamic_data is unchanged (the homepage reads it directly).
+     */
     public function saveData(Request $request, $id)
     {
         $section = HomeSection::findOrFail($id);
 
-        $mentors = [];
-        if ($request->has('mentor_name')) {
-            foreach ($request->mentor_name as $key => $name) {
-                if (!empty($name)) {
-                    $mentorData = [
-                        'mentor_id' => $name,
-                        'bio' => $request->mentor_bio[$key] ?? '',
+        switch ($section->section_type) {
+            case 'mentor':
+                $request->validate([
+                    'mentor_name.*'        => 'nullable|integer',
+                    'mentor_image.*'       => 'nullable|image|max:2048',
+                    'mentor_youtube_url.*' => ['nullable', 'regex:/(youtube\.com|youtu\.be)/i'],
+                ], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->mentor_name as $k => $mentorId) {
+                    if (empty($mentorId)) continue;
+                    $item = ['mentor_id' => $mentorId, 'bio' => $request->mentor_bio[$k] ?? ''];
+                    $this->attachImage($item, $request, 'mentor_image', 'mentor_existing_image', $k, 'mentors');
+                    if (!empty($request->mentor_youtube_url[$k])) {
+                        $item['youtube_url'] = $request->mentor_youtube_url[$k];
+                    }
+                    $items[] = $item;
+                }
+                break;
+
+            case 'home_slider':
+                $request->validate(['slide_main_image.*' => 'nullable|image|max:4096'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->slide_title as $k => $title) {
+                    if (empty($title)) continue;
+                    $item = [
+                        'title'       => $title,
+                        'subtitle'    => $request->slide_subtitle[$k] ?? '',
+                        'enroll_text' => ($request->slide_enroll_text[$k] ?? null) ?: 'Click to Enroll in 30+ Free courses',
+                        'enroll_link' => ($request->slide_enroll_link[$k] ?? null) ?: '#',
                     ];
-
-                    // ইমেজ হ্যান্ডল (আগের মতো)
-                    if ($request->hasFile("mentor_image.$key")) {
-                        $imagePath = $request->file("mentor_image.$key")->store('mentors', 'public');
-                        $mentorData['image'] = $imagePath;
-                    } elseif (isset($section->dynamic_data[$key]['image'])) {
-                        $mentorData['image'] = $section->dynamic_data[$key]['image'];
-                    }
-
-                    // নতুন: YouTube URL অ্যাড
-                    $youtubeUrl = $request->mentor_youtube_url[$key] ?? '';
-                    if (!empty($youtubeUrl)) {
-                        // সিম্পল ভ্যালিডেশন: YouTube URL চেক (যদি চাও, আরও ভালো করতে পারো)
-                        if (strpos($youtubeUrl, 'youtube.com/watch?v=') !== false || strpos($youtubeUrl, 'youtu.be/') !== false) {
-                            $mentorData['youtube_url'] = $youtubeUrl;
-                        }
-                    } elseif (isset($section->dynamic_data[$key]['youtube_url'])) {
-                        $mentorData['youtube_url'] = $section->dynamic_data[$key]['youtube_url'];  // পুরানো রাখো
-                    }
-
-                    $mentors[] = $mentorData;
+                    $this->attachImage($item, $request, 'slide_main_image', 'slide_existing_image', $k, 'slider-images', 'main_image');
+                    $items[] = $item;
                 }
-            }
-            $section->update(['dynamic_data' => $mentors]);
-        } elseif ($section->section_type === 'home_slider') {
-            $slides = [];
-            if ($request->has('slide_title')) {
-                $slideCount = count($request->slide_title);
-                for ($i = 0; $i < $slideCount; $i++) {
-                    if (!empty($request->slide_title[$i])) {
-                        $slideData = [
-                            'title' => $request->slide_title[$i],
-                            'subtitle' => $request->slide_subtitle[$i] ?? '',
-                            'enroll_text' => $request->slide_enroll_text[$i] ?? 'Click to Enroll in 30+ Free courses',
-                            'enroll_link' => $request->slide_enroll_link[$i] ?? '#',
-                        ];
+                break;
 
-                        // নতুন: Main Image হ্যান্ডল (প্রতি স্লাইডের জন্য)
-                        if ($request->hasFile("slide_main_image.$i")) {
-                            $imagePath = $request->file("slide_main_image.$i")->store('slider-images', 'public');
-                            $slideData['main_image'] = $imagePath;
-                        } elseif (isset($section->dynamic_data[$i]['main_image'])) {
-                            $slideData['main_image'] = $section->dynamic_data[$i]['main_image'];
-                        }
-
-                        $slides[] = $slideData;
-                    }
+            case 'batch':
+                $request->validate(['batch_image.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->batch_id as $k => $batchId) {
+                    $batch = $batchId ? Membership::find($batchId) : null;
+                    if (!$batch) continue;
+                    $item = ['batch_id' => $batchId, 'batch_data' => $batch->toArray()];
+                    $this->attachImage($item, $request, 'batch_image', 'batch_existing_image', $k, 'post-graduate-images');
+                    $items[] = $item;
                 }
-            }
+                break;
 
-            $section->update(['dynamic_data' => $slides]);
-        } elseif ($section->section_type === 'batch') {
-            $batches = [];
-            if ($request->has('batch_id')) {
-                $batchIds = $request->batch_id;  // অ্যারে অফ আইডি
-                $images = $request->file('batch_image') ?? [];  // ফাইল অ্যারে
-
-                foreach ($batchIds as $key => $batchId) {
-                    if (!empty($batchId)) {
-                        $batchModel = Membership::find($batchId);
-                        if ($batchModel) {
-                            $batchItem = [
-                                'batch_id' => $batchId,
-                                'batch_data' => $batchModel->toArray(),  // পুরো ব্যাচ ডেটা সেভ (name, session ইত্যাদি)
-                            ];
-
-                            // ইমেজ সেভ
-                            if (isset($images[$key]) && $images[$key]->isValid()) {
-                                $imagePath = $images[$key]->store('post-graduate-images', 'public');
-                                $batchItem['image'] = $imagePath;
-                            } elseif (isset($section->dynamic_data[$key]['image'])) {
-                                $batchItem['image'] = $section->dynamic_data[$key]['image'];
-                            }
-
-                            $batches[] = $batchItem;
-                        }
-                    }
+            case 'batch_category':
+                $request->validate(['batch_image.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->batch_category_id as $k => $categoryId) {
+                    $category = $categoryId ? BatchCategory::find($categoryId) : null;
+                    if (!$category) continue;
+                    $category->total_course = Batchpackage::where('batch_category', $categoryId)->count();
+                    $item = ['batch_category_id' => $categoryId, 'batch_category_data' => $category->toArray()];
+                    $this->attachImage($item, $request, 'batch_image', 'batch_existing_image', $k, 'batch-category-images');
+                    $items[] = $item;
                 }
-            }
+                break;
 
-            $section->update(['dynamic_data' => $batches]);
-        } elseif ($section->section_type === 'batch_category') {
-            $batches = [];
-            if ($request->has('batch_category_id')) {
-                $batchIds = $request->batch_category_id;
-                $images = $request->file('batch_image') ?? [];
-
-                foreach ($batchIds as $key => $batchId) {
-                    if (!empty($batchId)) {
-                        $batchModel = BatchCategory::find($batchId);
-                        $batchPackageCount = Batchpackage::where('batch_category', $batchId)->count();
-                        $batchModel->total_course = $batchPackageCount;
-                        if ($batchModel) {
-                            $batchItem = [
-                                'batch_category_id' => $batchId,
-                                'batch_category_data' => $batchModel->toArray(),
-                            ];
-
-                            if (isset($images[$key]) && $images[$key]->isValid()) {
-                                $imagePath = $images[$key]->store('batch-category-images', 'public');
-                                $batchItem['image'] = $imagePath;
-                            } elseif (isset($section->dynamic_data[$key]['image'])) {
-                                $batchItem['image'] = $section->dynamic_data[$key]['image'];
-                            }
-
-                            $batches[] = $batchItem;
-                        }
-                    }
+            case 'books':
+                $request->validate(['book_image.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->book_id as $k => $bookId) {
+                    $book = $bookId ? Book::find($bookId) : null;
+                    if (!$book) continue;
+                    $item = [
+                        'book_id'   => $bookId,
+                        'book_name' => $request->book_name[$k] ?? '',
+                        'book_data' => $book->toArray(),
+                    ];
+                    $this->attachImage($item, $request, 'book_image', 'book_existing_image', $k, 'book-images');
+                    $items[] = $item;
                 }
-            }
+                break;
 
-            $section->update(['dynamic_data' => $batches]);
-        } elseif ($section->section_type === 'books') {
-            $books = [];
-            if ($request->has('book_id')) {
-                $bookIds = $request->book_id;  // অ্যারে
-                $bookNames = $request->book_name ?? [];  // অ্যারে
-                $images = $request->file('book_image') ?? [];  // ফাইল অ্যারে
+            case 'hero_slider':
+                $request->validate(['item_image.*.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->slide_title as $s => $title) {
+                    if (empty($title)) continue;
+                    $slide = [
+                        'title'           => $title,
+                        'promotion_title' => $request->slide_promotion_title[$s] ?? '',
+                        'enroll_text'     => ($request->enroll_text[$s] ?? null) ?: 'Click To Enroll',
+                        'enroll_link'     => ($request->enroll_link[$s] ?? null) ?: '#',
+                        'items'           => [],
+                    ];
+                    foreach ((array) ($request->items[$s] ?? []) as $c => $card) {
+                        $type = $card['type'] ?? 'course';
+                        $cardData = ['type' => $type];
 
-                foreach ($bookIds as $key => $bookId) {
-                    if (!empty($bookId)) {
-                        $bookModel = Book::find($bookId);
-                        if ($bookModel) {
-                            $bookItem = [
-                                'book_id' => $bookId,
-                                'book_name' => isset($bookNames[$key]) ? $bookNames[$key] : "",
-                                'book_data' => $bookModel->toArray(),  // টাইটেল, অথর ইত্যাদি
-                            ];
-
-                            // ইমেজ হ্যান্ডল
-                            if (isset($images[$key]) && $images[$key]->isValid()) {
-                                $imagePath = $images[$key]->store('book-images', 'public');
-                                $bookItem['image'] = $imagePath;
-                            } elseif (isset($section->dynamic_data[$key]['image'])) {
-                                $bookItem['image'] = $section->dynamic_data[$key]['image'];
-                            }
-
-                            $books[] = $bookItem;
-                        }
-                    }
-                }
-            }
-            $section->update(['dynamic_data' => $books]);
-        } elseif ($section->section_type === 'hero_slider') {
-            $request->validate([
-                // 'slide_title' => 'required|array|min:1',
-                // 'slide_title.*' => 'required|string|max:255',
-                // 'slide_promotion_title' => 'nullable|array',
-                // 'slide_promotion_title.*' => 'nullable|string|max:255',
-                // 'enroll_text' => 'nullable|array',
-                // 'enroll_text.*' => 'nullable|string',
-                // 'enroll_link' => 'nullable|array',
-                // 'enroll_link.*' => 'nullable|url',
-
-                // // Items validation
-                // 'items' => 'required|array',
-                // 'items.*' => 'array',
-                // 'items.*.*.type' => 'required|in:course,custom',
-                // 'items.*.*.course_id' => 'nullable|exists:memberships,id|required_if:items.*.*.type,course',
-                // 'items.*.*.custom_name' => 'nullable|string|required_if:items.*.*.type,custom',
-                // 'items.*.*.custom_link' => 'nullable|url|required_if:items.*.*.type,custom',
-                // 'item_image' => 'nullable|array',
-                // 'item_image.*.*' => 'nullable|image|max:2048',
-            ]);
-
-            $slides = [];
-            $slideCount = count($request->slide_title);
-
-            for ($s = 0; $s < $slideCount; $s++) {
-                if (empty($request->slide_title[$s])) continue;
-
-                $slideData = [
-                    'title' => $request->slide_title[$s],
-                    'promotion_title' => $request->slide_promotion_title[$s] ?? '',
-                    'enroll_text' => $request->enroll_text[$s] ?? 'Click To Enroll',
-                    'enroll_link' => $request->enroll_link[$s] ?? '#',
-                    'items' => [],
-                ];
-
-                // Handle items for this slide
-                if (isset($request->items[$s]) && is_array($request->items[$s])) {
-                    foreach ($request->items[$s] as $i => $item) {
-                        $itemData = [
-                            'type' => $item['type'],
-                        ];
-
-                        if ($item['type'] === 'course' && !empty($item['course_id'])) {
-                            $course = Membership::find($item['course_id']);
-                            if ($course) {
-                                $itemData['course_id'] = $course->id;
-                                $itemData['course_name'] = $course->plan ?? $course->title ?? 'Course';
-                                $itemData['course_link'] = route('batch_content', $course->id); // আপনার রাউট অনুযায়ী চেঞ্জ করুন
-                            }
-                        } elseif ($item['type'] === 'custom') {
-                            $itemData['custom_name'] = $item['custom_name'] ?? '';
-                            $itemData['custom_link'] = $item['custom_link'] ?? '#';
+                        if ($type === 'course') {
+                            $course = !empty($card['course_id']) ? Membership::find($card['course_id']) : null;
+                            if (!$course) continue; // empty card: skip
+                            $cardData['course_id']   = $course->id;
+                            $cardData['course_name'] = $course->plan ?? $course->title ?? 'Course';
+                            $cardData['course_link'] = route('batch_content', $course->id);
+                        } else {
+                            if (empty($card['custom_name'])) continue;
+                            $cardData['custom_name'] = $card['custom_name'];
+                            $cardData['custom_link'] = ($card['custom_link'] ?? null) ?: '#';
                         }
 
-                        // Image handling
-                        $oldImage = $section->dynamic_data[$s]['items'][$i]['image'] ?? null;
-
-                        if ($request->hasFile("item_image.$s.$i") && $request->file("item_image.$s.$i")->isValid()) {
-                            // Delete old if exists
-                            if ($oldImage) {
-                                Storage::disk('public')->delete($oldImage);
-                            }
-                            $path = $request->file("item_image.$s.$i")->store('hero-items', 'public');
-                            $itemData['image'] = $path;
-                        } elseif ($oldImage) {
-                            $itemData['image'] = $oldImage;
+                        $old  = $card['existing_image'] ?? null;
+                        $file = $request->file("item_image.$s.$c");
+                        if ($file && $file->isValid()) {
+                            if ($old) Storage::disk('public')->delete($old);
+                            $cardData['image'] = $file->store('hero-items', 'public');
+                        } elseif ($old) {
+                            $cardData['image'] = $old;
                         }
-
-                        $slideData['items'][] = $itemData;
+                        $slide['items'][] = $cardData;
                     }
+                    $items[] = $slide;
                 }
+                break;
 
-                $slides[] = $slideData;
-            }
-
-            $section->update(['dynamic_data' => $slides]);
-        } elseif ($section->section_type === 'locations') {
-            $request->validate([
-                'location_name' => 'required|array|min:1',
-                'location_name.*' => 'required|string|max:255',
-                'location_map' => 'required|array|min:1',
-                'location_map.*' => 'required|string|max:1000',  // For embed code/URL
-            ]);
-
-            $locations = [];
-            if ($request->has('location_name')) {
-                $nameCount = count($request->location_name);
-                for ($i = 0; $i < $nameCount; $i++) {
-                    if (!empty($request->location_name[$i])) {
-                        $locationData = [
-                            'name' => $request->location_name[$i],
-                            'map_location' => $request->location_map[$i],
-                        ];
-
-                        // Preserve old data if editing (though no files here)
-                        if (isset($section->dynamic_data[$i])) {
-                            $locationData = array_merge($section->dynamic_data[$i], $locationData);
-                        }
-
-                        $locations[] = $locationData;
-                    }
+            case 'locations':
+                $request->validate([
+                    'location_name.*' => 'nullable|string|max:255',
+                    'location_map.*'  => 'nullable|string|max:1000',
+                ]);
+                $items = [];
+                foreach ((array) $request->location_name as $k => $name) {
+                    if (empty($name)) continue;
+                    $items[] = ['name' => $name, 'map_location' => $request->location_map[$k] ?? '#'];
                 }
-            }
-            $section->update(['dynamic_data' => $locations]);
-        } elseif ($section->section_type === 'testimonial') {
-            // dd($request->all());
-            $request->validate([
-                'problem_id' => 'required|array|min:1',
-                // 'problem_id.*' => 'required|exists:problems,id',
-                'testimonial_image' => 'nullable|array',
-                // 'testimonial_image.*' => 'nullable|image',
-            ]);
-            // Build old images map by problem_id (assuming problem_ids are unique)
-            // dd($request->all());
-            $oldImages = [];
-            foreach ($section->dynamic_data as $old) {
-                if (isset($old['problem_id']) && isset($old['image'])) {
-                    $oldImages[$old['problem_id']] = $old['image'];
+                break;
+
+            case 'testimonial':
+                $request->validate(['testimonial_image.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->problem_id as $k => $problemId) {
+                    $problem = $problemId ? Problem::find($problemId) : null;
+                    if (!$problem) continue;
+                    $item = ['problem_id' => $problemId, 'review_data' => $problem->toArray()];
+                    $this->attachImage($item, $request, 'testimonial_image', 'testimonial_existing_image', $k, 'testimonial-images');
+                    $items[] = $item;
                 }
-            }
-            $testimonials = [];
-            if ($request->has('problem_id')) {
-                $problemIds = $request->problem_id;
-                $images = $request->file('testimonial_image') ?? [];
-                foreach ($problemIds as $key => $problemId) {
-                    if (!empty($problemId)) {
-                        $problemModel = Problem::find($problemId);
-                        if ($problemModel) {
-                            $testimonialData = [
-                                'problem_id' => $problemId,
-                                'review_data' => $problemModel->toArray(),
-                            ];
-                            // Image handling
-                            if (isset($images[$key]) && $images[$key]->isValid()) {
-                                $imagePath = $images[$key]->store('testimonial-images', 'public');
-                                $testimonialData['image'] = $imagePath;
-                            } elseif (isset($oldImages[$problemId])) {
-                                $testimonialData['image'] = $oldImages[$problemId];
-                            }
-                            $testimonials[] = $testimonialData;
-                        }
-                    }
+                break;
+
+            case 'notice':
+                $request->validate(['notice_image.*' => 'nullable|image|max:2048'], $this->itemMessages());
+                $items = [];
+                foreach ((array) $request->notice_id as $k => $noticeId) {
+                    $notice = $noticeId ? DB::table('notices')->where('id', $noticeId)->first() : null;
+                    if (!$notice) continue;
+                    $item = ['notice_id' => $noticeId, 'notice_data' => (array) $notice];
+                    $this->attachImage($item, $request, 'notice_image', 'notice_existing_image', $k, 'notice-images');
+                    $items[] = $item;
                 }
-            }
-            $section->update(['dynamic_data' => $testimonials]);
-        } elseif ($section->section_type === 'notice') {
-            $request->validate([
-                'notice_id' => 'required|array|min:1',
-                'notice_id.*' => 'required|exists:notices,id',
-                'notice_image' => 'nullable|array',
-                'notice_image.*' => 'nullable|image|max:2048',
-            ]);
+                break;
 
-            $noticesData = [];
-            if ($request->has('notice_id')) {
-                $noticeIds = $request->notice_id;
-                $images = $request->file('notice_image') ?? [];
-
-                foreach ($noticeIds as $key => $noticeId) {
-                    if (!empty($noticeId)) {
-                        $noticeModel = \DB::table('notices')->where('id', $noticeId)->first();
-                        if ($noticeModel) {
-                            $noticeItem = [
-                                'notice_id' => $noticeId,
-                                'notice_data' => (array)$noticeModel,  // Save full notice (e.g., title, content, date)
-                            ];
-
-                            // Image handling
-                            if (isset($images[$key]) && $images[$key]->isValid()) {
-                                $imagePath = $images[$key]->store('notice-images', 'public');
-                                $noticeItem['image'] = $imagePath;
-                            } elseif (isset($section->dynamic_data[$key]['image'])) {
-                                $noticeItem['image'] = $section->dynamic_data[$key]['image'];  // Preserve old
-                            }
-
-                            $noticesData[] = $noticeItem;
-                        }
-                    }
+            case 'static_design':
+                $items = [];
+                foreach ((array) $request->item_type as $k => $type) {
+                    $label = $request->item_label[$k] ?? '';
+                    if (empty($type) || empty($label)) continue;
+                    $items[] = ['type' => $type, 'label' => $label];
                 }
-            }
-            $section->update(['dynamic_data' => $noticesData]);
-        } elseif ($section->section_type === 'static_design') {
+                break;
 
-            $request->validate([
-                'item_type' => 'required|array|min:1',
-                'item_type.*' => 'required|string|max:255',
-                'item_label' => 'required|array|min:1',
-                'item_label.*' => 'required|string|max:255',
-            ]);
-
-            $items = [];
-            if ($request->has('item_type') && $request->has('item_label')) {
-                $types = $request->item_type;
-                $labels = $request->item_label;
-
-                foreach ($types as $key => $type) {
-                    if (!empty($type) && isset($labels[$key]) && !empty($labels[$key])) {
-                        $itemData = [
-                            'type' => $type,
-                            'label' => $labels[$key],
-                        ];
-                        $items[] = $itemData;
-                    }
-                }
-            }
-            $section->update(['dynamic_data' => $items]);
+            default:
+                return back()->with('error', 'This section type has no editable content.');
         }
 
-        return redirect()->route('admin.sections.index')->with('success', 'ডেটা সেভ হয়েছে! YouTube ভিডিও অ্যাড হয়েছে।');
+        $section->update(['dynamic_data' => $items]);
+
+        $info = $section->type_info;
+        $count = count($items);
+        return redirect()
+            ->route('admin.sections.data-input', $section->id)
+            ->with('success', 'Saved! "' . $section->title . '" now has ' . $count . ' ' . $info['item'] . ($count === 1 ? '' : 's') . '.');
+    }
+
+    /** Use a newly uploaded file if there is one, otherwise keep the row's current image. */
+    private function attachImage(array &$item, Request $request, $fileField, $existingField, $key, $dir, $target = 'image')
+    {
+        $file = $request->file("$fileField.$key");
+        if ($file && $file->isValid()) {
+            $item[$target] = $file->store($dir, 'public');
+        } elseif (!empty($request->input("$existingField.$key"))) {
+            $item[$target] = $request->input("$existingField.$key");
+        }
+    }
+
+    /** Plain-language validation messages for the content editor. */
+    private function itemMessages()
+    {
+        return [
+            '*image*.image'              => 'Every image must be a picture file (JPG, PNG, GIF or WEBP).',
+            '*image*.max'                => 'One of the images is too large. Images must be :max KB or smaller.',
+            'mentor_youtube_url.*.regex' => 'Video links must be YouTube links (youtube.com or youtu.be).',
+        ];
+    }
+
+    private function validateSection(Request $request)
+    {
+        $data = $request->validate([
+            'title'        => 'required|string|max:255',
+            'subtitle'     => 'nullable|string',
+            'section_type' => 'required|in:' . implode(',', array_keys(HomeSection::TYPES)),
+            'main_image'   => 'nullable|image|max:4096',
+            'order_num'    => 'required|integer|min:0',
+            'primary_link' => 'nullable|string|max:500',
+        ], [
+            'section_type.required' => 'Please choose what kind of section this is.',
+            'section_type.in'       => 'Please choose what kind of section this is.',
+        ]);
+
+        unset($data['main_image']);
+        $data['is_active'] = $request->filled('is_active') ? 1 : 0;
+        return $data;
     }
 }

@@ -1,0 +1,39 @@
+{{-- Shared by add/edit. Needs $data (Mentor, may be unsaved). --}}
+@php $isNew = !$data->exists; @endphp
+<div class="row">
+    <div class="col-lg-8">
+        <div class="cms-card">
+            <h2 class="cms-card-title"><i class="fas fa-user"></i> Profile</h2>
+            <p class="cms-card-desc">Shown on mentor cards on the website.</p>
+            <div class="cms-field">
+                <label for="name">Full name <span class="cms-req">*</span></label>
+                <input type="text" id="name" name="name" class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" value="{{ old('name', $data->name) }}" placeholder="e.g. Dr. Ayesha Rahman" required maxlength="255" autofocus>
+                @if ($errors->has('name'))<div class="cms-error">{{ $errors->first('name') }}</div>@endif
+            </div>
+            <div class="cms-field mb-0">
+                <label for="designation">Designation <span class="cms-req">*</span></label>
+                <input type="text" id="designation" name="designation" class="form-control {{ $errors->has('designation') ? 'is-invalid' : '' }}" value="{{ old('designation', $data->designation) }}" placeholder="e.g. English Instructor, Dhaka University" required maxlength="255">
+                @if ($errors->has('designation'))<div class="cms-error">{{ $errors->first('designation') }}</div>@endif
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="cms-card">
+            <h2 class="cms-card-title"><i class="fas fa-image"></i> Photo @if ($isNew)<span class="cms-req">*</span>@endif</h2>
+            <div class="cms-image">
+                <div class="cms-image-preview round lg" id="photo-preview">
+                    @if ($data->image)<img src="{{ asset('uploads/mentor/' . $data->image) }}" alt="">@else<i class="fas fa-user"></i>@endif
+                </div>
+                <div class="cms-image-body">
+                    <input type="file" name="image" accept="image/*" data-preview="#photo-preview" {{ $isNew ? 'required' : '' }} aria-label="Photo">
+                    <div class="cms-hint">Square photo, JPG or PNG, up to 2 MB.{{ $isNew ? '' : ' Leave empty to keep the current photo.' }}</div>
+                    @if ($errors->has('image'))<div class="cms-error">{{ $errors->first('image') }}</div>@endif
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="cms-savebar">
+    <a href="{{ url('/admin/all/mentors') }}" class="btn btn-light">Cancel</a>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> {{ $isNew ? 'Add mentor' : 'Save changes' }}</button>
+</div>

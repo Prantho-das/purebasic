@@ -507,12 +507,14 @@
             padding-bottom: 16px;
             background: #f8f9fc;
         }
+
         .an-tbl-filter-item {
             display: flex;
             flex-direction: column;
             gap: 4px;
             min-width: 150px;
         }
+
         .an-tbl-filter-item label {
             font-size: 11px;
             font-weight: 700;
@@ -520,6 +522,7 @@
             text-transform: uppercase;
             letter-spacing: .4px;
         }
+
         .an-tbl-filter-item select {
             padding: 6px 10px;
             border: 1px solid #d1d3e2;
@@ -529,7 +532,11 @@
             background: #fff;
             cursor: pointer;
         }
-        .an-tbl-filter-item select:focus { border-color: #4e73df; outline: none; }
+
+        .an-tbl-filter-item select:focus {
+            border-color: #4e73df;
+            outline: none;
+        }
 
         /* ── No data ──────────────────────────────────────── */
         .an-empty {
@@ -618,7 +625,8 @@
                             <select name="subject" id="sel-subject">
                                 <option value="">All Subjects</option>
                                 @foreach ($subjects as $sub)
-                                    <option value="{{ $sub }}" {{ $subject == $sub ? 'selected' : '' }}>{{ $sub }}</option>
+                                    <option value="{{ $sub }}" {{ $subject == $sub ? 'selected' : '' }}>
+                                        {{ $sub }}</option>
                                 @endforeach
                                 @if ($subject && $subjects->isEmpty())
                                     <option value="{{ $subject }}" selected>{{ $subject }}</option>
@@ -665,7 +673,8 @@
                         {{-- Actions --}}
                         <div class="an-filter-actions">
                             <button type="submit" class="an-btn-apply"><i class="fas fa-search"></i> Apply</button>
-                            <a href="{{ url('admin/analytics') }}" class="an-btn-reset"><i class="fas fa-times"></i> Reset</a>
+                            <a href="{{ url('admin/analytics') }}" class="an-btn-reset"><i class="fas fa-times"></i>
+                                Reset</a>
                         </div>
                     </div>
                 </form>
@@ -702,7 +711,8 @@
                     <div class="an-active-filters">
                         @foreach ($activeFilters as $f)
                             @php $label = mb_strlen($f[1]) > 30 ? mb_substr($f[1], 0, 30).'…' : $f[1]; @endphp
-                            <span class="an-filter-badge"><i class="fas fa-tag"></i> {{ $f[0] }}: {{ $label }}</span>
+                            <span class="an-filter-badge"><i class="fas fa-tag"></i> {{ $f[0] }}:
+                                {{ $label }}</span>
                         @endforeach
                     </div>
                 @endif
@@ -829,7 +839,8 @@
                 <div class="an-section">
                     <div class="an-section-head">
                         <h5><i class="fas fa-list-ul"></i> All Students Analytics</h5>
-                        <span style="font-size:12px;color:#858796">{{ count($studentAnalytics) }} students &nbsp;·&nbsp; sorted by performance score</span>
+                        <span style="font-size:12px;color:#858796">{{ count($studentAnalytics) }} students &nbsp;·&nbsp;
+                            sorted by performance score</span>
                     </div>
 
                     {{-- Table quick-filter bar --}}
@@ -838,7 +849,7 @@
                             <label>Batch / Course</label>
                             <select id="tbl-batch-filter">
                                 <option value="">All Batches</option>
-                                @foreach($batches as $b)
+                                @foreach ($batches as $b)
                                     <option value="{{ $b->title }}">{{ $b->title }}</option>
                                 @endforeach
                             </select>
@@ -901,24 +912,26 @@
                                         @php
                                             $wp = $s['watch_pct'];
                                             $ep = $s['avg_score'];
-                                            $wfill  = $wp >= 80 ? 'fill-green'  : ($wp >= 40 ? 'fill-yellow'  : 'fill-blue');
-                                            $efill  = $ep >= 80 ? 'fill-green'  : ($ep >= 50 ? 'fill-yellow'  : 'fill-red');
-                                            $wbadge = $wp >= 80 ? 'badge-green' : ($wp >= 40 ? 'badge-yellow' : 'badge-gray');
-                                            $ebadge = $ep >= 80 ? 'badge-green' : ($ep >= 50 ? 'badge-yellow' : 'badge-gray');
+                                            $wfill =
+                                                $wp >= 80 ? 'fill-green' : ($wp >= 40 ? 'fill-yellow' : 'fill-blue');
+                                            $efill =
+                                                $ep >= 80 ? 'fill-green' : ($ep >= 50 ? 'fill-yellow' : 'fill-red');
+                                            $wbadge =
+                                                $wp >= 80 ? 'badge-green' : ($wp >= 40 ? 'badge-yellow' : 'badge-gray');
+                                            $ebadge =
+                                                $ep >= 80 ? 'badge-green' : ($ep >= 50 ? 'badge-yellow' : 'badge-gray');
                                         @endphp
-                                        <tr
-                                            data-batches="{{ $s['batches'] }}"
-                                            data-watch="{{ $wp }}"
+                                        <tr data-batches="{{ $s['batches'] }}" data-watch="{{ $wp }}"
                                             data-exam="{{ $ep }}"
-                                            data-hasexam="{{ $s['exam_count'] > 0 ? 'yes' : 'no' }}"
-                                        >
+                                            data-hasexam="{{ $s['exam_count'] > 0 ? 'yes' : 'no' }}">
                                             <td style="color:#858796;font-weight:600">{{ $i + 1 }}</td>
                                             <td style="font-weight:600;color:#2d3748">{{ $s['name'] }}</td>
                                             <td style="color:#6c757d">{{ $s['mobile'] }}</td>
                                             <td style="color:#495057;font-size:12px">
-                                                @if($s['batches'])
-                                                    @foreach(explode(', ', $s['batches']) as $bn)
-                                                        <span class="an-badge badge-blue" style="margin:1px 2px;display:inline-block">{{ $bn }}</span>
+                                                @if ($s['batches'])
+                                                    @foreach (explode(', ', $s['batches']) as $bn)
+                                                        <span class="an-badge badge-blue"
+                                                            style="margin:1px 2px;display:inline-block">{{ $bn }}</span>
                                                     @endforeach
                                                 @else
                                                     <span style="color:#adb5bd">—</span>
@@ -928,24 +941,30 @@
                                             <td>
                                                 <div style="display:flex;align-items:center;gap:8px;min-width:100px">
                                                     <div class="an-prog-bar" style="flex:1">
-                                                        <div class="an-prog-fill {{ $wfill }}" style="width:{{ $wp }}%"></div>
+                                                        <div class="an-prog-fill {{ $wfill }}"
+                                                            style="width:{{ $wp }}%"></div>
                                                     </div>
-                                                    <span class="an-badge {{ $wbadge }}">{{ $wp }}%</span>
+                                                    <span
+                                                        class="an-badge {{ $wbadge }}">{{ $wp }}%</span>
                                                 </div>
                                             </td>
-                                            <td style="text-align:center;font-weight:700;color:#4e73df">{{ $s['exam_count'] }}</td>
+                                            <td style="text-align:center;font-weight:700;color:#4e73df">
+                                                {{ $s['exam_count'] }}</td>
                                             <td style="color:#1cc88a;font-weight:600">{{ $s['total_correct'] }}</td>
                                             <td style="color:#e74a3b;font-weight:600">{{ $s['total_wrong'] }}</td>
                                             <td>
                                                 <div style="display:flex;align-items:center;gap:8px;min-width:100px">
                                                     <div class="an-prog-bar" style="flex:1">
-                                                        <div class="an-prog-fill {{ $efill }}" style="width:{{ $ep }}%"></div>
+                                                        <div class="an-prog-fill {{ $efill }}"
+                                                            style="width:{{ $ep }}%"></div>
                                                     </div>
-                                                    <span class="an-badge {{ $ebadge }}">{{ $ep }}%</span>
+                                                    <span
+                                                        class="an-badge {{ $ebadge }}">{{ $ep }}%</span>
                                                 </div>
                                             </td>
                                             <td>
-                                                <span class="an-badge {{ $s['composite_score'] >= 70 ? 'badge-green' : ($s['composite_score'] >= 40 ? 'badge-yellow' : 'badge-blue') }}">
+                                                <span
+                                                    class="an-badge {{ $s['composite_score'] >= 70 ? 'badge-green' : ($s['composite_score'] >= 40 ? 'badge-yellow' : 'badge-blue') }}">
                                                     {{ $s['composite_score'] }}
                                                 </span>
                                             </td>
@@ -970,7 +989,7 @@
 @endsection
 
 @section('admin_js')
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <style>
@@ -983,37 +1002,47 @@
             font-size: 13px;
             color: #3a3b45;
         }
+
         .select2-container--default .select2-selection--single .select2-selection__rendered {
             line-height: 34px;
             padding-left: 10px;
             color: #3a3b45;
         }
+
         .select2-container--default .select2-selection--single .select2-selection__arrow {
             height: 34px;
             right: 6px;
         }
+
         .select2-container--default.select2-container--focus .select2-selection--single,
         .select2-container--default.select2-container--open .select2-selection--single {
             border-color: #4e73df;
             background: #fff;
             outline: none;
         }
+
         .select2-dropdown {
             border: 1px solid #d1d3e2;
             border-radius: 7px;
-            box-shadow: 0 4px 16px rgba(0,0,0,.1);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
             font-size: 13px;
         }
+
         .select2-container--default .select2-search--dropdown .select2-search__field {
             border: 1px solid #d1d3e2;
             border-radius: 5px;
             padding: 5px 8px;
             font-size: 13px;
         }
+
         .select2-container--default .select2-results__option--highlighted[aria-selected] {
             background-color: #4e73df;
         }
-        .select2-container { width: 100% !important; }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
         /* Loading spinner inside select */
         .sel-loading .select2-selection__rendered::before {
             content: 'Loading...';
@@ -1023,9 +1052,9 @@
     </style>
 
     <script>
-        (function () {
-            var SUBJECTS_URL = '{{ url("admin/analytics/subjects") }}';
-            var LECTURES_URL = '{{ url("admin/analytics/lectures") }}';
+        (function() {
+            var SUBJECTS_URL = '{{ url('admin/analytics/subjects') }}';
+            var LECTURES_URL = '{{ url('admin/analytics/lectures') }}';
 
             /* ── Select2 init ─────────────────────────── */
             function initSelect2(selector, placeholder) {
@@ -1036,11 +1065,11 @@
                 });
             }
 
-            initSelect2('#sel-batch',    'All Batches');
-            initSelect2('#sel-subject',  'All Subjects');
-            initSelect2('#sel-chapter',  'All Chapters');
-            initSelect2('#sel-lecture',  'All Lectures');
-            initSelect2('#sel-exam',     'All Exams');
+            initSelect2('#sel-batch', 'All Batches');
+            initSelect2('#sel-subject', 'All Subjects');
+            initSelect2('#sel-chapter', 'All Chapters');
+            initSelect2('#sel-lecture', 'All Lectures');
+            initSelect2('#sel-exam', 'All Exams');
 
             /* ── Dependent dropdown helpers ───────────── */
             function resetSelect(selector, placeholder) {
@@ -1051,8 +1080,10 @@
                 resetSelect('#sel-subject', 'All Subjects');
                 if (!batchId) return;
 
-                $.getJSON(SUBJECTS_URL, { batch_id: batchId }, function (data) {
-                    $.each(data, function (i, sub) {
+                $.getJSON(SUBJECTS_URL, {
+                    batch_id: batchId
+                }, function(data) {
+                    $.each(data, function(i, sub) {
                         var opt = $('<option>').val(sub).text(sub);
                         if (sub === selectedSubject) opt.prop('selected', true);
                         $('#sel-subject').append(opt);
@@ -1066,12 +1097,12 @@
                 if (!batchId && !subject && !chapterId) return;
 
                 var params = {};
-                if (batchId)   params.batch_id   = batchId;
-                if (subject)   params.subject     = subject;
-                if (chapterId) params.chapter_id  = chapterId;
+                if (batchId) params.batch_id = batchId;
+                if (subject) params.subject = subject;
+                if (chapterId) params.chapter_id = chapterId;
 
-                $.getJSON(LECTURES_URL, params, function (data) {
-                    $.each(data, function (i, lec) {
+                $.getJSON(LECTURES_URL, params, function(data) {
+                    $.each(data, function(i, lec) {
                         var opt = $('<option>').val(lec.id).text(lec.title);
                         if (lec.id == selectedLecture) opt.prop('selected', true);
                         $('#sel-lecture').append(opt);
@@ -1081,22 +1112,22 @@
             }
 
             /* ── Cascade: batch → subjects + lectures ── */
-            var _initBatch   = '{{ $batchId }}';
+            var _initBatch = '{{ $batchId }}';
             var _initSubject = @json($subject ?? '');
             var _initChapter = '{{ $chapterId }}';
             var _initLecture = '{{ $lectureId }}';
 
-            $('#sel-batch').on('change', function () {
+            $('#sel-batch').on('change', function() {
                 var batchId = $(this).val();
                 loadSubjects(batchId, '');
                 loadLectures(batchId, '', $('#sel-chapter').val(), '');
             });
 
-            $('#sel-subject').on('change', function () {
+            $('#sel-subject').on('change', function() {
                 loadLectures($('#sel-batch').val(), $(this).val(), $('#sel-chapter').val(), '');
             });
 
-            $('#sel-chapter').on('change', function () {
+            $('#sel-chapter').on('change', function() {
                 loadLectures($('#sel-batch').val(), $('#sel-subject').val(), $(this).val(), '');
             });
 
@@ -1104,10 +1135,12 @@
                so the dropdown is populated (server already rendered selected item,
                but we refresh so all options are present for switching) */
             if (_initBatch) {
-                $.getJSON(SUBJECTS_URL, { batch_id: _initBatch }, function (data) {
+                $.getJSON(SUBJECTS_URL, {
+                    batch_id: _initBatch
+                }, function(data) {
                     var currentVal = $('#sel-subject').val();
                     $('#sel-subject').empty().append('<option value="">All Subjects</option>');
-                    $.each(data, function (i, sub) {
+                    $.each(data, function(i, sub) {
                         var opt = $('<option>').val(sub).text(sub);
                         if (sub === currentVal) opt.prop('selected', true);
                         $('#sel-subject').append(opt);
@@ -1118,13 +1151,13 @@
 
             if (_initBatch || _initSubject || _initChapter) {
                 $.getJSON(LECTURES_URL, {
-                    batch_id:   _initBatch,
-                    subject:    _initSubject,
+                    batch_id: _initBatch,
+                    subject: _initSubject,
                     chapter_id: _initChapter
-                }, function (data) {
+                }, function(data) {
                     var currentVal = $('#sel-lecture').val();
                     $('#sel-lecture').empty().append('<option value="">All Lectures</option>');
-                    $.each(data, function (i, lec) {
+                    $.each(data, function(i, lec) {
                         var opt = $('<option>').val(lec.id).text(lec.title);
                         if (lec.id == currentVal || lec.id == _initLecture) opt.prop('selected', true);
                         $('#sel-lecture').append(opt);
@@ -1134,33 +1167,84 @@
             }
 
             /* ── Charts ───────────────────────────────── */
-            var labels  = @json($chartLabels ?? []);
-            var watches = @json($chartWatch  ?? []);
-            var exams   = @json($chartExam   ?? []);
+            var labels = @json($chartLabels ?? []);
+            var watches = @json($chartWatch ?? []);
+            var exams = @json($chartExam ?? []);
 
             function makeGradient(ctx, c1, c2) {
                 var g = ctx.createLinearGradient(0, 0, 0, 250);
-                g.addColorStop(0, c1); g.addColorStop(1, c2);
+                g.addColorStop(0, c1);
+                g.addColorStop(1, c2);
                 return g;
             }
 
             var chartOpts = {
                 responsive: true,
-                legend: { display: false },
+                legend: {
+                    display: false
+                },
                 scales: {
-                    yAxes: [{ ticks: { beginAtZero: true, max: 100, fontSize: 11, callback: function(v){ return v+'%'; } }, gridLines: { color: '#f0f2f8' } }],
-                    xAxes: [{ ticks: { maxRotation: 35, fontSize: 10 }, gridLines: { display: false } }]
+                    yAxes: [{
+                        ticks: {
+                            beginAtZero: true,
+                            max: 100,
+                            fontSize: 11,
+                            callback: function(v) {
+                                return v + '%';
+                            }
+                        },
+                        gridLines: {
+                            color: '#f0f2f8'
+                        }
+                    }],
+                    xAxes: [{
+                        ticks: {
+                            maxRotation: 35,
+                            fontSize: 10
+                        },
+                        gridLines: {
+                            display: false
+                        }
+                    }]
                 }
             };
 
             if (document.getElementById('chartWatch') && labels.length > 0) {
                 var ctx1 = document.getElementById('chartWatch').getContext('2d');
-                new Chart(ctx1, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Lecture %', data: watches, backgroundColor: makeGradient(ctx1,'rgba(78,115,223,0.85)','rgba(78,115,223,0.3)'), borderColor: 'rgba(78,115,223,1)', borderWidth: 1 }] }, options: chartOpts });
+                new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Lecture %',
+                            data: watches,
+                            backgroundColor: makeGradient(ctx1, 'rgba(78,115,223,0.85)',
+                                'rgba(78,115,223,0.3)'),
+                            borderColor: 'rgba(78,115,223,1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: chartOpts
+                });
             }
 
             if (document.getElementById('chartExam') && labels.length > 0) {
                 var ctx2 = document.getElementById('chartExam').getContext('2d');
-                new Chart(ctx2, { type: 'bar', data: { labels: labels, datasets: [{ label: 'Exam %', data: exams, backgroundColor: makeGradient(ctx2,'rgba(28,200,138,0.85)','rgba(28,200,138,0.3)'), borderColor: 'rgba(28,200,138,1)', borderWidth: 1 }] }, options: chartOpts });
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Exam %',
+                            data: exams,
+                            backgroundColor: makeGradient(ctx2, 'rgba(28,200,138,0.85)',
+                                'rgba(28,200,138,0.3)'),
+                            borderColor: 'rgba(28,200,138,1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: chartOpts
+                });
             }
 
             /* ── DataTable ────────────────────────────── */
@@ -1169,8 +1253,13 @@
                 dtTable = $('#studentsTable').DataTable({
                     pageLength: 25,
                     ordering: true,
-                    order: [[10, 'desc']],
-                    columnDefs: [{ orderable: false, targets: [11] }],
+                    order: [
+                        [10, 'desc']
+                    ],
+                    columnDefs: [{
+                        orderable: false,
+                        targets: [11]
+                    }],
                     language: {
                         search: 'Search:',
                         lengthMenu: 'Show _MENU_ students',
@@ -1186,29 +1275,30 @@
                 if (!dtTable) return;
                 var batchVal = ($('#tbl-batch-filter').val() || '').toLowerCase();
                 var watchMin = parseInt($('#tbl-watch-filter').val(), 10) || 0;
-                var examMin  = parseInt($('#tbl-exam-filter').val(),  10) || 0;
-                var hasExam  = $('#tbl-hasexam-filter').val();
+                var examMin = parseInt($('#tbl-exam-filter').val(), 10) || 0;
+                var hasExam = $('#tbl-hasexam-filter').val();
 
                 $.fn.dataTable.ext.search.length = 0;
-                $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
                     if (settings.nTable.id !== 'studentsTable') return true;
-                    var row     = dtTable.row(dataIndex).node();
+                    var row = dtTable.row(dataIndex).node();
                     var batches = ($(row).data('batches') || '').toLowerCase();
-                    var watch   = parseInt($(row).data('watch'),  10) || 0;
-                    var exam    = parseInt($(row).data('exam'),   10) || 0;
-                    var he      = $(row).data('hasexam') || 'no';
+                    var watch = parseInt($(row).data('watch'), 10) || 0;
+                    var exam = parseInt($(row).data('exam'), 10) || 0;
+                    var he = $(row).data('hasexam') || 'no';
 
                     if (batchVal && batches.indexOf(batchVal) === -1) return false;
                     if (watch < watchMin) return false;
-                    if (exam  < examMin)  return false;
+                    if (exam < examMin) return false;
                     if (hasExam && hasExam !== he) return false;
                     return true;
                 });
                 dtTable.draw();
             }
 
-            $('#tbl-batch-filter, #tbl-watch-filter, #tbl-exam-filter, #tbl-hasexam-filter').on('change', applyTableFilters);
-            $('#tbl-clear-filter').on('click', function () {
+            $('#tbl-batch-filter, #tbl-watch-filter, #tbl-exam-filter, #tbl-hasexam-filter').on('change',
+                applyTableFilters);
+            $('#tbl-clear-filter').on('click', function() {
                 $('#tbl-batch-filter, #tbl-hasexam-filter').val('');
                 $('#tbl-watch-filter, #tbl-exam-filter').val('0');
                 applyTableFilters();

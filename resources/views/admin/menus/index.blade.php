@@ -1,95 +1,57 @@
 @extends('layouts.admin')
-
 @section('content')
-<div class="container">
-    <h1>Manage Menus</h1>
-    <a href="{{ route('admin.menus.create') }}" class="btn btn-primary mb-3">Add New Menu Item</a>
+@include('admin.inc.cms-style')
+<style>.cms-row-off td > * { opacity: .55; } .cms-row-off td:nth-child(3) > *, .cms-row-off td:last-child > * { opacity: 1; }</style>
+<div class="cms-page">
+    @component('admin.inc.cms-header', ['title' => 'Menu', 'crumbs' => ['Menu' => null],
+        'subtitle' => 'Navigation links shown in the website header and footer. Sub-items appear as dropdowns.'])
+        @slot('actions')
+            <a href="{{ url('/') }}" target="_blank" rel="noopener" class="btn btn-light"><i class="fas fa-external-link-alt"></i> View website</a>
+            <a href="{{ route('admin.menus.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add menu item</a>
+        @endslot
+    @endcomponent
 
-    @if($menus->isEmpty())
-    <div class="alert alert-info">
-        <p>No menus found. <a href="{{ route('admin.menus.create') }}">Create one to get started!</a></p>
-    </div>
-    @else
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5>All Active Menus ({{ $menus->count() }} Top-Level Items)</h5>
+    @if ($total === 0)
+        <div class="cms-card">
+            <div class="cms-empty">
+                <div class="icon"><i class="fas fa-bars"></i></div>
+                <h3>No menu items yet</h3>
+                <p>Add the first link for the website navigation.</p>
+                <a href="{{ route('admin.menus.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add menu item</a>
+            </div>
         </div>
-        <div class="card-body">
-            <ul class="list-group list-group-flush">
-                @foreach($menus as $menu)
-                <li class="list-group-item d-flex justify-content-between align-items-center px-0 border-top-0">
-                    <span class="flex-grow-1">
-                        <strong>{{ str_repeat('— ', $menu->depth) }}{{ $menu->name }}</strong>
-                        @if($menu->children->count() > 0)
-                        <small class="text-muted ml-2">(has {{ $menu->children->count() }} children)</small>
-                        @endif
-                        <small class="text-muted ml-2 badge badge-light">{{ ucfirst($menu->menu_type) }}</small>
-                        @if($menu->link_type === 'model' && ($menu->batch_id || $menu->class_id || $menu->book_id))
-                        <small class="text-info ml-2">({{ $menu->model_name }} Item)</small>
-                        @elseif($menu->link_type === 'custom')
-                        <small class="text-secondary ml-2">Custom Link</small>
-                        @endif
-                    </span>
-                    <div class="btn-group" role="group">
-                        <a href="{{ route('admin.menus.edit', $menu) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                        <form method="POST" action="{{ route('admin.menus.destroy', $menu) }}" style="display:inline;"
-                            onsubmit="return confirm('Are you sure you want to delete this menu and all its children?');">
-                            {{ csrf_field() }}
-                            {{ method_field('DELETE') }}
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                        </form>
-                    </div>
-                </li>
-
-                {{-- Optional: Expand children here for a tree view (uncomment if desired) --}}
-                {{-- @if($menu->children->count() > 0)
-                @foreach($menu->children as $child)
-                <li class="list-group-item d-flex justify-content-between align-items-center px-3 border-left">
-                    <span class="flex-grow-1">
-                        <strong>{{ str_repeat('— ', $child->depth) }}{{ $child->name }}</strong>
-                        {{-- Repeat child details as above --}}
-                    </span>
-                </li>
-                @endforeach
-
-            </ul>
-        </div>
-    </div>
     @endif
 
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h6>Preview: Header Menus</h6>
+    @foreach ($locations as $key => $loc)
+        @php $items = $menus->get($key, collect()); @endphp
+        @if ($items->isEmpty() && in_array($key, ['sidebar', 'other']))
+            @continue
+        @endif
+        @if ($total > 0)
+        <div class="cms-card flush">
+            <div class="cms-card-head">
+                <div>
+                    <h2 class="cms-card-title"><i class="fas {{ $loc['icon'] }}"></i> {{ $loc['label'] }}</h2>
+                    <div class="cms-hint mt-0">{{ $loc['hint'] }}</div>
                 </div>
-                <div class="card-body">
-                    <ul class="nav flex-column">
-                        @foreach(\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('children')->get()
-                        as $headerMenu)
-                        <li class="nav-item">
-                            <a class="nav-link" href="{{ $headerMenu->url }}">{{ $headerMenu->name }}</a>
-                        </li>
-                        @endforeach
-                    </ul>
-                </div>
+                <a href="{{ route('admin.menus.create', ['type' => $key]) }}" class="btn btn-sm btn-light"><i class="fas fa-plus"></i> Add to {{ strtolower($loc['label']) }}</a>
             </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">
-                    <h6>Preview: Footer Menus</h6>
+            @if ($items->isEmpty())
+                <div class="cms-empty py-4"><p class="mb-0">No items in this menu.</p></div>
+            @else
+                <div class="cms-table-wrap">
+                    <table class="cms-table">
+                        <thead><tr><th>Item</th><th>Sub-items</th><th>Status</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($items as $item)
+                                @include('admin.menus._row', ['item' => $item, 'depth' => 0])
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card-body">
-                    <ul class="list-unstyled">
-                        @foreach(\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('children')->get()
-                        as $footerMenu)
-                        <li><a href="{{ $footerMenu->url }}">{{ $footerMenu->name }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-            </div>
+            @endif
         </div>
-    </div>
+        @endif
+    @endforeach
 </div>
 @endsection

@@ -22,6 +22,37 @@ class HomeSection extends Model
 
     protected $appends = ['visitor_quotes'];  // Optional, for easy access
 
+    /**
+     * Every section type the homepage knows how to render.
+     * label  – friendly name shown in the admin
+     * icon   – Font Awesome 5 icon
+     * hint   – one-line explanation of what the section shows
+     * item   – what one content entry is called ("Add mentor", "2 mentors")
+     */
+    const TYPES = [
+        'hero_slider'    => ['label' => 'Hero Slider',        'icon' => 'fa-images',              'item' => 'slide',    'hint' => 'Large banner at the top of the homepage. Each slide has a headline, a button and course cards.'],
+        'home_slider'    => ['label' => 'Image Slider',       'icon' => 'fa-film',         'item' => 'slide',    'hint' => 'Simple slider: background image, title, subtitle and a button.'],
+        'batch_category' => ['label' => 'Course Categories',  'icon' => 'fa-th-large',            'item' => 'category', 'hint' => 'Grid of course categories with an image and the number of courses.'],
+        'batch'          => ['label' => 'Online Batches',     'icon' => 'fa-layer-group',         'item' => 'batch',    'hint' => 'Cards for selected online batches.'],
+        'books'          => ['label' => 'Books',              'icon' => 'fa-book',                'item' => 'book',     'hint' => 'Selected books with a cover image and an optional tag.'],
+        'mentor'         => ['label' => 'Mentors',            'icon' => 'fa-chalkboard-teacher',  'item' => 'mentor',   'hint' => 'Mentor cards with photo, short bio and an optional YouTube video.'],
+        'testimonial'    => ['label' => 'Student Reviews',    'icon' => 'fa-comment-dots',        'item' => 'review',   'hint' => 'Reviews picked from the reviews students submitted.'],
+        'notice'         => ['label' => 'Notices',            'icon' => 'fa-bullhorn',            'item' => 'notice',   'hint' => 'Selected notices, each with an optional image.'],
+        'locations'      => ['label' => 'Branch Locations',   'icon' => 'fa-map-marker-alt',      'item' => 'location', 'hint' => 'List of branches. Each one links to Google Maps.'],
+        'static_design'  => ['label' => 'Stats Counter',      'icon' => 'fa-sort-numeric-up',     'item' => 'counter',  'hint' => 'Up to 3 big numbers such as "5000+ Students", plus a call-to-action box.'],
+    ];
+
+    public function getTypeInfoAttribute()
+    {
+        return self::TYPES[$this->section_type]
+            ?? ['label' => ucwords(str_replace('_', ' ', $this->section_type)), 'icon' => 'fa-square', 'item' => 'item', 'hint' => ''];
+    }
+
+    public function getItemCountAttribute()
+    {
+        return is_array($this->dynamic_data) ? count($this->dynamic_data) : 0;
+    }
+
     public function banners()
     {
         return $this->hasMany(Banner::class, 'section_id');

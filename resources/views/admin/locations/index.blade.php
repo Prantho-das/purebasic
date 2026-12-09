@@ -1,163 +1,117 @@
 @extends('layouts.admin')
 @section('content')
-<div class="container-fluid">
-    <div class="card">
-        <div class="card-header">
-            <h4>Manage Locations Section</h4>
-        </div>
-        <div class="card-body">
-            @if (session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
+@include('admin.inc.cms-style')
+@php $homeSection = \App\HomeSection::where('section_type', 'locations')->first(); @endphp
+<div class="cms-page">
+    @component('admin.inc.cms-header', ['title' => 'Locations', 'crumbs' => ['Locations' => null],
+        'subtitle' => 'Your branch list with Google Maps links.'])
+    @endcomponent
+
+    <div class="cms-alert cms-alert-info">
+        <i class="fas fa-info-circle" aria-hidden="true"></i>
+        <div>
+            This list isn’t displayed on the website yet. The branches visitors see on the homepage are edited in the
+            @if ($homeSection)
+                <a href="{{ route('admin.sections.data-input', $homeSection->id) }}"><strong>{{ $homeSection->title }}</strong> homepage section</a>.
+            @else
+                <a href="{{ route('admin.sections.create', ['type' => 'locations']) }}">Branch Locations homepage section</a> (not created yet).
             @endif
-            @if ($errors->any())
-            <div class="alert alert-danger">
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-            @endif
-
-            {{-- Section Title Update Form --}}
-            <div class="mb-4 p-3 border rounded bg-light">
-                <h5>Section Title</h5>
-                <form method="POST" action="{{ route('admin.locations.section-title-update') }}" class="row g-3">
-                    {{ csrf_field() }}
-                    {{ method_field('PUT') }}
-                    <div class="col-md-10">
-                        <input type="text" class="form-control @if($errors->has('section_title')) is-invalid @endif"
-                            name="section_title" value="{{ old('section_title', $sectionTitle) }}"
-                            placeholder="Enter the section title" required>
-                        @if($errors->has('section_title'))
-                        <div class="invalid-feedback">{{ $errors->first('section_title') }}</div>
-                        @endif
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-primary w-100">Update Title</button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- Create New Location Form --}}
-            <div class="mb-4 p-3 border rounded bg-light">
-                <h5>Add New Location</h5>
-                <form method="POST" action="{{ route('admin.locations.store') }}" class="row g-3">
-                    {{ csrf_field() }}
-                    <div class="col-md-3">
-                        <input type="text" class="form-control @if($errors->has('name')) is-invalid @endif" name="name"
-                            value="{{ old('name') }}" placeholder="Location Name (e.g., Utara)" required>
-                        @if($errors->has('name'))
-                        <div class="invalid-feedback">{{ $errors->first('name') }}</div>
-                        @endif
-                    </div>
-                    <div class="col-md-3">
-                        <input type="url" class="form-control @if($errors->has('map_link')) is-invalid @endif"
-                            name="map_link" value="{{ old('map_link') }}" placeholder="https://www.google.com/maps/..."
-                            required>
-                        @if($errors->has('map_link'))
-                        <div class="invalid-feedback">{{ $errors->first('map_link') }}</div>
-                        @endif
-                    </div>
-                    <div class="col-md-2">
-                        <select class="form-control @if($errors->has('status')) is-invalid @endif" name="status"
-                            required>
-                            <option value="active" {{ old('status')=='active' ? 'selected' : '' }}>Active</option>
-                            <option value="inactive" {{ old('status')=='inactive' ? 'selected' : '' }}>Inactive
-                            </option>
-                        </select>
-                        @if($errors->has('status'))
-                        <div class="invalid-feedback">{{ $errors->first('status') }}</div>
-                        @endif
-                    </div>
-                    <div class="col-md-2">
-                        <div class="form-check">
-                            <input class="form-check-input @if($errors->has('is_homepage')) is-invalid @endif"
-                                type="checkbox" name="is_homepage" id="is_homepage_create" value="1" {{
-                                old('is_homepage') ? 'checked' : '' }}>
-                            <label class="form-check-label" for="is_homepage_create">
-                                Show on Homepage
-                            </label>
-                        </div>
-                        @if($errors->has('is_homepage'))
-                        <div class="invalid-feedback">{{ $errors->first('is_homepage') }}</div>
-                        @endif
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-success w-100">Add Location</button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- Locations Table with Inline Update and Delete --}}
-            <div class="table-responsive">
-                <table class="table table-striped table-bordered">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Name</th>
-                            <th>Map Link</th>
-                            <th>Status</th>
-                            <th>Show on Homepage</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($locations as $location)
-                        <tr>
-                            <form method="POST" action="{{ route('admin.locations.update', $location->id) }}"
-                                class="d-inline" style="display: contents;">
-                                {{ csrf_field() }}
-                                {{ method_field('PUT') }}
-                                <td>
-                                    <input type="text" class="form-control form-control-sm d-inline-block" name="name"
-                                        value="{{ old('name', $location->name) }}"
-                                        style="width: 150px; display: inline;" required>
-                                </td>
-                                <td>
-                                    <input type="url" class="form-control form-control-sm d-inline-block"
-                                        name="map_link" value="{{ old('map_link', $location->map_link) }}"
-                                        placeholder="https://maps.google.com/..." style="width: 300px; display: inline;"
-                                        required>
-                                </td>
-                                <td>
-                                    <select class="form-control form-control-sm" name="status"
-                                        style="width: auto; display: inline;" required>
-                                        <option value="active" {{ old('status', $location->status) == 'active' ?
-                                            'selected' : '' }}>Active</option>
-                                        <option value="inactive" {{ old('status', $location->status) == 'inactive' ?
-                                            'selected' : '' }}>Inactive</option>
-                                    </select>
-                                </td>
-                                <td>
-                                    <div class="form-check form-switch form-switch-sm">
-                                        <input class="form-check-input" type="checkbox" name="is_homepage"
-                                            id="is_homepage_{{ $location->id }}" value="1" {{ old('is_homepage',
-                                            $location->is_homepage) ? 'checked' : '' }}>
-                                        <label class="form-check-label" for="is_homepage_{{ $location->id }}"></label>
-                                    </div>
-                                </td>
-                                <td>
-                                    <button type="submit" class="btn btn-sm btn-success">Save</button>
-                                </form>
-                                    <form method="POST" action="{{ route('admin.locations.destroy', $location->id) }}"
-                                        class="d-inline ms-1" style="display: inline;">
-                                        {{ csrf_field() }}
-                                        {{ method_field('DELETE') }}
-                                        <button type="submit" class="btn btn-sm btn-danger"
-                                            onclick="return confirm('Are you sure you want to delete this location?')">Delete</button>
-                                    </form>
-                                </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted">No locations found. Add one above.</td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
         </div>
     </div>
 
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="cms-card flush">
+                <div class="cms-card-head">
+                    <h2 class="cms-card-title"><i class="fas fa-map-marker-alt"></i> Branches <span class="cms-count font-weight-normal">({{ $locations->count() }})</span></h2>
+                </div>
+                @if ($locations->isEmpty())
+                    <div class="cms-empty">
+                        <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <h3>No locations yet</h3>
+                        <p>Add your first branch using the form.</p>
+                    </div>
+                @else
+                    <div class="cms-table-wrap">
+                        <table class="cms-table">
+                            <thead><tr><th>Name</th><th>Google Maps link</th><th>Status</th><th>Homepage</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($locations as $loc)
+                                    @php $fid = 'loc-' . $loc->id; @endphp
+                                    <tr>
+                                        <td style="min-width:150px"><input form="{{ $fid }}" type="text" name="name" value="{{ $loc->name }}" class="form-control form-control-sm" required aria-label="Name"></td>
+                                        <td style="min-width:240px">
+                                            <div class="d-flex" style="gap:6px">
+                                                <input form="{{ $fid }}" type="url" name="map_link" value="{{ $loc->map_link }}" class="form-control form-control-sm" required aria-label="Google Maps link">
+                                                <a href="{{ $loc->map_link }}" target="_blank" rel="noopener" class="cms-icon-btn" title="Open in Google Maps" aria-label="Open {{ $loc->name }} in Google Maps"><i class="fas fa-external-link-alt"></i></a>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <select form="{{ $fid }}" name="status" class="form-control form-control-sm" aria-label="Status">
+                                                <option value="active" {{ $loc->status === 'active' ? 'selected' : '' }}>Active</option>
+                                                <option value="inactive" {{ $loc->status === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                                            </select>
+                                        </td>
+                                        <td><label class="cms-check mb-0"><input form="{{ $fid }}" type="checkbox" name="is_homepage" value="1" {{ $loc->is_homepage ? 'checked' : '' }}> <span class="sr-only">Show on homepage</span></label></td>
+                                        <td class="cms-col-actions">
+                                            <div class="cms-actions">
+                                                <form id="{{ $fid }}" method="POST" action="{{ route('admin.locations.update', $loc->id) }}">
+                                                    @csrf @method('PUT')
+                                                    <button type="submit" class="btn btn-sm btn-light"><i class="fas fa-check"></i> Save</button>
+                                                </form>
+                                                <form method="POST" action="{{ route('admin.locations.destroy', $loc->id) }}"
+                                                    data-confirm-title="Delete location?" data-confirm="“{{ $loc->name }}” will be permanently deleted.">
+                                                    @csrf @method('DELETE')
+                                                    <button type="submit" class="cms-icon-btn danger" title="Delete" aria-label="Delete {{ $loc->name }}"><i class="fas fa-trash-alt"></i></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="cms-card">
+                <h2 class="cms-card-title"><i class="fas fa-plus"></i> Add location</h2>
+                <form method="POST" action="{{ route('admin.locations.store') }}">
+                    @csrf
+                    <div class="cms-field">
+                        <label for="new-name">Branch name <span class="cms-req">*</span></label>
+                        <input type="text" id="new-name" name="name" value="{{ old('name') }}" class="form-control" placeholder="e.g. Uttara" required>
+                    </div>
+                    <div class="cms-field">
+                        <label for="new-map">Google Maps link <span class="cms-req">*</span></label>
+                        <input type="url" id="new-map" name="map_link" value="{{ old('map_link') }}" class="form-control" placeholder="https://maps.app.goo.gl/…" required>
+                        <div class="cms-hint">In Google Maps: open the place, click <em>Share</em> → <em>Copy link</em>.</div>
+                    </div>
+                    <div class="cms-field">
+                        <label for="new-status">Status</label>
+                        <select id="new-status" name="status" class="form-control">
+                            <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active</option>
+                            <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                        </select>
+                    </div>
+                    <label class="cms-check mb-3"><input type="checkbox" name="is_homepage" value="1" {{ old('is_homepage') ? 'checked' : '' }}><span>Mark for homepage</span></label>
+                    <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-plus"></i> Add location</button>
+                </form>
+            </div>
+
+            <div class="cms-card">
+                <h2 class="cms-card-title"><i class="fas fa-heading"></i> Section title</h2>
+                <form method="POST" action="{{ route('admin.locations.section-title-update') }}">
+                    @csrf @method('PUT')
+                    <div class="cms-field">
+                        <input type="text" name="section_title" value="{{ old('section_title', $sectionTitle) }}" class="form-control" required aria-label="Section title">
+                    </div>
+                    <button type="submit" class="btn btn-light btn-block">Save title</button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 @endsection

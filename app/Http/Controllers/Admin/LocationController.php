@@ -25,7 +25,7 @@ class LocationController extends Controller
             'name' => 'required|string|max:255',
             'map_link' => 'required|url',
             'status' => 'required|in:active,inactive',
-            'is_homepage' => 'boolean',
+            'is_homepage' => 'nullable|in:0,1',
         ]);
 
         if ($validator->fails()) {
@@ -34,9 +34,11 @@ class LocationController extends Controller
                 ->withInput();
         }
 
-        Location::create($request->only(['name', 'map_link', 'status', 'is_homepage']));
+        $data = $request->only(['name', 'map_link', 'status']);
+        $data['is_homepage'] = $request->filled('is_homepage') ? 1 : 0;
+        Location::create($data);
 
-        return redirect()->back()->with('success', 'Location added successfully!');
+        return redirect()->back()->with('success', 'Location "' . $request->name . '" added.');
     }
 
     public function update(Request $request, $id)
@@ -47,7 +49,7 @@ class LocationController extends Controller
             'name' => 'required|string|max:255',
             'map_link' => 'required|url',
             'status' => 'required|in:active,inactive',
-            'is_homepage' => 'boolean',
+            'is_homepage' => 'nullable|in:0,1',
         ]);
 
         if ($validator->fails()) {
@@ -56,9 +58,12 @@ class LocationController extends Controller
                 ->withInput();
         }
 
-        $location->update($request->only(['name', 'map_link', 'status', 'is_homepage']));
+        $data = $request->only(['name', 'map_link', 'status']);
+        // an unticked checkbox sends nothing, so it must be set explicitly
+        $data['is_homepage'] = $request->filled('is_homepage') ? 1 : 0;
+        $location->update($data);
 
-        return redirect()->back()->with('success', 'Location updated successfully!');
+        return redirect()->back()->with('success', 'Location "' . $location->name . '" updated.');
     }
 
     public function destroy($id)
@@ -66,7 +71,7 @@ class LocationController extends Controller
         $location = Location::findOrFail($id);
         $location->delete();
 
-        return redirect()->back()->with('success', 'Location deleted successfully!');
+        return redirect()->back()->with('success', 'Location "' . $location->name . '" deleted.');
     }
 
     public function sectionTitleUpdate(Request $request)
@@ -86,6 +91,6 @@ class LocationController extends Controller
             ['value' => $request->section_title]
         );
 
-        return redirect()->back()->with('success', 'Section title updated successfully!');
+        return redirect()->back()->with('success', 'Section title saved.');
     }
 }

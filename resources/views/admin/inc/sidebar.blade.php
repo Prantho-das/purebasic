@@ -11,14 +11,15 @@ $menuItems = [
 'url' => '#',
 'route' => null,
 'children' => [
-['title' => 'Section', 'url' => url('/admin/sections')],
-['title' => 'Location', 'url' => url('/admin/locations')],
-['title' => 'Mentor', 'url' => url('/admin/all/mentors')],
-['title' => 'Review', 'url' => url('/admin/all/review')],
+['title' => 'Overview', 'url' => route('admin.cms.index')],
+['title' => 'Homepage Sections', 'url' => url('/admin/sections')],
 ['title' => 'Menu', 'url' => url('/admin/menus')],
-['title' => 'social-media', 'url' => url('/admin/social-media')],
-['title' => 'site-settings', 'url' => url('/admin/site-settings')],
-['title' => 'subscribers', 'url' => route('admin.subscribers.index')],
+['title' => 'Mentors', 'url' => url('/admin/all/mentors')],
+['title' => 'Reviews', 'url' => url('/admin/all/review')],
+['title' => 'Locations', 'url' => url('/admin/locations')],
+['title' => 'Social Media', 'url' => url('/admin/social-media')],
+['title' => 'Site Settings', 'url' => url('/admin/site-settings')],
+['title' => 'Subscribers', 'url' => route('admin.subscribers.index')],
 ]
 ],
 [

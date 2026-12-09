@@ -1,46 +1,74 @@
 @extends('layouts.admin')
 @section('content')
-<div class="container mt-4">
-    <h1>হোম সেকশন লিস্ট</h1>
-    @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-    <a href="{{ route('admin.sections.create') }}" class="btn btn-primary mb-3">নতুন অ্যাড</a>
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>টাইটেল</th>
-                <th>টাইপ</th>
-                <th>অর্ডার</th>
-                <th>অ্যাকটিভ</th>
-                <th>অ্যাকশন</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($sections as $section)
-            <tr>
-                <td>{{ $section->id }}</td>
-                <td>{{ $section->title }}</td>
-                <td>{{ $section->section_type }}</td>
-                <td>{{ $section->order_num }}</td>
-                <td>{{ $section->is_active ? 'হ্যাঁ' : 'না' }}</td>
-                <td>
-                    <a href="{{ route('admin.sections.edit', $section->id) }}" class="btn btn-sm btn-warning">এডিট</a>
-                    @if(in_array($section->section_type,['mentor','home_slider','batch','batch_category','books','hero_slider','locations','testimonial','notice','static_design']))
-                    <a href="{{ route('admin.sections.data-input', $section->id) }}" class="btn btn-sm btn-info">ডেটা
-                        ইনপুট</a>
-                    @endif
-                    <form method="POST" action="{{ route('admin.sections.destroy', $section->id) }}" style="display:inline;"
-                        onsubmit="return confirm('নিশ্চিত?')">
-                        {{ csrf_field() }}
-                        {{ method_field('DELETE') }}
-                        <button type="submit" class="btn btn-sm btn-danger">ডিলিট</button>
+@include('admin.inc.cms-style')
+<div class="cms-page">
+    @component('admin.inc.cms-header', ['title' => 'Homepage Sections', 'crumbs' => ['Homepage Sections' => null],
+        'subtitle' => 'The homepage shows these sections from top to bottom. Use the arrows to reorder and the switch to show or hide a section.'])
+        @slot('actions')
+            <a href="{{ url('/') }}" target="_blank" rel="noopener" class="btn btn-light"><i class="fas fa-external-link-alt"></i> View homepage</a>
+            <a href="{{ route('admin.sections.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add section</a>
+        @endslot
+    @endcomponent
+
+    <div class="cms-card flush">
+        @forelse ($sections as $section)
+            @php $info = $section->type_info; @endphp
+            <div class="cms-section-row {{ $section->is_active ? '' : 'is-hidden' }}">
+                <div class="cms-order">
+                    <form method="POST" action="{{ route('admin.sections.move', $section->id) }}">
+                        @csrf <input type="hidden" name="direction" value="up">
+                        <button type="submit" title="Move up" aria-label="Move {{ $section->title }} up" {{ $loop->first ? 'disabled' : '' }}><i class="fas fa-chevron-up"></i></button>
                     </form>
-                </td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
+                    <span>{{ $loop->iteration }}</span>
+                    <form method="POST" action="{{ route('admin.sections.move', $section->id) }}">
+                        @csrf <input type="hidden" name="direction" value="down">
+                        <button type="submit" title="Move down" aria-label="Move {{ $section->title }} down" {{ $loop->last ? 'disabled' : '' }}><i class="fas fa-chevron-down"></i></button>
+                    </form>
+                </div>
+
+                <div class="cms-section-main">
+                    <span class="cms-tile-icon"><i class="fas {{ $info['icon'] }}" aria-hidden="true"></i></span>
+                    <div style="min-width:0">
+                        <div class="cms-section-title">{{ $section->title }}</div>
+                        <div class="cms-section-meta">
+                            <span class="cms-badge cms-badge-type">{{ $info['label'] }}</span>
+                            @if ($section->item_count === 0)
+                                <span class="cms-badge cms-badge-warn"><i class="fas fa-exclamation"></i> No content yet</span>
+                            @else
+                                <span>{{ $section->item_count }} {{ \Illuminate\Support\Str::plural($info['item'], $section->item_count) }}</span>
+                            @endif
+                            @if ($section->subtitle)
+                                <span class="text-truncate" style="max-width:320px">{{ $section->subtitle }}</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cms-section-actions">
+                    <form method="POST" action="{{ route('admin.sections.toggle', $section->id) }}">
+                        @csrf
+                        <button type="submit" class="cms-switch {{ $section->is_active ? 'on' : '' }}"
+                            title="{{ $section->is_active ? 'Click to hide from the homepage' : 'Click to show on the homepage' }}">
+                            <i></i>{{ $section->is_active ? 'Visible' : 'Hidden' }}
+                        </button>
+                    </form>
+                    <a href="{{ route('admin.sections.data-input', $section->id) }}" class="btn btn-sm btn-primary"><i class="fas fa-pen"></i> Edit content</a>
+                    <a href="{{ route('admin.sections.edit', $section->id) }}" class="btn btn-sm btn-light" title="Title, subtitle, image and type"><i class="fas fa-sliders-h"></i> Settings</a>
+                    <form method="POST" action="{{ route('admin.sections.destroy', $section->id) }}"
+                        data-confirm-title="Delete this section?" data-confirm="“{{ $section->title }}” and all of its content will be permanently deleted.&#10;&#10;Tip: use the Visible/Hidden switch if you only want to hide it for now.">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="cms-icon-btn danger" title="Delete section" aria-label="Delete {{ $section->title }}"><i class="fas fa-trash-alt"></i></button>
+                    </form>
+                </div>
+            </div>
+        @empty
+            <div class="cms-empty">
+                <div class="icon"><i class="fas fa-columns"></i></div>
+                <h3>No homepage sections yet</h3>
+                <p>Add a section to start building the homepage.</p>
+                <a href="{{ route('admin.sections.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add the first section</a>
+            </div>
+        @endforelse
+    </div>
 </div>
 @endsection
