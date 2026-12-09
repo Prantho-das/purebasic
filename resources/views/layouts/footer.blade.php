@@ -65,7 +65,13 @@
                     </div>
 
                     {{-- Stacked footer columns on tablets and phones need space between them --}}
-                    <style>@media (max-width: 991px) { .f-item.link { margin-bottom: 30px; } }</style>
+                    <style>
+                        @media (max-width: 991px) {
+                            .f-item.link {
+                                margin-bottom: 30px;
+                            }
+                        }
+                    </style>
                     @foreach (\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
                         <div class="col-lg-2 col-md-6">
                             <div class="f-item link">
@@ -109,7 +115,8 @@
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                         <p>© Copyright <span id="year"></span>. All Rights Reserved by <a
                                 href="#">Purebasic.com.bd</a><span class="developed-by">Developed by: <a
-                                href="https://mahbubur.com/" target="_blank" rel="noopener">mahbubur.com</a></span></p>
+                                    href="https://mahbubur.com/" target="_blank" rel="noopener">Mahbubur
+                                    Rahman</a></span></p>
                     </div>
 
                 </div>
