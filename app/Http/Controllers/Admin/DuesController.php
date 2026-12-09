@@ -7,6 +7,9 @@ use App\Http\Controllers\Admin\Concerns\ReturnsToList;
 use App\Services\Admin\AdminActionException;
 use App\Services\Admin\EnrolmentFilters;
 use App\Services\Admin\SettlementService;
+use App\Services\Admin\BulkSettlementService;
+use App\Http\Middleware\AdminMiddleware;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +30,8 @@ class DuesController extends Controller
         $sub = in_array($request->query('sub'), ['over', 'running'], true) ? $request->query('sub') : '';
         $sort = $request->query('sort') === 'largest' ? 'largest' : 'oldest';
         $available = SettlementService::available();
+        $bulkId = preg_match('/^[0-9a-f-]{36}$/', (string) $request->query('bulk')) ? $request->query('bulk') : null;
+        $isSuperAdmin = AdminMiddleware::roleOf(Auth::user()) === 'super_admin';
 
         $outstanding = $this->outstandingQuery($batch, $q, $sub);
         $summary = (clone $outstanding)->selectRaw('count(*) as n, coalesce(sum(bs.payable - bs.paid), 0) as total')->first();
@@ -56,16 +61,19 @@ class DuesController extends Controller
                     ->when($q !== '', function ($w) use ($q) {
                         $w->whereIn('s.student_id', EnrolmentFilters::matchingStudents($q));
                     })
+                    ->when($bulkId, function ($w) use ($bulkId) {
+                        $w->where('s.bulk_id', $bulkId);
+                    })
                     ->select('s.*', 'st.name', 'm.plan', 'u.name as admin_name')
                     ->orderBy('s.id', 'desc')
                     ->paginate(50)
                 : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 50);
         }
-        $items->appends(array_filter(['tab' => $tab === 'settled' ? 'settled' : null, 'batch' => $batch, 'q' => $q, 'sub' => $sub, 'sort' => $sort === 'largest' ? 'largest' : null]));
+        $items->appends(array_filter(['tab' => $tab === 'settled' ? 'settled' : null, 'bulk' => $bulkId, 'batch' => $batch, 'q' => $q, 'sub' => $sub, 'sort' => $sort === 'largest' ? 'largest' : null]));
 
         $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
 
-        return view('admin.dues.index', compact('tab', 'items', 'summary', 'batch', 'q', 'sub', 'sort', 'batchData', 'available'));
+        return view('admin.dues.index', compact('tab', 'items', 'summary', 'batch', 'q', 'sub', 'sort', 'batchData', 'available', 'bulkId', 'isSuperAdmin'));
     }
 
     public function show($id)
@@ -129,6 +137,91 @@ class DuesController extends Controller
             return back()->with('error', $e->getMessage());
         }
         return back()->with('success', 'Settlement undone. The due is back as it was.');
+    }
+
+    // ---------------------------------------------------------------- bulk (super admin only)
+
+    /** Criteria form; with ?preview=1 also the exact rows that would be settled. */
+    public function bulk(Request $request, BulkSettlementService $bulk)
+    {
+        $this->requireSuperAdmin();
+        $c = BulkSettlementService::criteria($request->query());
+        $form = [
+            'received_on' => (string) $request->query('received_on', ''),
+            'reference' => mb_substr((string) $request->query('reference', ''), 0, 255),
+            'note' => mb_substr((string) $request->query('note', ''), 0, 1000),
+        ];
+
+        $rows = null;
+        $problems = [];
+        if ($request->query('preview')) {
+            if (!$c['kind']) {
+                $problems[] = 'Choose "Paid earlier" or "Waived".';
+            }
+            if ($form['note'] === '') {
+                $problems[] = 'Write a note: it is saved on every settlement in this bulk.';
+            }
+            if ($c['kind'] === 'paid' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $form['received_on'])) {
+                $problems[] = 'Enter the date the money was received.';
+            }
+            if (!$problems) {
+                $rows = $bulk->rows($c);
+            }
+        }
+
+        $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
+        return view('admin.dues.bulk', [
+            'c' => $c, 'form' => $form, 'rows' => $rows, 'problems' => $problems, 'batchData' => $batchData,
+            'tooMany' => $rows !== null && count($rows) > BulkSettlementService::MAX_ROWS,
+            'fingerprint' => $rows !== null ? BulkSettlementService::fingerprint($rows) : null,
+            'available' => SettlementService::available(),
+        ]);
+    }
+
+    public function bulkRun(Request $request, BulkSettlementService $bulk)
+    {
+        $this->requireSuperAdmin();
+        $data = $request->validate([
+            'kind' => 'required|in:paid,waived',
+            'note' => 'required|string|max:1000',
+            'received_on' => 'nullable|required_if:kind,paid|date|before_or_equal:today',
+            'reference' => 'nullable|string|max:255',
+            'fingerprint' => 'required|string|size:64',
+            'skip' => 'nullable|array|max:900',
+            'skip.*' => 'integer',
+            'checked' => 'accepted',
+        ], [
+            'checked.accepted' => 'Tick the box to confirm you checked the list.',
+            'skip.max' => 'Too many rows skipped: narrow the criteria instead.',
+        ]);
+        $c = BulkSettlementService::criteria($request->all());
+
+        try {
+            $result = $bulk->run($c, $data['fingerprint'], $data['skip'] ?? [], $data['received_on'] ?? null,
+                $data['reference'] ?? null, $data['note']);
+        } catch (AdminActionException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect(url('/admin/dues') . '?tab=settled&bulk=' . $result['bulk_id'])->with('success',
+            'Settled ' . number_format($result['count']) . ' ' . str_plural('enrolment', $result['count']) .
+            ' (৳' . number_format($result['total']) . '). You can undo the whole bulk from this list.');
+    }
+
+    public function bulkUndo($bulkId, BulkSettlementService $bulk)
+    {
+        $this->requireSuperAdmin();
+        try {
+            $n = $bulk->undo($bulkId);
+        } catch (AdminActionException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        return back()->with('success', 'Undid ' . number_format($n) . ' ' . str_plural('settlement', $n) . ' from this bulk.');
+    }
+
+    private function requireSuperAdmin()
+    {
+        abort_unless(AdminMiddleware::roleOf(Auth::user()) === 'super_admin', 403, 'Only a super admin can settle in bulk.');
     }
 
     private function outstandingQuery($batch, $q, $sub)

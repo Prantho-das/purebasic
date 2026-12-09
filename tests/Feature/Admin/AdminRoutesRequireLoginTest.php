@@ -56,7 +56,7 @@ class AdminRoutesRequireLoginTest extends TestCase
 
         return preg_replace_callback('/\{([^}]+)\}/', function ($m) use ($wheres) {
             if (isset($wheres[$m[1]])) {
-                foreach (['1', 'up', 'a'] as $candidate) {
+                foreach (['1', 'up', 'a', '00000000-0000-0000-0000-000000000000'] as $candidate) {
                     if (preg_match('/^(' . $wheres[$m[1]] . ')$/', $candidate)) {
                         return $candidate;
                     }

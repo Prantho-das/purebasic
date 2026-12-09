@@ -22,6 +22,7 @@ class CreateEnrolmentSettlementsTable extends Migration
             $table->unsignedInteger('student_id')->index();
             $table->unsignedInteger('batch_id')->nullable();
             $table->string('kind', 10);                 // paid | waived
+            $table->string('bulk_id', 36)->nullable()->index();   // set when made by a bulk settlement
             $table->decimal('amount', 12, 2);
             $table->date('received_on')->nullable();    // when the money came in (paid only)
             $table->string('reference', 255)->nullable();

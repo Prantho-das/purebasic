@@ -9,6 +9,9 @@
         'title' => 'Outstanding dues',
         'sub' => number_format($summary->n) . ' approved ' . str_plural('enrolment', $summary->n) . ' owe ৳' . number_format((float) $summary->total),
     ])
+        @if($isSuperAdmin && $available)
+            <a href="{{ route('admin.dues.bulk') }}" class="btn btn-primary btn-sm"><i class="fas fa-layer-group" aria-hidden="true"></i> Bulk settle</a>
+        @endif
     @endcomponent
 
     @include('admin.inc.flash')
@@ -22,9 +25,22 @@
         <a href="{{ $link(['tab' => 'settled']) }}" @if($tab === 'settled') aria-current="page" @endif>Settlements</a>
     </nav>
 
+    @if($bulkId && $tab === 'settled')
+        @php($bulkOpen = $items->getCollection()->contains(function ($x) { return !$x->undone_at; }))
+        <div class="alert alert-info d-flex flex-wrap align-items-center" style="gap:8px">
+            <span>Showing one bulk settlement ({{ number_format($items->total()) }} {{ str_plural('row', $items->total()) }}).</span>
+            <a href="{{ url('/admin/dues') . '?tab=settled' }}">Show all settlements</a>
+            @if($isSuperAdmin && $bulkOpen)
+                <a data-post data-confirm="Undo this whole bulk? Every settlement in it that is not undone yet goes back into its due." data-confirm-label="Undo bulk"
+                   href="{{ route('admin.dues.bulk.undo', $bulkId) }}" class="btn btn-secondary btn-sm ml-auto">Undo whole bulk</a>
+            @endif
+        </div>
+    @endif
+
     <div class="ad-card">
         <form class="ad-filters" method="get" action="{{ url('/admin/dues') }}">
             @if($tab === 'settled')<input type="hidden" name="tab" value="settled">@endif
+            @if($bulkId)<input type="hidden" name="bulk" value="{{ $bulkId }}">@endif
             <div class="ad-filters__field ad-filters__field--grow">
                 <label for="f-q">Student</label>
                 <input id="f-q" class="form-control" type="search" name="q" value="{{ $q }}" placeholder="ID, name, e-mail or mobile">
@@ -132,6 +148,7 @@
                             <td>
                                 @include('admin.components.chip', $s->kind === 'paid' ? ['tone' => 'success', 'label' => 'Paid earlier'] : ['tone' => 'info', 'label' => 'Waived'])
                                 @if($s->undone_at)<div>@include('admin.components.chip', ['tone' => 'neutral', 'label' => 'Undone'])</div>@endif
+                                @if(!empty($s->bulk_id) && !$bulkId)<div><a class="ad-cell-sub" href="{{ url('/admin/dues') . '?tab=settled&bulk=' . $s->bulk_id }}">Bulk</a></div>@endif
                             </td>
                             <td class="num">{{ number_format((float) $s->amount) }}</td>
                             <td class="ad-cell-sub tabular">{{ $s->received_on ? \Carbon\Carbon::parse($s->received_on)->format('j M Y') : '—' }}{{ $s->reference ? ' · ' . $s->reference : '' }}</td>

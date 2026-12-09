@@ -279,6 +279,32 @@ No database structure change. One behaviour change, to protect data: removing a 
   * Tests: 70 tests, 356 assertions, all passing. New `DuesSettlementTest`: approved-only list and totals; paid and waived effects with before/after records; no renewal-history row; validation (more than the due, missing date, future date, missing reason, unknown kind) changes nothing; undo restores the due and can't run twice; redirects never leave the site.
 * **Roll back:** revert the commit. Settlements already saved have changed `batch_students.paid` or `payable`. Undo them first: each row holds the before values.
 
+## 2026-12-09: Bulk settlement of old dues, with preview (owner request)
+
+**Migration change:** `2026_12_11_000001_create_enrolment_settlements_table` now also has a nullable `bulk_id` column. It hasn't been pushed, so the server runs the final version once. On the local copy the table already exists (empty, with `bulk_id`).
+
+* **Bulk settle** (`/admin/dues/bulk`; "Bulk settle" button on Outstanding dues). **Super admins only, checked on the server**; staff get 403.
+  1. **Criteria:** paid earlier or waived; batch; subscription (over by default, still running, or any); enrolled before a date; student. A note is required and saved on every row. "Paid earlier" also needs the date received (reference optional).
+  2. **Preview:** the exact enrolments, oldest first, with live count and total. Rows can be unticked to leave them out. Nothing is saved at this step.
+  3. **Confirm:** a "checked the list" tick plus a confirmation dialog. Every ticked enrolment is settled for its **full due**.
+* **Safety:**
+  * The preview carries a fingerprint of (enrolment, due) pairs. On save the rows are re-read inside the transaction; if anything changed (a payment or another settlement came in), the whole save is refused and nothing is written.
+  * All or nothing: one transaction.
+  * At most 3,000 rows per bulk; at most 900 unticked.
+* **Audit:**
+  * Every row is an ordinary settlement (before/after values, who, when) sharing one `bulk_id`.
+  * One activity log entry for the bulk, with its criteria, count and total.
+  * No renewal-history rows.
+* **Undo whole bulk:** in Settlements, each bulk row links to "Bulk", which filters the list to that bulk and offers "Undo whole bulk" (all-or-nothing, logged). Single rows can still be undone one at a time.
+* **Checked:**
+  * Tests: 79 tests, 418 assertions, all passing. New `BulkSettlementTest` (9 tests): preview equals the rows saved, and saves nothing; criteria narrowing; validation; skipped rows untouched; fingerprint mismatch refuses everything; waived lowers payable; undo whole bulk restores every due and can't run twice; staff get 403 and no button.
+  * The guest-guard test now also fills UUID route parameters.
+  * Smoke: all admin GET pages unchanged.
+  * A preview screenshot on the local copy: 220 old enrolments before 2024 (৳963,394). Preview only, nothing saved.
+* **Roll back:**
+  * First undo any bulks from the Settlements tab.
+  * Then revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

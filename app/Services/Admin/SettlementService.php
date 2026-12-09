@@ -29,7 +29,7 @@ class SettlementService
     }
 
     /** @return int the settlement id */
-    public function settle($enrolmentId, $kind, $amount, $receivedOn = null, $reference = null, $note = null)
+    public function settle($enrolmentId, $kind, $amount, $receivedOn = null, $reference = null, $note = null, $bulkId = null)
     {
         if (!self::available()) {
             throw new AdminActionException('Settlements are not set up yet: run the database migration first.');
@@ -42,7 +42,7 @@ class SettlementService
             throw new AdminActionException('The amount must be more than 0.');
         }
 
-        return DB::transaction(function () use ($enrolmentId, $kind, $amount, $receivedOn, $reference, $note) {
+        return DB::transaction(function () use ($enrolmentId, $kind, $amount, $receivedOn, $reference, $note, $bulkId) {
             $e = DB::table('batch_students')->where('id', $enrolmentId)->lockForUpdate()->first();
             if (!$e) {
                 throw new AdminActionException('This enrolment no longer exists.');
@@ -67,7 +67,7 @@ class SettlementService
 
             $id = DB::table('enrolment_settlements')->insertGetId([
                 'batch_student_id' => $e->id, 'student_id' => $e->student_id, 'batch_id' => $e->batch_id,
-                'kind' => $kind, 'amount' => $amount,
+                'kind' => $kind, 'amount' => $amount, 'bulk_id' => $bulkId,
                 'received_on' => $kind === 'paid' ? $receivedOn : null,
                 'reference' => $reference !== null && $reference !== '' ? $reference : null,
                 'note' => $note !== null && $note !== '' ? $note : null,
@@ -78,7 +78,7 @@ class SettlementService
 
             ActivityLog::record('enrolment.settle_' . $kind, 'batch_students', $e->id,
                 ['payable' => $payable, 'paid' => $paid],
-                $after + ['settlement_id' => $id, 'amount' => $amount]);
+                $after + ['settlement_id' => $id, 'amount' => $amount] + ($bulkId ? ['bulk_id' => $bulkId] : []));
 
             return $id;
         });
