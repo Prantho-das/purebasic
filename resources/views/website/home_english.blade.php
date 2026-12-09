@@ -654,9 +654,16 @@
                         @continue(!$mentorInfo)
                         <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6">
                             <div class="course-design-thumb">
-                                {{-- Photo uploaded in the section editor lives in storage/; the mentor's own photo lives in uploads/mentor/ --}}
-                                <img src="{{ !empty($mentor->image) ? asset('storage/' . $mentor->image) : asset('uploads/mentor/' . $mentorInfo->image) }}"
-                                    alt="{{ $mentorInfo->name }}">
+                                @php
+                                    // Photo uploaded in the section editor lives in storage/; the mentor's own photo in uploads/mentor/.
+                                    // If the file is missing, unreadable or too small to show (< 100px), use the placeholder image.
+                                    $photoPath = !empty($mentor->image) ? 'storage/' . $mentor->image
+                                        : (!empty($mentorInfo->image) ? 'uploads/mentor/' . $mentorInfo->image : null);
+                                    $photoSize = $photoPath && is_file(public_path($photoPath)) ? @getimagesize(public_path($photoPath)) : false;
+                                    $photoUrl = ($photoSize && $photoSize[0] >= 100 && $photoSize[1] >= 100)
+                                        ? asset($photoPath) : asset('assets/images/placeholder.svg');
+                                @endphp
+                                <img src="{{ $photoUrl }}" alt="{{ $mentorInfo->name }}">
                                 @if (!empty($mentor->youtube_url))
                                 <div class="course-video-icon">
                                     <a class="popup-youtube" href="{{ $mentor->youtube_url }}">
