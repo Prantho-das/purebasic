@@ -57,7 +57,7 @@ class ExamController extends Controller
 
 
         $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-        $exams_raw = Modeltest::whereIn('id',$modelTestIds)->where('exam_type',$type)->orderBy('id','desc')->get();
+        $exams_raw = Modeltest::where('status', 1)->whereIn('id',$modelTestIds)->where('exam_type',$type)->orderBy('id','desc')->get();
         $attendent_exam_list = Modeltest_answer::where('student_id',$id)->where('action_status',1)->pluck('modeltest_id');
 
         if(!empty($attendent_exam_list))
@@ -124,7 +124,7 @@ class ExamController extends Controller
             return $this->respondWithError('No Model test available');
 
         $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-        $exams_raw=Modeltest::whereIn('id',$modelTestIds)->orderBy('id','desc')->get();
+        $exams_raw=Modeltest::where('status', 1)->whereIn('id',$modelTestIds)->orderBy('id','desc')->get();
 
         $attendent_exam_list = Modeltest_answer::where('student_id',$id)->where('action_status',1)->pluck('modeltest_id');
 

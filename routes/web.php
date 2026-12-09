@@ -392,6 +392,7 @@ Route::post('/admin/upload/question_bank_topic', 'QuestionBankController@modelUp
 Route::get('/admin/edit/question_bank_topic/{id}', 'QuestionBankController@edittest');
 Route::post('/admin/update/question_bank_topic', 'QuestionBankController@testUpdate');
 Route::post('/admin/delete/question_bank_topic/{id}', 'QuestionBankController@deletetest');
+Route::post('/admin/visibility/question_bank_topic/{id}', 'QuestionBankController@setVisibility')->where('id', '[0-9]+')->name('qb.visibility');
 
 Route::get('/admin/question_bank_questions/{id}', 'QuestionBankController@all_questions');
 Route::get('/admin/edit/question_bank_questions/{id}', 'QuestionBankController@edit_questions')->name('qb.edit.question');
@@ -434,6 +435,7 @@ Route::post('/admin/upload/model', 'ModeltestController@modelUploads')->name('mo
 Route::get('/admin/view/modeltest/{id}', 'ModeltestController@viewtest')->name('model.view');
 Route::get('/admin/edit/modeltest/{id}', 'ModeltestController@edittest')->name('model.edit');
 Route::post('/admin/delete/modeltest/{id}', 'ModeltestController@deletetest')->name('model.delete');
+Route::post('/admin/visibility/model/{id}', 'ModeltestController@setVisibility')->where('id', '[0-9]+')->name('model.visibility');
 Route::post('/admin/update/modeltest', 'ModeltestController@testUpdate')->name('model.Updated');
 
 //modelexam/

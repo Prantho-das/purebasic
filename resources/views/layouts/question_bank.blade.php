@@ -155,7 +155,7 @@
 
                                                 
                                             @php
-                                               $topics=App\QuestionBank::where('subject_id', $subject->id)->where('chapter_id', $chapter->id)->orderBy('serial','asc')->get();
+                                               $topics=App\QuestionBank::where('status', 1)->where('subject_id', $subject->id)->where('chapter_id', $chapter->id)->orderBy('serial','asc')->get();
                                                
                                             @endphp
  

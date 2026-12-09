@@ -15,8 +15,14 @@
 
     @include('admin.inc.flash')
 
+    <nav class="ad-tabs" aria-label="Exam visibility">
+        <a href="{{ url('/admin/all/model') . ($base ? '?' . http_build_query($base) : '') }}" @if($show === 'shown') aria-current="page" @endif>Shown to students <span class="ad-tabs__n">{{ number_format((int) $visibleCounts->shown) }}</span></a>
+        <a href="{{ url('/admin/all/model') . '?' . http_build_query($base + ['show' => 'hidden']) }}" @if($show === 'hidden') aria-current="page" @endif>Hidden <span class="ad-tabs__n">{{ number_format((int) $visibleCounts->hidden) }}</span></a>
+    </nav>
+
     <div class="ad-card">
         <form class="ad-filters" method="get" action="{{ url('/admin/all/model') }}">
+            @if($show === 'hidden')<input type="hidden" name="show" value="hidden">@endif
             <div class="ad-filters__field ad-filters__field--grow">
                 <label for="f-q">Exam</label>
                 <input id="f-q" class="form-control" type="search" name="q" value="{{ $q }}" placeholder="Name or ID">
@@ -107,6 +113,13 @@
                                         <a class="dropdown-item" href="{{ url('/admin/view/' . $m->id) }}">Preview</a>
                                         <a class="dropdown-item" href="{{ url('/admin/solve/' . $m->id) }}">Solve sheet</a>
                                         <a class="dropdown-item" href="{{ route('admin.point_lint', $m->id) }}">Results</a>
+                                        <div class="dropdown-divider"></div>
+                                        @if($show === 'hidden')
+                                            <a class="dropdown-item" data-post href="{{ url('/admin/visibility/model/' . $m->id) }}?visible=1">Show to students</a>
+                                        @else
+                                            <a class="dropdown-item" data-post data-confirm="Hide “{{ $m->name }}” from students? It leaves their exam lists and can't be started. Results and solve sheets of past attempts stay, and you can show it again any time." data-confirm-label="Hide"
+                                               href="{{ url('/admin/visibility/model/' . $m->id) }}?visible=0">Hide from students</a>
+                                        @endif
                                         @if(!$m->attempts)
                                             <div class="dropdown-divider"></div>
                                             <a class="dropdown-item text-danger" data-post data-confirm="Delete “{{ $m->name }}”? Nobody has taken it yet. Its {{ $m->questions }} questions stay in the database." data-confirm-label="Delete"

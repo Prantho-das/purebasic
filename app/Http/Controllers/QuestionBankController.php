@@ -25,12 +25,14 @@ class QuestionBankController extends Controller
 // all model test
     public function question_bank()
     {
-        $model = \DB::table('question_bank_groups as g')->where('g.status', 1)
+        $show = request()->query('show') === 'hidden' ? 'hidden' : 'shown';
+        $visibleCounts = \DB::table('question_bank_groups')->selectRaw('sum(status = 1) as shown, sum(status <> 1) as hidden')->first();
+        $model = \DB::table('question_bank_groups as g')->where('g.status', $show === 'hidden' ? '<>' : '=', 1)
             ->select('g.*')
             ->selectSub(\DB::table('question_bank_questions as q')->selectRaw('count(*)')->whereColumn('q.question_bank_id', 'g.id'), 'questions')
             ->orderBy('g.subject')->orderBy('g.chapter')->orderBy('g.serial')->orderBy('g.id')
             ->get();
-        return view('admin.question_bank.all', compact('model'));
+        return view('admin.question_bank.all', compact('model', 'show', 'visibleCounts'));
     }
 
     // questions
@@ -45,7 +47,7 @@ class QuestionBankController extends Controller
 
     public function add_questions($id)
     {
-        $model = QuestionBank::where('status', 1)->where('id', $id)->first();
+        $model = QuestionBank::where('id', $id)->first();
         return view('admin.question_bank_question.add', compact('model'));
     }
 
@@ -365,13 +367,13 @@ class QuestionBankController extends Controller
 
     public function viewtest($id)
     {
-        $data = QuestionBank::where('status', 1)->where('id', $id)->first();
+        $data = QuestionBank::where('id', $id)->first();
         return view('admin.question_bank.view', compact('data'));
     }
 
     public function edittest($id)
     {
-        $data = QuestionBank::where('status', 1)->where('id', $id)->first();
+        $data = QuestionBank::where('id', $id)->first();
         $memberbatch = Membership::where('status', 1)->get();
         return view('admin.question_bank.edit', compact('data', 'memberbatch'));
     }
@@ -399,10 +401,23 @@ class QuestionBankController extends Controller
         }
     }
 
-    /** Delete a topic only while it has no questions (the student pages ignore status, so there is no archive). */
+    /** Hide a topic from students (status 0) or show it again (status 1). Its questions are kept. */
+    public function setVisibility(\Illuminate\Http\Request $request, $id)
+    {
+        $g = \DB::table('question_bank_groups')->where('id', $id)->first();
+        abort_if(!$g, 404);
+        $visible = $request->input('visible') === '1' ? 1 : 0;
+        if ((int) $g->status !== $visible) {
+            \DB::table('question_bank_groups')->where('id', $id)->update(['status' => $visible]);
+            \App\Services\Admin\ActivityLog::record($visible ? 'question_bank_topic.show' : 'question_bank_topic.hide', 'question_bank_groups', (int) $id, ['status' => (int) $g->status], ['status' => $visible]);
+        }
+        return back()->with('success', 'Topic "' . $g->name . '" is ' . ($visible ? 'shown to students again.' : 'hidden from students.'));
+    }
+
+    /** Delete a topic only while it has no questions; to take one out of students' view, hide it instead. */
     public function deletetest($id)
     {
-        $g = \DB::table('question_bank_groups')->where('status', 1)->where('id', $id)->first();
+        $g = \DB::table('question_bank_groups')->where('id', $id)->first();
         abort_if(!$g, 404);
         $n = \DB::table('question_bank_questions')->where('question_bank_id', $id)->count();
         if ($n > 0) {

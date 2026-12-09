@@ -28,9 +28,11 @@ class ModeltestController extends Controller
         $batch = ctype_digit((string) $request->query('batch')) ? (int) $request->query('batch') : null;
         $type = in_array($request->query('type'), ['Premium', 'Free', 'none'], true) ? $request->query('type') : '';
         $pattern = mb_substr(trim((string) $request->query('pattern', '')), 0, 100);
+        $show = $request->query('show') === 'hidden' ? 'hidden' : 'shown';
+        $visibleCounts = DB::table('modeltests')->whereNull('subject')->selectRaw('sum(status = 1) as shown, sum(status <> 1) as hidden')->first();
 
         $model = DB::table('modeltests as m')
-            ->where('m.status', 1)->whereNull('m.subject')
+            ->where('m.status', $show === 'hidden' ? '<>' : '=', 1)->whereNull('m.subject')
             ->when($q !== '', function ($w) use ($q) {
                 $w->where(function ($x) use ($q) {
                     $x->where('m.name', 'like', '%' . addcslashes($q, '%_\\') . '%');
@@ -58,15 +60,15 @@ class ModeltestController extends Controller
             ->selectSub(DB::table('modeltest_answers as a')->selectRaw('count(*)')->whereColumn('a.modeltest_id', 'm.id'), 'attempts')
             ->orderBy('m.id', 'desc')
             ->paginate(50);
-        $model->appends(array_filter(['q' => $q, 'batch' => $batch, 'type' => $type, 'pattern' => $pattern]));
+        $model->appends(array_filter(['q' => $q, 'batch' => $batch, 'type' => $type, 'pattern' => $pattern, 'show' => $show === 'hidden' ? 'hidden' : null]));
 
         $ids = $model->pluck('id')->all();
         $examBatches = $ids ? DB::table('modeltest_batches')->whereIn('modeltest_id', $ids)->get(['modeltest_id', 'membershipe_id'])->groupBy('modeltest_id') : collect();
         $batchNames = DB::table('memberships')->pluck('plan', 'id');
         $currentBatches = DB::table('memberships')->where('status', 1)->orderBy('id', 'desc')->get(['id', 'plan']);
-        $patterns = DB::table('modeltests')->where('status', 1)->whereNotNull('exam_pattern')->distinct()->orderBy('exam_pattern')->pluck('exam_pattern');
+        $patterns = DB::table('modeltests')->whereNotNull('exam_pattern')->distinct()->orderBy('exam_pattern')->pluck('exam_pattern');
 
-        return view('admin.modeltest.all', compact('model', 'q', 'batch', 'type', 'pattern', 'examBatches', 'batchNames', 'currentBatches', 'patterns'));
+        return view('admin.modeltest.all', compact('model', 'q', 'batch', 'type', 'pattern', 'show', 'visibleCounts', 'examBatches', 'batchNames', 'currentBatches', 'patterns'));
     }
 
     // questions
@@ -79,7 +81,7 @@ class ModeltestController extends Controller
 
     public function add_questions($id)
     {
-        $model = Modeltest:: where('status', 1)->where('id', $id)->first();
+        $model = Modeltest::where('id', $id)->first();
         return view('admin.question.add', compact('model'));
     }
 
@@ -398,13 +400,13 @@ class ModeltestController extends Controller
 
     public function viewtest($id)
     {
-        $data = Modeltest:: where('status', 1)->where('id', $id)->first();
+        $data = Modeltest::where('id', $id)->first();
         return view('admin.modeltest.view', compact('data'));
     }
 
     public function edittest($id)
     {
-        $data = Modeltest:: where('status', 1)->where('id', $id)->first();
+        $data = Modeltest::where('id', $id)->first();
         $memberbatch = Membership::where('status', 1)->get();
         return view('admin.modeltest.edit', compact('data', 'memberbatch'));
     }
@@ -441,12 +443,28 @@ class ModeltestController extends Controller
     }
 
     /**
+     * Hide an exam from students (status 0) or show it again (status 1). Hidden exams leave every student
+     * list and can't be started; results and solve sheets of past attempts stay. Nothing else changes.
+     */
+    public function setVisibility(Request $request, $id)
+    {
+        $m = DB::table('modeltests')->where('id', $id)->first();
+        abort_if(!$m, 404);
+        $visible = $request->input('visible') === '1' ? 1 : 0;
+        if ((int) $m->status !== $visible) {
+            DB::table('modeltests')->where('id', $id)->update(['status' => $visible]);
+            \App\Services\Admin\ActivityLog::record($visible ? 'exam.show' : 'exam.hide', 'modeltests', (int) $id, ['status' => (int) $m->status], ['status' => $visible]);
+        }
+        return back()->with('success', '"' . $m->name . '" is ' . ($visible ? 'shown to students again.' : 'hidden from students.'));
+    }
+
+    /**
      * Delete an exam only while nobody has taken it: results and attempts point to it and are kept.
-     * (Archiving would not hide it: the student pages load exams without checking status.)
+     * To take a taken exam out of students' view, hide it instead (setVisibility).
      */
     public function deletetest($id)
     {
-        $m = DB::table('modeltests')->where('status', 1)->where('id', $id)->first();
+        $m = DB::table('modeltests')->where('id', $id)->first();
         abort_if(!$m, 404);
         $attempts = DB::table('modeltest_answers')->where('modeltest_id', $id)->count()
             + DB::table('attent_modeltests')->where('modeltest_id', $id)->count();

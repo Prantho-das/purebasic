@@ -704,15 +704,15 @@ class WebsiteController extends Controller
 
         $modeltestBatch_1 = ModeltestBatch::where('membershipe_id', 1)->pluck('modeltest_id');
 
-        $batch_1 = Modeltest::with('batch')->whereIn('id', $modeltestBatch_1)->count();
+        $batch_1 = Modeltest::where('status', 1)->whereIn('id', $modeltestBatch_1)->count();
 
         $modeltestBatch_2 = ModeltestBatch::where('membershipe_id', 2)->pluck('modeltest_id');
 
-        $batch_2 = Modeltest::with('batch')->whereIn('id', $modeltestBatch_2)->count();
+        $batch_2 = Modeltest::where('status', 1)->whereIn('id', $modeltestBatch_2)->count();
 
         $modeltestBatch_3 = ModeltestBatch::where('membershipe_id', 3)->pluck('modeltest_id');
 
-        $batch_3 = Modeltest::with('batch')->whereIn('id', $modeltestBatch_3)->count();
+        $batch_3 = Modeltest::where('status', 1)->whereIn('id', $modeltestBatch_3)->count();
 
         $page = \App\SitePage::contentFor('free-learning');
         return view('website.free_exam', compact('page', 'batch_1', 'batch_2', 'batch_3'));
@@ -943,7 +943,7 @@ class WebsiteController extends Controller
         }
 
         $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-        $exams_raw = Modeltest::with('batch')->whereIn('id', $modelTestIds)->where('exam_type', $type)->orderBy('id', 'desc')->paginate(10);
+        $exams_raw = Modeltest::with('batch')->where('status', 1)->whereIn('id', $modelTestIds)->where('exam_type', $type)->orderBy('id', 'desc')->paginate(10);
         $exams = [];
         foreach ($exams_raw as $exam_raw) {
             $batch_name = [];
@@ -990,7 +990,7 @@ class WebsiteController extends Controller
         }
 
         $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-        $modelTest =  Modeltest::with('batch')->whereIn('id', $modelTestIds);
+        $modelTest =  Modeltest::with('batch')->where('status', 1)->whereIn('id', $modelTestIds);
         $exams_raw = $modelTest->orderBy('serial', 'asc')->paginate(300);
         //$count = $modelTest->count();
 
@@ -1016,7 +1016,7 @@ class WebsiteController extends Controller
             }
 
             $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-            $exams_raw = Modeltest::with('batch')->whereIn('id', $modelTestIds)->where('exam_pattern', '!=', 'Clinical Case')->latest('updated_at')->paginate(10);
+            $exams_raw = Modeltest::with('batch')->where('status', 1)->whereIn('id', $modelTestIds)->where('exam_pattern', '!=', 'Clinical Case')->latest('updated_at')->paginate(10);
 
             return view('user.exam_by_batch', compact('exams_raw', 'batch_info', 'free'));
         }
@@ -1041,7 +1041,7 @@ class WebsiteController extends Controller
             }
 
             $modelTestIds = $modeltestBatch->pluck('modeltest_id');
-            $exams_raw = Modeltest::with('batch')->whereIn('id', $modelTestIds)->where('exam_pattern', '=', 'Clinical Case')->latest('updated_at')->paginate(100);
+            $exams_raw = Modeltest::with('batch')->where('status', 1)->whereIn('id', $modelTestIds)->where('exam_pattern', '=', 'Clinical Case')->latest('updated_at')->paginate(100);
 
             return view('user.clinical_case_by_batch', compact('exams_raw', 'batch_info', 'free'));
         }
@@ -1049,11 +1049,32 @@ class WebsiteController extends Controller
 
 
 
+    /**
+     * True if the admin has hidden this exam and the student hasn't started it: a hidden exam can't be
+     * started, but a student who already took or started it still reaches the exam, its result and solve sheet.
+     */
+    private function examHiddenFor($modelTest, $studentId)
+    {
+        return (int) $modelTest->status !== 1
+            && !($studentId && Modeltest_answer::where('modeltest_id', $modelTest->id)->where('student_id', $studentId)->exists());
+    }
+
+    private function examUnavailable()
+    {
+        Session::flash('error', 'This exam is not available any more.');
+        $back = url()->previous();
+        return redirect($back && $back !== url()->current() ? $back : '/home');
+    }
+
     public function question($id)
     {
         $student_id = Session::get('id');
 
         $modelTest = Modeltest::find($id) ?? abort(404);
+
+        if ($this->examHiddenFor($modelTest, $student_id)) {
+            return $this->examUnavailable();
+        }
 
         if ($modelTest->exam_type != "Free") {
 
@@ -1110,6 +1131,10 @@ class WebsiteController extends Controller
 
         $modelTest = Modeltest::find($id) ?? abort(404);
 
+        if ($this->examHiddenFor($modelTest, $student_id)) {
+            return $this->examUnavailable();
+        }
+
         if ($modelTest->exam_pattern == "Clinical Case") {
 
             return view('user.clinical_case_question', compact('modelTest'));
@@ -1126,6 +1151,10 @@ class WebsiteController extends Controller
         $student_id = Session::get('id');
 
         $modelTest = Modeltest::find($quiz_id) ?? abort(404);
+
+        if ($this->examHiddenFor($modelTest, $student_id)) {
+            return $this->examUnavailable();
+        }
 
         if ($modelTest->exam_type != "Free") {
 
@@ -2403,7 +2432,11 @@ class WebsiteController extends Controller
     public function question_bank()
     {
 
-        $modelTest = QuestionBank::first();
+        $modelTest = QuestionBank::where('status', 1)->orderBy('serial')->orderBy('id')->first();
+        if (!$modelTest) {
+            Session::flash('error', 'The question bank has no topics yet.');
+            return redirect('/home');
+        }
 
         return redirect('/question_bank_topic/' . $modelTest->id);
 
@@ -2421,6 +2454,11 @@ class WebsiteController extends Controller
 
 
         $modelTest = QuestionBank::find($id) ?? abort(404);
+        if ((int) $modelTest->status !== 1) {
+            // hidden by the admin: go to the first topic students can see
+            Session::flash('error', 'This topic is not available any more.');
+            return redirect('/question_bank');
+        }
 
         if ($has_enrolled) {
 
