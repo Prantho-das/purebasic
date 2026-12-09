@@ -22,8 +22,11 @@ class CheckMembershipAndLogin
         }
 
         $student = Student::find($request->session()->get('id'));
+        $token = (string) $request->session()->get('api_token');
 
-        if($student->api_token != $request->session()->get('api_token'))
+        // A login token is only given after the SMS code is checked. No token, or a different one
+        // (logged in elsewhere since), means this session is not logged in.
+        if (!$student || $token === '' || empty($student->api_token) || !hash_equals((string) $student->api_token, $token))
         {
 //            dd($student->api_token,$request->session()->get('api_token'));
             $request->session()->flush();

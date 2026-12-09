@@ -235,7 +235,7 @@ Route::post('/student/login', 'StudentController@studentLogin')->name('student.l
 
 //student Opt verification//
 Route::get('/student/otp/{id}/{is_login}', 'StudentController@otp')->name('otp');
-Route::post('/student/otp/verify/{id}/{is_login}', 'StudentController@otp_verify')->name('otp.verify');
+Route::post('/student/otp/verify/{id}/{is_login}', 'StudentController@otp_verify')->middleware('throttle:10,10')->name('otp.verify'); // 10 code attempts per 10 minutes
 
 #Check Email
 Route::get('/student/checkEmail/{id}', 'WebsiteController@checkMailView')->name('check_email');
@@ -244,7 +244,7 @@ Route::get('/student/checkEmail/{id}', 'WebsiteController@checkMailView')->name(
 Route::get('student/reset_password', 'StudentController@resetPassword')->name('reset_password');
 Route::post('student/reset_otp', 'StudentController@resetOtp')->name('password_opt');
 Route::get('/student/reset_otp/{id}/reset_password', 'StudentController@showResetPassword')->name('set_opt_password');
-Route::post('/student/{id}/reset_pass_submit', 'StudentController@submitResetPass')->name('reset_pass_submit');
+Route::post('/student/{id}/reset_pass_submit', 'StudentController@submitResetPass')->middleware('throttle:10,10')->name('reset_pass_submit'); // 10 code attempts per 10 minutes
 
 
 Route::get('/demo/register', 'StudentController@demo_register')->name('demo.register');

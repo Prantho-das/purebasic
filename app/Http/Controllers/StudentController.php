@@ -440,7 +440,8 @@ class StudentController extends Controller
         }
 
         /** enrol for batch and store payment data */
-        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->whereIn('enroll_status', [0, 1])->first();
+        // Latest enrolment of any status (0 pending, 1 approved, 2 rejected/blocked), so a blocked student can't start a new one
+        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->whereIn('enroll_status', [0, 1, 2])->latest('id')->first();
         // $has_enrolled =  BatchStudent::where('student_id',session()->get('id'))->where('batch_id',$id)->whereIn('enroll_status',[0,1])->whereRaw("'$current_date' between subscription_start and subndscription_end")->first();
         if ($has_enrolled) {
             // Payment approval pending
@@ -452,23 +453,17 @@ class StudentController extends Controller
 
                 session()->flash('error', 'You have already enrolled for this course, Please wait for payment approval');
                 return redirect('/student/profile/' . session()->get('id'));
-            } elseif ($has_enrolled->subscription_start <= $current_date && $has_enrolled->subscription_end >= $current_date && $has_enrolled->enroll_status == 1) {
-                $has_enrolled->enroll_status = 0;
-                $has_enrolled->save();
-
-                session()->flash('error', 'You have already subscribed for this course');
-                return redirect('/student/profile/' . session()->get('id'));
             } elseif ($has_enrolled->enroll_status == 2) {
-                $has_enrolled->enroll_status = 0;
-                $has_enrolled->save();
-
+                // Rejected or blocked by an admin: leave it as it is
                 session()->flash('error', 'Your enrolment have been blocked for this course, Please contact with Purebasic admin');
                 return redirect('/student/profile/' . session()->get('id'));
+            } elseif (empty($has_enrolled->subscription_end) || $has_enrolled->subscription_end >= $current_date) {
+                // Approved and still running (or approved without an end date): nothing to do
+                session()->flash('error', 'You have already subscribed for this course');
+                return redirect('/student/profile/' . session()->get('id'));
             } else {
-                // resubscribed course and update enroll table
-
-                $has_enrolled->enroll_status = 0;
-
+                // Approved but the subscription has ended: renew. The status stays approved,
+                // so the student keeps access until the renewal payment is approved.
                 $has_enrolled->updated_at = date('Y-m-d H:i:s');
                 $has_enrolled->updated_by = session()->get('id');
                 $has_enrolled->save();
@@ -582,7 +577,8 @@ class StudentController extends Controller
         }
 
         /** enrol for batch and store payment data */
-        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->whereIn('enroll_status', [0, 1])->first();
+        // Latest enrolment of any status (0 pending, 1 approved, 2 rejected/blocked), so a blocked student can't start a new one
+        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->whereIn('enroll_status', [0, 1, 2])->latest('id')->first();
         // $has_enrolled =  BatchStudent::where('student_id',session()->get('id'))->where('batch_id',$id)->whereIn('enroll_status',[0,1])->whereRaw("'$current_date' between subscription_start and subscription_end")->first();
         if ($has_enrolled) {
             // Payment approval pending
@@ -594,23 +590,17 @@ class StudentController extends Controller
 
                 session()->flash('error', 'You have already enrolled for this course, Please wait for payment approval');
                 return redirect('/student/profile/' . session()->get('id'));
-            } elseif ($has_enrolled->subscription_start <= $current_date && $has_enrolled->subscription_end >= $current_date && $has_enrolled->enroll_status == 1) {
-                $has_enrolled->enroll_status = 0;
-                $has_enrolled->save();
-
-                session()->flash('error', 'You have already subscribed for this course');
-                return redirect('/student/profile/' . session()->get('id'));
             } elseif ($has_enrolled->enroll_status == 2) {
-                $has_enrolled->enroll_status = 0;
-                $has_enrolled->save();
-
+                // Rejected or blocked by an admin: leave it as it is
                 session()->flash('error', 'Your enrolment have been blocked for this course, Please contact with Purebasic admin');
                 return redirect('/student/profile/' . session()->get('id'));
+            } elseif (empty($has_enrolled->subscription_end) || $has_enrolled->subscription_end >= $current_date) {
+                // Approved and still running (or approved without an end date): nothing to do
+                session()->flash('error', 'You have already subscribed for this course');
+                return redirect('/student/profile/' . session()->get('id'));
             } else {
-                // resubscribed course and update enroll table
-
-                $has_enrolled->enroll_status = 0;
-
+                // Approved but the subscription has ended: renew. The status stays approved,
+                // so the student keeps access until the renewal payment is approved.
                 $has_enrolled->updated_at = date('Y-m-d H:i:s');
                 $has_enrolled->updated_by = session()->get('id');
                 $has_enrolled->save();
@@ -653,7 +643,13 @@ class StudentController extends Controller
         $current_date = date('Y-m-d H:i:s');
 
         /** enrol for batch and store payment data */
-        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->where('module_id', $module_id)->where('module_subcategory_id', $subcategory_id)->whereIn('enroll_status', [0, 1])->first();
+        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->where('module_id', $module_id)->where('module_subcategory_id', $subcategory_id)->whereIn('enroll_status', [0, 1, 2])->latest('id')->first();
+
+        if ($has_enrolled && $has_enrolled->enroll_status == 2) {
+            // Rejected or blocked by an admin: no new enrolment
+            session()->flash('error', 'Your enrolment have been blocked for this course, Please contact with Purebasic admin');
+            return redirect('/student/profile/' . session()->get('id'));
+        }
 
         if (!$has_enrolled) {
             // New Enrollment
@@ -1029,7 +1025,11 @@ class StudentController extends Controller
         ]);
 
         if ($student) {
-            Session::put('id', $student);
+            // Demo accounts are logged in straight away, with a proper login token
+            $demo = Student::find($student);
+            $demo->api_token = Str::random(60);
+            $demo->save();
+            $this->make_student_login($demo);
             session()->flash('success', 'value');
             return redirect('/home');
         } else {
@@ -1262,7 +1262,7 @@ class StudentController extends Controller
                         $mail->to($login->email)->subject('Purebasic Login OTP!');
                     });
                 }
-                Session::put('id', $id);
+                // Not logged in yet: the session is only created after the SMS code is checked (otp_verify)
                 return redirect('/student/otp/' . $id . '/login');
             } else {
                 session()->flash('error', 'Invalid password, please try again');

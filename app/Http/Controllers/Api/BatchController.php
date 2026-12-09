@@ -251,9 +251,13 @@ class BatchController extends Controller
             /**
              * enrol for batch and store payment data
              */
-            $has_enrolled = BatchStudent::where('student_id', $request->student_id)->where('batch_id', $request->batch_id)->whereIn('enroll_status', [0, 1])->first();
+            // Latest enrolment of any status, so a rejected/blocked student can't start a new one
+            $has_enrolled = BatchStudent::where('student_id', $request->student_id)->where('batch_id', $request->batch_id)->whereIn('enroll_status', [0, 1, 2])->latest('id')->first();
             //$has_enrolled =  BatchStudent::where('student_id',session()->get('id'))->where('batch_id',$id)->whereIn('enroll_status',[0,1])->whereRaw("'$current_date' between subscription_start and subscription_end")->first();
             if ($has_enrolled) {
+                if ($has_enrolled->enroll_status == 2) {
+                    return $this->respondWithError('Your enrolment have been blocked for this course, Please contact with Purebasic admin', 400);
+                }
                 //Payment approval pending
                 if ($has_enrolled->enroll_status == 0) {
                     if (($has_enrolled->payable - $has_enrolled->paid) > 0) {
