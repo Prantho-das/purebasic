@@ -611,3 +611,10 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 | Item | Change | DB impact | Rollback |
 |---|---|---|---|
 | `/login` | The default Laravel template (unbranded, "E-Mail Address", centred grid) is replaced by a standalone page on the admin styles: a brand panel on wide screens (soft animated light, a line-drawn tooth, floating subject icons, the website's Montserrat headline and cyan highlight; no numbers), a sign-in card with a time-of-day greeting, icons in the fields, password show/hide, a Caps Lock warning, a "Keep me signed in" switch, a clear error above the form, a "Signing in…" state that resets when coming back with the browser's Back button, a link for students to their own sign-in, and "Back to website". Phones get the card only. All motion stops when the device asks for reduced motion. Password managers get the right `autocomplete` hints; the page asks search engines not to index it. Sign-in itself (throttling, switched-off accounts, the activity log entry) is unchanged. "Forgot password" stays hidden, as before, until mail sending is confirmed on the server. | none | revert commit |
+
+## 2026-12-09: Missing course categories made visible and recoverable
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Homepage "Course Categories" section | The live database has no course categories (`batch_categories` is empty), so the section's category picker was an empty list with no explanation. The page now says so and links to Categories with a "Create a category" button. | none | revert commit |
+| Categories page | Lists category numbers that course cards point to but that don't exist (live: no. 2 with 73 cards, no. 1 with 1 card), with example card titles and a **Create it** button. The form says which cards will be in it; the new category keeps that exact number, so those cards are in it straight away. A number that isn't missing, or that no card uses, is ignored and the category gets a normal new number. | inserts only the category the admin creates | revert commit |

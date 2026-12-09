@@ -15,6 +15,22 @@
 
     @include('admin.inc.flash')
 
+    @if($missing->isNotEmpty())
+        <div class="alert alert-warning" role="alert">
+            <strong>{{ number_format($missing->sum('cards')) }} course {{ str_plural('card', $missing->sum('cards')) }} use a category that doesn't exist</strong>,
+            so they appear in no category on the website or in Homepage Sections. Create each one: it keeps its number, so those cards are in it straight away.
+            <ul class="mb-0 mt-2 pl-3">
+                @foreach($missing as $m)
+                    <li class="mb-1">
+                        Category no. {{ $m->id }}: {{ number_format($m->cards) }} {{ str_plural('card', $m->cards) }}
+                        <span class="ad-cell-sub">(e.g. {{ implode(', ', array_map(function ($t) { return str_limit($t, 40); }, $m->samples)) }})</span>
+                        <a href="{{ route('admin.batch-categories.create', ['for' => $m->id]) }}" class="btn btn-sm btn-primary ml-1">Create it</a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <nav class="ad-tabs" aria-label="Category status">
         @foreach(['all' => ['All', $counts->all_n], 'active' => ['Active', $counts->active], 'inactive' => ['Inactive', $counts->inactive]] as $key => $t)
             <a href="{{ $tabUrl($key) }}" @if($status === $key) aria-current="page" @endif>{{ $t[0] }} <span class="ad-tabs__n">{{ number_format((int) $t[1]) }}</span></a>

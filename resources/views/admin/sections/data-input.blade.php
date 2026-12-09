@@ -116,6 +116,17 @@
                 </div>
             </div>
         @endif
+        @if ($type === 'batch_category' && isset($batch_categories) && $batch_categories->isEmpty())
+            <div class="cms-alert cms-alert-warning" role="alert">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <div>
+                    <strong>No course categories exist yet</strong>, so there is nothing to choose below.
+                    Create them first in <a href="{{ route('admin.batch-categories.index') }}"><strong>Courses → Categories</strong></a>,
+                    then come back and add them to this section.
+                    <div class="mt-2"><a href="{{ route('admin.batch-categories.create') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Create a category</a></div>
+                </div>
+            </div>
+        @endif
         <div class="cms-help"><i class="fas fa-info-circle"></i>{{ $tips[$type] ?? $info['hint'] }} Use <i class="fas fa-arrow-up mx-0"></i><i class="fas fa-arrow-down"></i> to change the order.</div>
 
         <form id="content-form" action="{{ route('admin.sections.save-data', $section->id) }}" method="POST" enctype="multipart/form-data">

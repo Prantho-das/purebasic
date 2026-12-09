@@ -26,6 +26,13 @@
           enctype="multipart/form-data" class="ad-form" novalidate>
         @csrf
         @if($editing) @method('PUT') @endif
+        @if(!$editing && !empty($for))
+            <input type="hidden" name="for_id" value="{{ $for->id }}">
+            <div class="alert alert-info" role="status">
+                This creates category no. {{ $for->id }}, which {{ number_format($for->cards) }} course {{ str_plural('card', $for->cards) }} already use
+                (e.g. {{ implode(', ', array_map(function ($t) { return str_limit($t, 40); }, $for->samples)) }}). Give it the name students should see.
+            </div>
+        @endif
         <div class="ad-grid-main">
             <div>
                 <section class="ad-card" aria-labelledby="sec-main">

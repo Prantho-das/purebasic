@@ -45,12 +45,16 @@ class BatchCategoryController extends Controller
         $children = $ids ? BatchCategory::whereIn('parent_id', $ids)->selectRaw('parent_id, count(*) as n')->groupBy('parent_id')->pluck('n', 'parent_id') : collect();
         $counts = BatchCategory::selectRaw('count(*) as all_n, sum(status = 1) as active, sum(status = 0) as inactive')->first();
 
-        return view('admin.batch-categories.index', compact('categories', 'cards', 'children', 'counts', 'q', 'status'));
+        $missing = $this->missing();
+
+        return view('admin.batch-categories.index', compact('categories', 'cards', 'children', 'counts', 'q', 'status', 'missing'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('admin.batch-categories.form', ['category' => new BatchCategory(['status' => 1, 'type' => 'online']), 'parents' => $this->parents(null)]);
+        // ?for=N: create the category that course cards already point to as number N (it doesn't exist).
+        $for = $this->missing()->firstWhere('id', (int) $request->query('for'));
+        return view('admin.batch-categories.form', ['category' => new BatchCategory(['status' => 1, 'type' => 'online']), 'parents' => $this->parents(null), 'for' => $for]);
     }
 
     public function store(Request $request)
@@ -59,7 +63,13 @@ class BatchCategoryController extends Controller
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('categories', 'public');
         }
-        $category = BatchCategory::create($data);
+        $category = new BatchCategory();
+        $category->forceFill($data);
+        // Keep the number that course cards already use, but only for a number that is used and missing.
+        if ($request->filled('for_id') && ($for = $this->missing()->firstWhere('id', (int) $request->input('for_id')))) {
+            $category->id = $for->id;
+        }
+        $category->save();
         ActivityLog::record('category.create', 'batch_categories', $category->id, null, $category->only(array_keys($data)));
 
         return redirect()->route('admin.batch-categories.index')->with('success', 'Category "' . $category->name . '" added.');
@@ -112,6 +122,20 @@ class BatchCategoryController extends Controller
         ActivityLog::record('category.delete', 'batch_categories', $row['id'], $row, null);
 
         return redirect()->route('admin.batch-categories.index')->with('success', 'Category "' . $row['name'] . '" deleted.');
+    }
+
+    /**
+     * Category numbers that course cards point to but that don't exist as a category
+     * (e.g. after the table was emptied): [id, cards, sample card titles].
+     */
+    private function missing()
+    {
+        return DB::table('batchpackages as b')->leftJoin('batch_categories as c', 'c.id', '=', 'b.batch_category')
+            ->whereNull('c.id')->where('b.batch_category', '>', 0)
+            ->groupBy('b.batch_category')
+            ->selectRaw('b.batch_category as id, count(*) as cards, substring_index(group_concat(b.title order by b.id desc separator \'||\'), \'||\', 3) as samples')
+            ->orderByDesc('cards')->get()
+            ->map(function ($m) { $m->id = (int) $m->id; $m->samples = array_filter(explode('||', (string) $m->samples)); return $m; });
     }
 
     /** Top-level categories that can be a parent (not the category itself). */
