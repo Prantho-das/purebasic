@@ -125,7 +125,7 @@
 
     @if($editing && !$cardCount && !$childCount)
         <form method="post" action="{{ route('admin.batch-categories.destroy', $category->id) }}" class="ad-danger-zone"
-              data-confirm="Delete the category “{{ $category->name }}”? No course card uses it." data-confirm-label="Delete">
+              data-confirm="Delete the category “{{ $category->name }}”? No course card uses it. Its image file is kept." data-confirm-label="Delete">
             @csrf
             @method('DELETE')
             <button type="submit" class="btn btn-link text-danger px-0">Delete this category</button>

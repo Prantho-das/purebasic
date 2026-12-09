@@ -77,7 +77,7 @@
                                 <a href="{{ route('admin.batch-categories.edit', $c->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 @if(!$n && !$kids)
                                     <form method="post" action="{{ route('admin.batch-categories.destroy', $c->id) }}" class="d-inline"
-                                          data-confirm="Delete the category “{{ $c->name }}”? No course card uses it." data-confirm-label="Delete">
+                                          data-confirm="Delete the category “{{ $c->name }}”? No course card uses it. Its image file is kept." data-confirm-label="Delete">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-secondary btn-sm">Delete</button>

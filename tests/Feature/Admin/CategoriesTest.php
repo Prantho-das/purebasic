@@ -64,6 +64,13 @@ class CategoriesTest extends TestCase
             ->assertSessionHasErrors('parent_id');
     }
 
+    public function test_a_course_card_keeps_a_category_id_above_127()
+    {
+        // batchpackages.batch_category was TINYINT; ids above 127 were silently stored as 127.
+        $id = DB::table('batchpackages')->insertGetId(['batch_id' => $this->batch(), 'title' => 'Zz card', 'batch_category' => 4000, 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(4000, (int) DB::table('batchpackages')->where('id', $id)->value('batch_category'));
+    }
+
     public function test_a_category_used_by_course_cards_is_not_deleted()
     {
         $used = $this->category(['name' => 'Zz Used']);

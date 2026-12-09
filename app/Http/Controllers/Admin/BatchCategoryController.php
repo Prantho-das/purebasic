@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Services\Admin\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -86,18 +85,13 @@ class BatchCategoryController extends Controller
     {
         $data = $this->validated($request, $batchCategory);
         $before = $batchCategory->only(array_keys($data));
-        $oldImage = null;
+        // A replaced or removed image file is kept on disk (uploaded media is never deleted).
         if ($request->hasFile('image')) {
-            $oldImage = $batchCategory->image;
             $data['image'] = $request->file('image')->store('categories', 'public');
         } elseif ((bool) $request->input('remove_image')) {
-            $oldImage = $batchCategory->image;
             $data['image'] = null;
         }
         $batchCategory->update($data);
-        if ($oldImage && $oldImage !== $batchCategory->image) {
-            Storage::disk('public')->delete($oldImage);
-        }
         ActivityLog::record('category.update', 'batch_categories', $batchCategory->id, $before, $batchCategory->only(array_keys($data)));
 
         return redirect()->route('admin.batch-categories.index')->with('success', 'Category "' . $batchCategory->name . '" saved.');
@@ -114,10 +108,7 @@ class BatchCategoryController extends Controller
         }
 
         $row = $batchCategory->toArray();
-        $batchCategory->delete();
-        if ($batchCategory->image) {
-            Storage::disk('public')->delete($batchCategory->image);
-        }
+        $batchCategory->delete();   // its image file is kept
         ActivityLog::record('category.delete', 'batch_categories', $row['id'], $row, null);
 
         return redirect()->route('admin.batch-categories.index')->with('success', 'Category "' . $row['name'] . '" deleted.');

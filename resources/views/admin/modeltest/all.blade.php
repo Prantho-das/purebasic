@@ -110,8 +110,6 @@
                                     <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">More</button>
                                     <div class="dropdown-menu dropdown-menu-right">
                                         <a class="dropdown-item" href="{{ url('/admin/questions/' . $m->id) }}">Questions</a>
-                                        <a class="dropdown-item" href="{{ url('/admin/view/' . $m->id) }}">Preview</a>
-                                        <a class="dropdown-item" href="{{ url('/admin/solve/' . $m->id) }}">Solve sheet</a>
                                         <a class="dropdown-item" href="{{ route('admin.point_lint', $m->id) }}">Results</a>
                                         <div class="dropdown-divider"></div>
                                         @if($show === 'hidden')

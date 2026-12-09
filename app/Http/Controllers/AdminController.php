@@ -74,52 +74,41 @@ class AdminController extends Controller
 
 
 
+    // The old per-exam result pages are replaced by Results (list and ranked list per exam).
     public function student_ex_result()
     {
-        $result = Modeltest::where('status', 1)->orderBy('id', 'desc')->get();
-        return view('admin.result.exam', compact('result'));
+        return redirect()->route('result');
     }
 
     public function m_view($id)
     {
-        $batch = ModeltestBatch::where('modeltest_id', $id)->get();
-        $request = Null;
-        return view('admin.result.m_view', compact('batch', 'id', 'request'));
+        Modeltest::findOrFail($id);
+        return redirect()->route('admin.point_lint', $id);
     }
 
     public function res_view(Request $request)
     {
-        $batch = ModeltestBatch::where('modeltest_id', $request->modeltest_id)->get();
-        $id = $request->modeltest_id;
-        return view('admin.result.m_view', compact('batch', 'id', 'request'));
+        $id = (int) $request->query('modeltest_id');
+        return $id && Modeltest::find($id) ? redirect()->route('admin.point_lint', $id) : redirect()->route('result');
     }
 
     public function point()
     {
-        return view('admin.result.point');
+        return redirect()->route('result');
     }
 
-
-
+    // The old exam preview and solve sheet (student layout; its form posted nowhere) are replaced by the
+    // question list, which shows every question with its correct options.
     public function view($id)
     {
-
-        $modelTest = Modeltest::find($id) ?? abort(404);
-        
-        return view('admin.question', compact('modelTest'));
-
-
+        Modeltest::findOrFail($id);
+        return redirect('/admin/questions/' . $id);
     }
-
 
     public function solve($id)
     {
-
-        $modelTest = Modeltest::find($id) ?? abort(404);
-        
-        return view('admin.question_answer', compact('modelTest'));
-
-
+        Modeltest::findOrFail($id);
+        return redirect('/admin/questions/' . $id);
     }
 
 
