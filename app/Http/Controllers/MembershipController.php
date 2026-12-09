@@ -65,81 +65,83 @@ class MembershipController extends Controller
         return redirect('admin/addmition/batch?status=archived')->with('success', 'Batch restored.');
     }
 
+    const TYPES = ['dentistry' => 'Dentistry', 'medicine' => 'Medicine', 'online' => 'Online', 'bcs' => 'BCS'];
+
     public function add()
     {
-        $lastId = Membership:: where('status', 1)->latest('id')->get()[0];
-        return view('admin.batch.add', compact('lastId'));
+        $batch = new Membership();
+        $batch->forceFill(['type' => 'dentistry', 'courier' => 0, 'show' => 1]);
+        return view('admin.batch.form', ['batch' => $batch]);
     }
 
     public function submit(Request $request)
     {
-        $data = [];
-        $data['plan'] = $request->plan;
-        $data['type'] = $request->type;
-        $data['graduation'] = $request->graduation;
-        $data['duration'] = $request->duration;
-        $data['ammount'] = $request->ammount;
-        $data['batch_id'] = $request->batch_id;
-        $data['created_at'] = Carbon:: now()->toDateTimeString();
+        $data = $this->batchData($request, null);
+        $now = Carbon::now()->toDateTimeString();
+        $id = DB::table('memberships')->insertGetId($data + ['batch_id' => 0, 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('memberships')->where('id', $id)->update(['batch_id' => $id]);   // the old form defaulted the number to the next id
+        \App\Services\Admin\ActivityLog::record('batch.create', 'memberships', $id, null, $data);
 
-        if (isset($request->show)) {
-            $data['show'] = 1;
-        } else {
-            $data['show'] = 0;
-        }
-
-        if (isset($request->courier)) {
-            $data['courier'] = 1;
-        } else {
-            $data['courier'] = 0;
-        }
-
-        $batch = Membership:: insert($data);
-        if ($batch) {
-            session()->flash('success');
-            return redirect('admin/addmition/batch');
-        } else {
-            return back();
-        }
+        return redirect('admin/addmition/batch/edit/' . $id)->with('success', 'Batch “' . $data['plan'] . '” added. Next, add its duration and fee so students can buy it.');
     }
 
     public function edit($id)
     {
-        $data = Membership:: where('status', 1)->where('id', $id)->first();
-        return view('admin.batch.edit', compact('data'));
+        $batch = Membership::findOrFail($id);
+        $durations = DB::table('batch_duration')->where('bd_batch_id', (string) $batch->id)->orderBy('bd_duration')->get();
+        $card = DB::table('batchpackages')->where('batch_id', $batch->id)->where('status', 1)->first(['id', 'title', 'showing_status']);
+        $active = DB::table('batch_students')->where('batch_id', $batch->id)->where('enroll_status', 1)->where('subscription_end', '>', Carbon::now())->count();
+        return view('admin.batch.form', compact('batch', 'durations', 'card', 'active'));
     }
 
     public function update(Request $request)
     {
-        $id = $request->id;
-
-        $data = [];
-        $data['plan'] = $request->plan;
-        $data['type'] = $request->type;
-        $data['duration'] = $request->duration;
-        $data['graduation'] = $request->graduation;
-        $data['ammount'] = $request->ammount;
-        $data['batch_id'] = $request->batch_id;
-
-        if (isset($request->show)) {
-            $data['show'] = 1;
-        } else {
-            $data['show'] = 0;
+        $batch = Membership::findOrFail((int) $request->input('id'));
+        $data = $this->batchData($request, $batch);
+        $before = [];
+        $after = [];
+        foreach ($data as $col => $value) {
+            if ((string) $batch->getOriginal($col) !== (string) $value) {
+                $before[$col] = $batch->getOriginal($col);
+                $after[$col] = $value;
+            }
         }
-        
-        if (isset($request->courier)) {
-            $data['courier'] = 1;
-        } else {
-            $data['courier'] = 0;
+        if ($after) {
+            DB::table('memberships')->where('id', $batch->id)->update($after + ['updated_at' => Carbon::now()->toDateTimeString()]);
+            \App\Services\Admin\ActivityLog::record('batch.update', 'memberships', $batch->id, $before, $after);
         }
+        return redirect('admin/addmition/batch/edit/' . $batch->id)->with('success', $after ? 'Batch saved.' : 'Nothing changed.');
+    }
 
-        $batch = Membership:: where('id', $id)->update($data);
-        if ($batch) {
-            session()->flash('update');
-            return redirect('admin/addmition/batch');
-        } else {
-            return back();
+    /** Validated batch columns. The type list keeps an old value that is not in it. */
+    private function batchData(Request $request, $batch)
+    {
+        $types = array_keys(self::TYPES);
+        if ($batch && $batch->type !== null && $batch->type !== '') {
+            $types[] = $batch->type;
         }
+        $this->validate($request, [
+            'plan'              => 'required|string|max:255',
+            'type'              => 'nullable|in:' . implode(',', array_unique($types)),
+            'graduation'        => 'nullable|string|max:255',
+            'duration'          => 'nullable|string|max:255',
+            'ammount'           => 'nullable|string|max:255',
+            'subscription_days' => 'nullable|integer|min:1|max:3650',
+        ], [
+            'plan.required' => 'Please enter the batch name.',
+            'subscription_days.integer' => 'Enter a number of days.',
+        ]);
+        $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
+        return [
+            'plan'              => trim($request->input('plan')),
+            'type'              => $text('type'),
+            'graduation'        => $text('graduation'),
+            'duration'          => $text('duration'),
+            'ammount'           => $text('ammount'),
+            'subscription_days' => (int) $request->input('subscription_days'),   // 0 = the 365-day default
+            'show'              => $request->input('show') ? 1 : 0,
+            'courier'           => $request->input('courier') ? 1 : 0,
+        ];
     }
 
     /**
@@ -183,64 +185,78 @@ class MembershipController extends Controller
 
     public function addBatchDuration()
     {
-        $batch_list = DB::table('memberships')
-            ->select('id', 'plan')->orderBy('id', 'desc')
-            ->get();
-        $selected = request()->query('batch');
-        return view('admin.batch.addduration', compact('batch_list', 'selected'));
+        $duration = (object) ['bd_id' => null, 'bd_batch_id' => (string) request()->query('batch'), 'bd_duration' => null, 'bd_fee' => null, 'information' => null, 'subscription_end' => null];
+        return $this->durationForm($duration);
     }
 
     public function storeBatchDuration(Request $request)
     {
-        $data = [];
-        $data['bd_batch_id'] = $request->batch_id;
-        $data['bd_duration'] = $request->batch_duration;
-        $data['bd_fee'] = $request->batch_fee;
-        $data['information'] = $request->information;
-        $data['subscription_end'] = $request->subscription_end;
-
-
-        $store = DB::table('batch_duration')
-            ->insert($data);
-
-        if ($store) {
-            return redirect(route('show.duration'))->with('success', 'Duration and fee added.');
-        } else {
-            return back();
-        }
+        $data = $this->durationData($request, true);
+        $id = DB::table('batch_duration')->insertGetId($data);
+        \App\Services\Admin\ActivityLog::record('batch_duration.create', 'batch_duration', $id, null, $data);
+        return redirect(route('show.duration') . '?batch=' . $data['bd_batch_id'])->with('success', 'Duration and fee added.');
     }
 
     public function editBatchDuration($id)
     {
-        $editdata = DB::table('batch_duration as d')
-            ->leftJoin('memberships as m', function ($joinOne) {
-                $joinOne->on('d.bd_batch_id', '=', 'm.id');
-            })
-            ->where('d.bd_id', '=', $id)
-            ->select('d.bd_id', 'd.bd_batch_id', 'm.plan', 'd.bd_duration', 'd.bd_fee', 'd.information', 'd.subscription_end')
-            ->get();
-        return view('admin.batch.editbatchduration', compact('editdata'));
+        $duration = DB::table('batch_duration')->where('bd_id', $id)->first();
+        abort_if(!$duration, 404);
+        return $this->durationForm($duration);
     }
 
+    /** The batch of a duration is not changed here: enrolments point to the duration. */
     public function updateBatchDuration(Request $request)
     {
-        $id = $request->bd_id;
-        $data = [];
-     //   $data['bd_batch_id'] = $request->batch_id;
-        $data['bd_duration'] = $request->batch_duration;
-        $data['bd_fee'] = $request->batch_fee;
-        $data['information'] = $request->information;
-        $data['subscription_end'] = $request->subscription_end;
-
-        $store = DB::table('batch_duration')
-            ->Where('bd_id', '=', $id)
-            ->update($data);
-
-        if ($store) {
-            return redirect(route('show.duration'))->with('success', 'Duration and fee saved.');
-        } else {
-            return back();
+        $duration = DB::table('batch_duration')->where('bd_id', (int) $request->input('bd_id'))->first();
+        abort_if(!$duration, 404);
+        $data = $this->durationData($request, false);
+        $before = [];
+        $after = [];
+        foreach ($data as $col => $value) {
+            $old = $duration->$col;
+            $same = $col === 'subscription_end' ? substr((string) $old, 0, 10) === substr((string) $value, 0, 10) : (string) $old === (string) $value;
+            if (!$same) {
+                $before[$col] = $old;
+                $after[$col] = $value;
+            }
         }
+        if ($after) {
+            DB::table('batch_duration')->where('bd_id', $duration->bd_id)->update($after);
+            \App\Services\Admin\ActivityLog::record('batch_duration.update', 'batch_duration', $duration->bd_id, $before, $after);
+        }
+        return redirect(route('show.duration') . '?batch=' . $duration->bd_batch_id)->with('success', $after ? 'Duration and fee saved.' : 'Nothing changed.');
+    }
+
+    private function durationForm($duration)
+    {
+        $batches = DB::table('memberships')->where('status', 1)->orWhere('id', (int) $duration->bd_batch_id)->orderBy('id', 'desc')->get(['id', 'plan', 'status']);
+        $buyers = $duration->bd_id ? DB::table('batch_students')->where('bd_id', $duration->bd_id)->count() : 0;
+        return view('admin.batch.duration-form', compact('duration', 'batches', 'buyers'));
+    }
+
+    private function durationData(Request $request, $withBatch)
+    {
+        $this->validate($request, ($withBatch ? ['batch_id' => 'required|integer|exists:memberships,id'] : []) + [
+            'batch_duration'   => 'required|integer|min:1|max:3650',
+            'batch_fee'        => 'required|integer|min:0|max:10000000',
+            'information'      => 'nullable|string|max:500',
+            'subscription_end' => 'nullable|date|after:2000-01-01',
+        ], [
+            'batch_id.required'       => 'Choose the batch.',
+            'batch_duration.required' => 'Enter how many days of access this buys.',
+            'batch_fee.required'      => 'Enter the fee in Taka (0 for free).',
+        ]);
+        $info = trim((string) $request->input('information'));
+        $data = [
+            'bd_duration'      => (int) $request->input('batch_duration'),
+            'bd_fee'           => (int) $request->input('batch_fee'),
+            'information'      => $info === '' ? null : $info,
+            'subscription_end' => $request->filled('subscription_end') ? Carbon::parse($request->input('subscription_end'))->endOfDay()->toDateTimeString() : null,
+        ];
+        if ($withBatch) {
+            $data = ['bd_batch_id' => (string) (int) $request->input('batch_id')] + $data;
+        }
+        return $data;
     }
 
     public function summaryReport()
