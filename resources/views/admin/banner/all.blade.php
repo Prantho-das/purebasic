@@ -13,13 +13,14 @@
         @else
             <div class="ad-table-wrap">
                 <table class="ad-table">
-                    <thead><tr><th>Image</th><th>Batch</th><th class="ad-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th>Image</th><th>Batch</th><th>Status</th><th class="ad-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                     @foreach($datas as $b)
                         <tr>
                             <td><img class="ad-media-thumb" alt="" loading="lazy" src="{{ $b->image ? asset('uploads/banner/' . $b->image) : asset('assets/images/placeholder.svg') }}"
                                      onerror="this.onerror=null;this.src='{{ asset('assets/images/placeholder.svg') }}'"></td>
-                            <td><span class="ad-cell-main">{{ $b->plan ?: 'Batch #' . $b->batch_id }}</span><div class="ad-cell-sub tabular">#{{ $b->id }}</div></td>
+                            <td><span class="ad-cell-main">{{ $b->plan ?: ($b->batch_id ? 'Batch #' . $b->batch_id : 'No batch') }}</span><div class="ad-cell-sub tabular">#{{ $b->id }}</div></td>
+                            <td>@include('admin.components.chip', $b->status ? ['tone' => 'success', 'label' => 'Active'] : ['tone' => 'neutral', 'label' => 'Inactive'])</td>
                             <td class="ad-col-actions">
                                 <a href="{{ url('/admin/banner/edit/' . $b->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 <a data-post data-confirm="Delete this banner for “{{ $b->plan ?: 'batch #' . $b->batch_id }}”? The image file is kept." data-confirm-label="Delete"
