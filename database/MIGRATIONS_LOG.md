@@ -98,4 +98,9 @@ php artisan migrate --force      # runs 2026_12_09_000001 (index) and 2026_12_09
 php artisan view:clear
 php artisan route:clear
 php artisan cache:clear          # settings are cached for 1 hour
+
+# Optional: add the default website menus (header, Courses dropdown, 2 footer columns).
+# Safe to re-run: items are matched by slug and updated, never duplicated.
+# Existing menus with other slugs are left alone, so hide or delete any old duplicates in Admin → CMS → Menus.
+php artisan db:seed --class=MenuSeeder --force
 ```

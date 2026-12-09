@@ -225,7 +225,14 @@ class WebsiteController extends Controller
     {
         $batchpackages = Batchpackage::where('showing_status', 1)->latest('updated_at')->get();
 
-        return view('website.active_batch_by_category', compact('batchpackages'));
+        // The shared view needs this too (same as active_batches_by_category); without it the page crashed.
+        if (session::get('id')) {
+            $enrolledBatches = DB::table('batch_students')->where('student_id', '=', session::get('id'))->where('enroll_status', 1)->where('subscription_end', '>=', NOW())->pluck('batch_id')->toArray();
+        } else {
+            $enrolledBatches = array();
+        }
+
+        return view('website.active_batch_by_category', compact('batchpackages', 'enrolledBatches'));
     }
 
 

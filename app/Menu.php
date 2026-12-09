@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Batchpackage;
 use App\Book;
 use App\LectureSheet;
 use App\Membership;
@@ -65,7 +66,10 @@ class Menu extends Model
         if ($this->link_type === 'model') {
             // For specific items: Use show route with ID
             if ($this->batch_id) {
-                 return url('batch_details').'/'. $this->batch_id;
+                // batch_id holds a batchpackages row id (that's what the menu form offers), but the
+                // batch_details page expects the package's membership id (batchpackages.batch_id).
+                $membershipId = Batchpackage::where('id', $this->batch_id)->value('batch_id');
+                return $membershipId ? url('batch_details/' . $membershipId) : '#';
             }
             if ($this->batch_category_id) {
                 return url('batches/category').'/'. $this->batch_category_id;

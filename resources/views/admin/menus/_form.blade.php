@@ -46,7 +46,47 @@
             <div data-when="custom" class="cms-field mb-0">
                 <label for="custom_url">Web address</label>
                 <input type="text" id="custom_url" name="custom_url" class="form-control {{ $err('custom_url') }}" value="{{ old('custom_url', $menu->custom_url) }}" placeholder="https://… or /about-us">
-                @if ($errors->has('custom_url'))<div class="cms-error">{{ $errors->first('custom_url') }}</div>@else<div class="cms-hint">Full address for other websites, or a path such as <code>/contact</code> for pages on this site.</div>@endif
+                @if ($errors->has('custom_url'))<div class="cms-error">{{ $errors->first('custom_url') }}</div>@else<div class="cms-hint">Pick a page below, or type a full address for another website.</div>@endif
+
+                {{-- Every page on the site, grouped, so the address can be picked instead of typed --}}
+                <div class="url-picker" id="url-picker">
+                    <div class="url-picker-head">
+                        <span class="url-picker-title"><i class="fas fa-sitemap"></i> Choose a page on this site</span>
+                        <div class="cms-search">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <input type="search" id="url-search" class="form-control form-control-sm" placeholder="Search pages…" aria-label="Search pages" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="url-picker-body">
+                        @foreach ($sitePages as $group)
+                            <details class="url-group" data-group="{{ $group['key'] }}" {{ $group['open'] ? 'open' : '' }}>
+                                <summary>
+                                    <i class="fas {{ $group['icon'] }}" aria-hidden="true"></i>
+                                    <span class="url-group-label">{{ $group['label'] }}</span>
+                                    <span class="url-group-count">{{ count($group['items']) }}</span>
+                                </summary>
+                                @if (!empty($group['hint']))<div class="url-group-hint">{{ $group['hint'] }}</div>@endif
+                                @if (count($group['items']))
+                                    <ul>
+                                        @foreach ($group['items'] as $page)
+                                            <li>
+                                                <button type="button" class="url-item" data-url="{{ $page['url'] }}" data-label="{{ $page['label'] }}" aria-pressed="false">
+                                                    <span class="url-item-label">{{ $page['label'] }}</span>
+                                                    @if (!empty($page['note']))<span class="cms-badge cms-badge-hidden">{{ $page['note'] }}</span>@endif
+                                                    <code class="url-item-path">{{ $page['url'] }}</code>
+                                                    <i class="fas fa-check url-item-check" aria-hidden="true"></i>
+                                                </button>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <div class="url-group-empty">{{ $group['empty'] ?? 'Nothing here yet.' }}</div>
+                                @endif
+                            </details>
+                        @endforeach
+                        <div class="url-noresults" hidden>No pages match your search.</div>
+                    </div>
+                </div>
             </div>
 
             <div data-when="model">
@@ -150,5 +190,88 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     form.addEventListener('change', sync);
     sync();
+
+    // ----- Page picker: click a page to fill in the web address -----
+    var urlInput = document.getElementById('custom_url');
+    var picker = document.getElementById('url-picker');
+    var search = document.getElementById('url-search');
+    var items = picker.querySelectorAll('.url-item');
+
+    function markSelected() {
+        var current = urlInput.value.trim();
+        items.forEach(function (btn) {
+            var on = current !== '' && btn.dataset.url === current;
+            btn.classList.toggle('is-selected', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            if (on) btn.closest('details').open = true;
+        });
+    }
+
+    items.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            urlInput.value = btn.dataset.url;
+            // a new item usually gets the page's name; never overwrite a name the user typed
+            if (!name.value.trim()) {
+                name.value = btn.dataset.label;
+                name.dispatchEvent(new Event('input'));
+            }
+            urlInput.classList.remove('is-invalid');
+            markSelected();
+        });
+    });
+    urlInput.addEventListener('input', markSelected);
+
+    search.addEventListener('input', function () {
+        var q = search.value.trim().toLowerCase(), any = false;
+        picker.querySelectorAll('.url-group').forEach(function (group) {
+            var shown = 0;
+            group.querySelectorAll('li').forEach(function (li) {
+                var btn = li.querySelector('.url-item');
+                var hit = !q || (btn.dataset.label + ' ' + btn.dataset.url).toLowerCase().indexOf(q) !== -1;
+                li.hidden = !hit;
+                if (hit) shown++;
+            });
+            group.hidden = q !== '' && shown === 0;
+            if (q) group.open = shown > 0;
+            group.querySelector('.url-group-count').textContent = q ? shown : group.querySelectorAll('li').length;
+            if (shown) any = true;
+        });
+        picker.querySelector('.url-noresults').hidden = any || !q;
+    });
+    // Enter in the search box would submit the menu form
+    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+
+    markSelected();
 });
 </script>
+
+<style>
+    .url-picker { margin-top: 14px; border: 1px solid var(--cms-border); border-radius: var(--cms-radius); background: var(--cms-surface); overflow: hidden; }
+    .url-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--cms-border); background: var(--cms-subtle); }
+    .url-picker-title { font-size: 13px; font-weight: 600; color: var(--cms-text); }
+    .url-picker-title i { color: var(--cms-muted); margin-right: 4px; }
+    .url-picker-head .cms-search { max-width: 260px; }
+    .url-picker-body { max-height: 360px; overflow-y: auto; }
+    .url-group + .url-group { border-top: 1px solid var(--cms-border); }
+    .url-group summary { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--cms-text-2); list-style: none; user-select: none; }
+    .url-group summary::-webkit-details-marker { display: none; }
+    .url-group summary::before { content: "\f054"; font-family: "Font Awesome 5 Free"; font-weight: 900; font-size: 10px; color: var(--cms-faint); width: 10px; transition: transform .15s; }
+    .url-group[open] summary::before { transform: rotate(90deg); }
+    .url-group summary:hover { background: var(--cms-subtle); }
+    .url-group summary:focus-visible { outline: 2px solid var(--cms-primary); outline-offset: -2px; }
+    .url-group summary > i { color: var(--cms-muted); width: 14px; text-align: center; }
+    .url-group-count { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--cms-muted); background: var(--cms-bg); border: 1px solid var(--cms-border); border-radius: 999px; padding: 0 8px; }
+    .url-group-hint, .url-group-empty { padding: 0 12px 10px 42px; font-size: 12.5px; color: var(--cms-muted); }
+    .url-group ul { list-style: none; margin: 0; padding: 0 8px 8px; }
+    .url-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px 7px 26px; border: 1px solid transparent; border-radius: var(--cms-radius-sm); background: none; text-align: left; font-size: 13.5px; color: var(--cms-text); cursor: pointer; }
+    .url-item:hover { background: var(--cms-primary-soft); }
+    .url-item:focus-visible { outline: 2px solid var(--cms-primary); outline-offset: 1px; }
+    .url-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .url-item-path { font-size: 12px; color: var(--cms-muted); background: none; padding: 0; white-space: nowrap; }
+    .url-item-check { color: var(--cms-primary); font-size: 12px; visibility: hidden; }
+    .url-item.is-selected { background: var(--cms-primary-soft); border-color: var(--cms-primary); }
+    .url-item.is-selected .url-item-label { font-weight: 600; }
+    .url-item.is-selected .url-item-check { visibility: visible; }
+    .url-noresults { padding: 16px 12px; font-size: 13px; color: var(--cms-muted); text-align: center; }
+    @media (max-width: 575px) { .url-item-path { display: none; } .url-picker-head .cms-search { max-width: none; } }
+</style>

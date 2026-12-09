@@ -52,7 +52,74 @@ class MenuController extends Controller
             // long lists are only loaded for an existing item that already uses one of them.
             'classes'         => $menu->model_name === 'Class' ? LectureSheet::orderBy('title')->pluck('title', 'id')->toArray() : null,
             'books'           => $menu->model_name === 'Book' ? Book::all()->sortBy('display_name', SORT_NATURAL | SORT_FLAG_CASE)->pluck('display_name', 'id')->toArray() : null,
+            'sitePages'       => $this->sitePages(),
         ];
+    }
+
+    /**
+     * Every page a menu can link to, grouped for the "Choose a page" picker.
+     * Paths are relative ("/about_us") so links keep working on any domain.
+     * Only pages that load for visitors are listed; login-only ones are marked.
+     */
+    private function sitePages()
+    {
+        $groups = [];
+
+        $groups[] = [
+            'key' => 'main', 'label' => 'Main pages', 'icon' => 'fa-home', 'open' => true,
+            'items' => [
+                ['label' => 'Home',            'url' => '/'],
+                ['label' => 'About us',        'url' => '/about_us'],
+                ['label' => 'All courses',     'url' => '/batches'],
+                ['label' => 'Books',           'url' => '/books'],
+                ['label' => 'Notices',         'url' => '/notices'],
+                ['label' => 'News',            'url' => '/news'],
+                ['label' => 'Help',            'url' => '/help'],
+                ['label' => 'Contact',         'url' => '/contact'],
+                ['label' => 'Search',          'url' => '/search'],
+                ['label' => 'Privacy policy',  'url' => '/privacy-policy.html'],
+            ],
+        ];
+
+        $groups[] = [
+            'key' => 'account', 'label' => 'Student account', 'icon' => 'fa-user-graduate', 'open' => true,
+            'items' => [
+                ['label' => 'Student login',         'url' => '/student/login'],
+                ['label' => 'Student registration',  'url' => '/student/register'],
+                ['label' => 'Free demo registration','url' => '/demo/register'],
+                ['label' => 'Question bank',         'url' => '/question_bank', 'note' => 'Students must log in'],
+                ['label' => 'Exam points',           'url' => '/exam-point',    'note' => 'Students must log in'],
+                ['label' => 'Result sheet',          'url' => '/result-sheet',  'note' => 'Students must log in'],
+            ],
+        ];
+
+        $categories = BatchCategory::orderBy('name')->get(['id', 'name']);
+        $groups[] = [
+            'key' => 'categories', 'label' => 'Course categories', 'icon' => 'fa-layer-group', 'open' => false,
+            'empty' => 'No course categories yet. Add them under Batch Category.',
+            'items' => $categories->map(function ($c) {
+                return ['label' => $c->name, 'url' => '/batches/category/' . $c->id];
+            })->all(),
+        ];
+
+        // Course pages use the package's membership id (batchpackages.batch_id), see WebsiteController@batch_details
+        $packages = Batchpackage::orderBy('title')->get(['id', 'batch_id', 'title', 'showing_status']);
+        $groups[] = [
+            'key' => 'courses', 'label' => 'Courses', 'icon' => 'fa-graduation-cap', 'open' => false,
+            'empty' => 'No courses are shown on the website right now.',
+            'items' => $packages->where('showing_status', 1)->map(function ($p) {
+                return ['label' => $p->title, 'url' => '/batch_details/' . $p->batch_id];
+            })->values()->all(),
+        ];
+        $groups[] = [
+            'key' => 'hidden-courses', 'label' => 'Courses hidden from the website', 'icon' => 'fa-eye-slash', 'open' => false,
+            'hint' => 'These are not listed on the site, but their page can still be linked.',
+            'items' => $packages->where('showing_status', '!=', 1)->map(function ($p) {
+                return ['label' => $p->title, 'url' => '/batch_details/' . $p->batch_id, 'note' => 'Hidden'];
+            })->values()->all(),
+        ];
+
+        return $groups;
     }
 
     private function descendantIds(Menu $menu)
