@@ -1,84 +1,49 @@
 @extends('layouts.admin')
+{{-- Download links (stored in "visitors"). Archive hides a link from students; restore brings it back. --}}
 @section('content')
-<div id="content-wrapper">
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                <i class="fas fa-users"></i>
-                Downloads Links
-              </div>
-              <div class="col-md-2 align-right btn btn-primary">
-                <i class="fas fa-plus"></i>
-                <a href="{{url('/admin/books/add')}}" style="color: #fff;">Add Links</a>
-              </div>
+    @component('admin.components.page-header', ['title' => 'Downloads', 'sub' => number_format($counts->current ?? 0) . ' current ' . str_plural('link', $counts->current ?? 0)])
+        <a href="{{ url('/admin/books/add') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Add link</a>
+    @endcomponent
+
+    @include('admin.inc.flash')
+
+    <nav class="ad-tabs" aria-label="Downloads">
+        <a href="{{ url('/admin/books') }}" @if($tab === 'current') aria-current="page" @endif>Current <span class="ad-tabs__n">{{ number_format($counts->current ?? 0) }}</span></a>
+        <a href="{{ url('/admin/books') . '?tab=archived' }}" @if($tab === 'archived') aria-current="page" @endif>Archived <span class="ad-tabs__n">{{ number_format($counts->archived ?? 0) }}</span></a>
+    </nav>
+
+    <div class="ad-card">
+        @if($books->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-download', 'title' => $tab === 'archived' ? 'No archived links' : 'No download links yet'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead><tr><th>Image</th><th>Name</th><th>Added</th><th class="ad-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                    @foreach($books as $d)
+                        <tr>
+                            <td style="width: 1%"><img class="ad-media-thumb" alt="" loading="lazy" src="{{ $d->image ? asset('uploads/user/' . $d->image) : asset('assets/images/placeholder.svg') }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('assets/images/placeholder.svg') }}'"></td>
+                            <td>
+                                <span class="ad-cell-main">{{ $d->name }}</span>
+                                <div class="ad-cell-sub">@if($d->sl)No. {{ $d->sl }} · @endif
+                                    @if($d->url)<a href="{{ $d->url }}" target="_blank" rel="noopener noreferrer">{{ parse_url($d->url, PHP_URL_HOST) ?: 'Open link' }} <i class="fas fa-external-link-alt" aria-hidden="true"></i></a>@else<span class="ad-warn-text">No link</span>@endif
+                                </div>
+                            </td>
+                            <td class="tabular ad-nowrap">{{ $d->created_at ? \Carbon\Carbon::parse($d->created_at)->format('j M Y') : '—' }}</td>
+                            <td class="ad-col-actions">
+                                @if($tab === 'current')
+                                    <a data-post data-confirm="Archive “{{ $d->name }}”? Students will no longer see it. You can restore it later." data-confirm-label="Archive"
+                                       href="{{ route('downloads.archive', $d->id) }}" class="btn btn-secondary btn-sm">Archive</a>
+                                @else
+                                    <a data-post href="{{ route('downloads.restore', $d->id) }}" class="btn btn-secondary btn-sm">Restore</a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
-          </div>
-          <div class="card-body">
-            @if(session()->has('success'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Downloads link Created',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
-
-
-              @if(session()->has('delete'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Batch Delete',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
-
-            <div class="table-responsive">
-              <table id="bootstrap-data-table-export" class="table table-striped table-bordered">
-                            <thead>
-                                <tr>
-                                    <th>SL</th>
-                                    <th>Name</th>
-                                    <th>Url</th>
-                                    <th>Image</th>
-                                    <th style="width: 100px;">Time</th>
-                                    <th style="width: 142px;">Manage</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($books as $data)
-                                <tr>
-                                    <td style="padding: 15px 10px;">{{$data->sl}}</td>
-                                    <td style="padding: 15px 10px;">{{$data->name}}</td>
-                                    <td style="padding: 15px 10px;">{{$data->url}}</td>
-                                    <td style="padding: 0px 10px;">
-                                        <img src="{{asset('uploads/user/'.$data->image)}}" style="width: 100px; height: 52px; padding: 5px;" />
-                                        {{$data->name}}
-                                    </td>
-                                    <td style="padding: 15px 10px;">{{$data->created_at}}</td>
-                                    <td style="padding: 15px 10px;">
-                                        <a href="#" title="Delete" class="btn btn-danger">Delete</a>
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-            </div>
-          </div>
-          <div class="card-footer small text-muted">Updated</div>
-        </div>
-      </div>
+        @endif
     </div>
-  </div>
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection

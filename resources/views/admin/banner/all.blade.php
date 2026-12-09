@@ -1,74 +1,35 @@
 @extends('layouts.admin')
+{{-- Batch banners (one image per batch). Deleting keeps the image file and logs the row. --}}
 @section('content')
-<div id="content-wrapper">
+    @component('admin.components.page-header', ['title' => 'Banners', 'sub' => number_format($datas->count()) . ' ' . str_plural('banner', $datas->count())])
+        <a href="{{ url('/admin/banner/create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Add banner</a>
+    @endcomponent
 
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                <i class="fas fa-users"></i>
-                All Banner
-              </div>
-              <div class="col-md-2 align-right btn btn-primary">
-                <i class="fas fa-plus"></i>
-                <a href="{{url('/admin/banner/create')}}" style="color: #fff;">Add Banner</a>
-              </div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="row">
-              <div class="col-md-12">
-                  @if(session()->has('success'))
-                  <script>
-                   swal({
-                      title: "Good job!",
-                      text: "Your User Created Success........",
-                      icon: "success",
-                      button: "",
-                    });
-                  </script>
-                 @endif             
-              <div class="table-responsive">
-                <table class="table table-bordered dataTable"  width="100%">
-                    <thead>
-                        <tr role="row">
-                            <th>Title</th>
-                            <th>Batch Id</th>
-                            <th>Manage</th>
-                        </tr>
-                    </thead>
+    @include('admin.inc.flash')
+
+    <div class="ad-card">
+        @if($datas->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-image', 'title' => 'No banners yet'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead><tr><th>Image</th><th>Batch</th><th class="ad-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
-                      @foreach($datas as $data)
+                    @foreach($datas as $b)
                         <tr>
-                            <td><img src="{{ asset('uploads/banner/'.$data->image) }}" width="150" alt=""></td>
-                            <td>{{$data->batch_id}}</td>
-                            <td>
-                              <a href="{{url('/admin/banner/edit/'.$data->id)}}" class="btn btn-success" title="edit"><i class="fas fa-edit"></i></a>
-                              <a data-post data-confirm="Delete this item? This cannot be undone." href="{{ url('/admin/banner/delete/'.$data->id) }}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                            <td><img class="ad-media-thumb" alt="" loading="lazy" src="{{ $b->image ? asset('uploads/banner/' . $b->image) : asset('assets/images/placeholder.svg') }}"
+                                     onerror="this.onerror=null;this.src='{{ asset('assets/images/placeholder.svg') }}'"></td>
+                            <td><span class="ad-cell-main">{{ $b->plan ?: 'Batch #' . $b->batch_id }}</span><div class="ad-cell-sub tabular">#{{ $b->id }}</div></td>
+                            <td class="ad-col-actions">
+                                <a href="{{ url('/admin/banner/edit/' . $b->id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                <a data-post data-confirm="Delete this banner for “{{ $b->plan ?: 'batch #' . $b->batch_id }}”? The image file is kept." data-confirm-label="Delete"
+                                   href="{{ url('/admin/banner/delete/' . $b->id) }}" class="btn btn-secondary btn-sm">Delete</a>
                             </td>
                         </tr>
-                        @endforeach
+                    @endforeach
                     </tbody>
                 </table>
-              </div>
-              </div>
             </div>
-
-          </div>
-          <div class="card-footer small text-muted"></div>
-        </div>
-
-      </div>
-
+        @endif
     </div>
-    <!-- /.content-wrapper -->
-
-  </div>
-  <!-- /#wrapper -->
-
-  <!-- Scroll to Top Button-->
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection

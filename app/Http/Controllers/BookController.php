@@ -71,15 +71,12 @@ class BookController extends Controller
     }
 
     public function delete($id){
-      $book = Book::find($id);
-      if ($book) {
-        $this->deletePhoto($book->name);
-        $book->delete();
-        session()->flash('delete','value');
-      } else {
-        session()->flash('error','value');
-      }
-      return back();
+      // The row goes to the activity log; the cover image file is kept (uploaded media is never removed here).
+      $book = \DB::table('books')->where('id', $id)->first();
+      abort_if(!$book, 404);
+      \DB::table('books')->where('id', $id)->delete();
+      \App\Services\Admin\ActivityLog::record('book.delete', 'books', (int) $id, (array) $book, null);
+      return back()->with('success', 'Book "' . ($book->title ?: $book->name) . '" deleted. Its image file was kept.');
     }
 
     /** books.title comes from migration 2026_12_09_000002; without it, saving would be a 500 error. */

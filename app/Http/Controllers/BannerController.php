@@ -16,8 +16,9 @@ class BannerController extends Controller
 
     public function index()
     {
-    	$datas = Banner::all();
-        return view('admin.banner.all',compact('datas'));
+        $datas = \DB::table('banners as b')->leftJoin('memberships as m', 'm.id', '=', 'b.batch_id')
+            ->select('b.*', 'm.plan')->orderBy('b.id', 'desc')->get();
+        return view('admin.banner.all', compact('datas'));
     }
 
     public function create()
@@ -69,8 +70,12 @@ class BannerController extends Controller
 
     public function delete($id)
     {
-    	Banner::where('id',$id)->delete();
-    	return redirect()->back();
+        // Row logged; the image file is kept.
+        $b = \DB::table('banners')->where('id', $id)->first();
+        abort_if(!$b, 404);
+        \DB::table('banners')->where('id', $id)->delete();
+        \App\Services\Admin\ActivityLog::record('banner.delete', 'banners', (int) $id, (array) $b, null);
+        return back()->with('success', 'Banner deleted. Its image file was kept.');
     }
 
 

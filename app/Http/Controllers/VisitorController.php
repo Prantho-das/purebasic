@@ -16,10 +16,31 @@ use Session;
 
 class VisitorController extends Controller
 {
-    public function all_books()
+    /** Download links (table "visitors"). Every reader checks status 1, so archive hides a link everywhere. */
+    public function all_books(\Illuminate\Http\Request $request)
     {
-		$books=Visitor::where('status',1)->orderBy('id','desc')->get();
-        return view('admin.visitor.all',compact('books'));
+        $tab = $request->query('tab') === 'archived' ? 'archived' : 'current';
+        $books = Visitor::where('status', $tab === 'archived' ? 0 : 1)->orderBy('id', 'desc')->get();
+        $counts = \DB::table('visitors')->selectRaw('sum(status = 1) as current, sum(status = 0) as archived')->first();
+        return view('admin.visitor.all', compact('books', 'tab', 'counts'));
+    }
+
+    public function archive($id)
+    {
+        $v = \DB::table('visitors')->where('id', $id)->where('status', 1)->first();
+        abort_if(!$v, 404);
+        \DB::table('visitors')->where('id', $id)->update(['status' => 0, 'updated_at' => Carbon::now()]);
+        \App\Services\Admin\ActivityLog::record('download.archive', 'visitors', (int) $id, ['status' => 1], ['status' => 0]);
+        return back()->with('success', '"' . $v->name . '" archived. It no longer shows to students.');
+    }
+
+    public function restore($id)
+    {
+        $v = \DB::table('visitors')->where('id', $id)->where('status', 0)->first();
+        abort_if(!$v, 404);
+        \DB::table('visitors')->where('id', $id)->update(['status' => 1, 'updated_at' => Carbon::now()]);
+        \App\Services\Admin\ActivityLog::record('download.restore', 'visitors', (int) $id, ['status' => 0], ['status' => 1]);
+        return back()->with('success', '"' . $v->name . '" restored.');
     }
 
 

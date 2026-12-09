@@ -294,9 +294,31 @@ class NoticController extends Controller
 
 
 
-    public function all_Notic(){
-    	$notic=Notice:: where('status',1)->orderBy('id','desc')->get();
-    	return view('admin.notice.all',compact('notic'));
+    /** Notices: search, batch filter ("public" = website notice), 50 per page. */
+    public function all_Notic(Request $request){
+      $q = trim((string) $request->query('q', ''));
+      $batch = (string) $request->query('batch', '');
+      $notic = DB::table('notices as n')
+        ->leftJoin('memberships as m', DB::raw('cast(m.id as char)'), '=', 'n.batch_id')
+        ->where('n.status', 1)
+        ->when($q !== '', function ($w) use ($q) {
+          $like = '%' . addcslashes($q, '%_\\') . '%';
+          $w->where(function ($x) use ($like) {
+            $x->where('n.name', 'like', $like)->orWhere('n.notice', 'like', $like);
+          });
+        })
+        ->when($batch !== '', function ($w) use ($batch) {
+          $w->where('n.batch_id', $batch);
+        })
+        ->select('n.id', 'n.name', 'n.notice', 'n.link', 'n.batch_id', 'n.batch_name', 'n.created_at', 'm.plan')
+        ->selectSub(DB::table('notification_history as h')->selectRaw('count(*)')->whereColumn('h.notice_id', 'n.id'), 'sent')
+        ->orderBy('n.id', 'desc')
+        ->paginate(50);
+      $notic->appends(array_filter(['q' => $q, 'batch' => $batch]));
+      $batches = DB::table('notices as n')->join('memberships as m', DB::raw('cast(m.id as char)'), '=', 'n.batch_id')
+        ->where('n.status', 1)->distinct()->orderBy('m.id', 'desc')->get(['m.id', 'm.plan']);
+      $hasPublic = DB::table('notices')->where('status', 1)->where('batch_id', 'public')->exists();
+    	return view('admin.notice.all', compact('notic', 'q', 'batch', 'batches', 'hasPublic'));
     }
     public function add_Notic(){
       $data = Membership::where('status', 1)->where('show', 1)->get();
@@ -378,15 +400,20 @@ class NoticController extends Controller
         }
     }
 
+    /**
+     * Delete a notice and its delivery rows (as before: that is what takes it off students' feeds).
+     * The full rows go to the activity log first, so a mistaken delete can be put back by hand.
+     */
     public function delete_notic($id){
-      $notic=Notice:: where('status',1)->where('id',$id)->delete();
-      $notification_history = DB::table('notification_history')->where('notice_id', $id)->delete();
-      if ($notic) {
-        session()->flash('delete','value');
-            return back();
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
+      $n = DB::table('notices')->where('status', 1)->where('id', $id)->first();
+      abort_if(!$n, 404);
+      $history = DB::table('notification_history')->where('notice_id', $id)->get();
+      DB::transaction(function () use ($id) {
+        DB::table('notification_history')->where('notice_id', $id)->delete();
+        DB::table('notices')->where('id', $id)->delete();
+      });
+      \App\Services\Admin\ActivityLog::record('notice.delete', 'notices', (int) $id,
+        ['notice' => (array) $n, 'notification_history' => $history->map(function ($r) { return (array) $r; })->all()], null);
+      return back()->with('success', 'Notice "' . str_limit($n->name, 60) . '" deleted.');
     }
 }

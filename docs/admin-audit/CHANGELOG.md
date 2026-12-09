@@ -384,6 +384,27 @@ No migration. Read-only page.
 * **Checked:** 96 tests, 523 assertions, all passing. New `StudentProfileTest` (3 tests). Smoke unchanged. Screenshots at desktop and phone width.
 * **Roll back:** revert the commit.
 
+## 2026-12-09: Phase 4 step 5: Notices, Banners, Books, Downloads, Help videos
+
+No migration. Website content (`/admin/cms`) was already redesigned and is unchanged.
+
+* **Notices:**
+  * Search, a "shown to" filter (website or a batch), pages of 50.
+  * Each notice shows its text preview, link, batch and how many students it was sent to.
+  * The batch-name lookup per row is gone.
+  * Delete still removes the notice and its delivery rows (that's what takes it off students' feeds). The full rows are now saved in the activity log first, and the confirmation says how many students are affected.
+* **Banners:** batch names instead of batch IDs, thumbnails, labelled buttons.
+* **Books:** labelled buttons, missing titles flagged. Delete is logged.
+* **Downloads:**
+  * The old Delete button did nothing (`href="#"`). It's now **Archive**, with Restore and an Archived tab. Every reader of download links checks status, so archived links disappear for students.
+  * Each link shows its site and opens in a new tab.
+* **Help videos:** the page was titled "Batch Duration & Fees"; now it's a list of tutorials and answers in order.
+* **Uploaded files are no longer erased:** book delete used to remove the cover image file. Banner and book deletes now keep their image files and log the row.
+* **Checked:**
+  * Tests: 100 tests, 550 assertions, all passing. New `WebsiteScreensTest` (4 tests): notice filters, sent counts, and delete logged with delivery rows; downloads archive and restore; book delete keeps the image file; banner and help lists.
+  * Smoke unchanged.
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

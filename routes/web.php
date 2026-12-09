@@ -552,6 +552,8 @@ Route::post('/admin/store/user', 'UserController@store')->name('user.store');
 Route::get('/admin/books', 'VisitorController@all_books')->name('all.books');
 Route::get('/admin/books/add', 'VisitorController@add_books')->name('add.books');
 Route::post('/admin/books/uploads', 'VisitorController@store')->name('books.store');
+Route::post('/admin/books/archive/{id}', 'VisitorController@archive')->name('downloads.archive');
+Route::post('/admin/books/restore/{id}', 'VisitorController@restore')->name('downloads.restore');
 
 // batchPackage
 Route::get('/admin/batchPackage', 'BatchpackateController@index')->name('');

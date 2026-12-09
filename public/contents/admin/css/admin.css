@@ -431,3 +431,7 @@ body.ad .ad-pill:hover { border-color: var(--ad-border-strong); color: var(--ad-
 .ad-profile .ad-page-header__actions { align-self: flex-start; }
 body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 .ad-grid-main > div > .ad-card + .ad-card { margin-top: 16px; }
+
+/* Media thumbnails in content lists */
+.ad-media-thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ad-border); background: var(--ad-subtle); display: block; }
+.ad-media-thumb--cover { width: 56px; height: 76px; }
