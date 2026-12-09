@@ -106,7 +106,8 @@
                 <div class="row">
                     <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                         <p>© Copyright <span id="year"></span>. All Rights Reserved by <a
-                                href="#">Purebasic.com.bd</a></p>
+                                href="#">Purebasic.com.bd</a><span class="developed-by">Developed by: <a
+                                href="https://mahbubur.com/" target="_blank" rel="noopener">mahbubur.com</a></span></p>
                     </div>
 
                 </div>

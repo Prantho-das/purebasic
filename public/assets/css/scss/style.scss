@@ -1841,6 +1841,17 @@ footer {
             a {
                 color: $white;
             }
+            .developed-by {
+                margin-left: 6px;
+                padding-left: 12px;
+                border-left: 1px solid rgba(255, 255, 255, 0.3);
+                @media (max-width: 575px) {
+                    display: block;
+                    margin: 8px 0 0;
+                    padding: 0;
+                    border: 0;
+                }
+            }
         }
     }
 }

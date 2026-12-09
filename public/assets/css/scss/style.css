@@ -2589,6 +2589,21 @@ footer .copyright-footer p a {
     color: #fff;
 }
 
+footer .copyright-footer p .developed-by {
+    margin-left: 6px;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+@media (max-width: 575px) {
+    footer .copyright-footer p .developed-by {
+        display: block;
+        margin: 8px 0 0;
+        padding: 0;
+        border: 0;
+    }
+}
+
 .search-result-main {
     padding: 100px 0;
     background: #fff;
