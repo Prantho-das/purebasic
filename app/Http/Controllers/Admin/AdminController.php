@@ -217,7 +217,8 @@ class AdminController extends Controller
             // Update text fields
             $textFields = ['site_description', 'site_phone', 'site_email'];
             foreach ($textFields as $field) {
-                $value = $request->input($field, '');
+                // an empty field arrives as null (ConvertEmptyStringsToNull); the column is NOT NULL
+                $value = (string) $request->input($field);
                 DB::table('business_settings')
                     ->updateOrInsert(['type' => $field], ['value' => $value]);
             }

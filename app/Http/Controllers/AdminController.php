@@ -479,6 +479,16 @@ class AdminController extends Controller
      * Top-bar student search. An exact student ID goes straight to the profile; otherwise
      * mobile number or name, as a plain substring (LIKE wildcards in the query are escaped).
      */
+    /**
+     * The three old lookup forms (by ID / mobile / name) posted here. They are replaced by the
+     * top-bar search; a post to the old URLs goes to the same search.
+     */
+    public function legacyFind(Request $request)
+    {
+        $q = trim((string) ($request->input('id') ?? $request->input('mobile') ?? $request->input('name') ?? ''));
+        return redirect()->route('admin.find-student', $q === '' ? [] : ['q' => $q]);
+    }
+
     public function findStudent(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
@@ -491,60 +501,16 @@ class AdminController extends Controller
         return $this->studentsList($request, 'all');
     }
 
-    public function studentById()
     
-    {
-        
-        return view ('admin.student_by_id');
-        
-    }
-    
-    public function studentByMobile()
-    
-    {
-        
-        return view ('admin.student_by_mobile');
-        
-    }
-
-
-    public function studentByName()
-    
-    {
-        
-        return view ('admin.student_by_name');
-        
-    }
 
 
 
-    public function findUserById(Request $request)
-    
-    {
-        $profile = Student:: where('id', $request->id)->first();
 
-        if(empty($profile))
-        {
-            Session::flash('error', 'No user found');
-            return redirect('/admin');
-        }
-        
-        return redirect('/admin/student_info/' . $request->id);
 
-        
-    }
     
     
-    public function findUserByMobile(Request $request)
-    {
-        return redirect('/admin/student_info?' . http_build_query(['status' => 'all', 'q' => (string) $request->input('mobile')]));
-    }
 
 
-    public function findUserByName(Request $request)
-    {
-        return redirect('/admin/student_info?' . http_build_query(['status' => 'all', 'q' => (string) $request->input('name')]));
-    }
 
     public function adminAnalytics(Request $request)
     {

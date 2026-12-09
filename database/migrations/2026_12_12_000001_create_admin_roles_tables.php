@@ -57,7 +57,7 @@ class CreateAdminRolesTables extends Migration
                 'students', 'enrolments', 'payments', 'dues', 'renewals', 'phone_lists',
                 'batches', 'course_cards', 'durations', 'categories',
                 'subjects', 'chapters', 'lectures', 'exams', 'question_bank', 'results',
-                'website', 'notices', 'banners', 'gallery', 'books', 'downloads', 'help',
+                'website', 'notices', 'banners', 'books', 'downloads', 'help',
                 'reports', 'analytics',
             ];
             $rows = [];

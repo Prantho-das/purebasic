@@ -445,3 +445,14 @@ Entries for each implemented change will be added here with: what changed, files
 | Activity log | `/admin/activity`: tabs (everything / changes / sign-ins / requests), filters (who, search, subject, dates), before → after details. Logged now: sign-in, sign-out, failed sign-in (attempted e-mail), lockout, password reset, refused switched-off account, and **every data-changing admin request**. A request entry holds the method, URL, route, HTTP status, the message the admin saw, and the submitted fields; fields named like password/token/otp/secret are stored as `[hidden]`, and long values are cut. Read-only pages are not logged. | rows in `admin_activity_log` (existing table) | revert commit |
 
 **Before the migration runs on the server** everything keeps working as before: super admin and staff keep full access, and the Roles page says the migration is needed.
+
+## 2026-12-09: Fixes found while checking Site settings
+
+| Item | Change | DB impact |
+|---|---|---|
+| Site settings would not save | Saving with any field empty (e-mail, phone or description) was a server error: Laravel turns an empty field into `null`, and `business_settings.value` is NOT NULL. An empty field is now saved as an empty text. Test added. | none |
+| Add exam page crashed | `/admin/add/model` (the "Add exam" button) loaded `App\Subject` from a `subjects` table that doesn't exist, and the form never used it. The query is removed. | none |
+| Gallery removed from the admin | `/admin/all/photos` crashed: its model read a `notics` table that doesn't exist (also missing in the production backup), and no website page shows gallery photos (the site menu's "Gallery" link goes to the home page). Its 7 routes, the controller methods and 4 views are removed, along with the sidebar item and the `gallery` permission. `App\Notic` is kept because the public `WebsiteController` still imports it. | none (the table never existed) |
+| Old student lookups replaced | The three bare "find by ID / mobile / name" pages are gone. Their URLs redirect to the Students list, and posts from the old forms go to the top-bar search (an exact ID opens the profile, anything else lists matches). | none |
+
+Not changed (student-facing, outside the admin scope): `WebsiteController` line ~910 also reads the missing `subjects` table.

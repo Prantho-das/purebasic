@@ -72,4 +72,13 @@ class WebsiteScreensTest extends TestCase
         $this->get('/admin/help')->assertOk()->assertSee('Help videos')->assertDontSee('Batch Duration');
         $this->get('/admin/all/books')->assertOk();
     }
+    public function test_site_settings_save_with_empty_fields()
+    {
+        // empty inputs arrive as null; business_settings.value is NOT NULL (this used to be a 500)
+        $this->post('/admin/site-settings', ['site_phone' => '+880 1700-000000', 'site_email' => '', 'site_description' => ''])
+            ->assertSessionHas('success');
+        $this->assertSame('+880 1700-000000', DB::table('business_settings')->where('type', 'site_phone')->value('value'));
+        $this->assertSame('', DB::table('business_settings')->where('type', 'site_email')->value('value'));
+        $this->get('/admin/site-settings')->assertOk()->assertSee('+880 1700-000000');
+    }
 }

@@ -7,7 +7,6 @@ use App\Modeltest;
 use App\ModeltestBatch;
 use App\Option;
 use App\Question;
-use App\Subject;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -361,11 +360,10 @@ class ModeltestController extends Controller
 
     public function addmodel()
     {
-        $subject = Subject:: where('status', 1)->orderBy('id', 'asc')->get();
+        // (it used to load App\Subject too, from a `subjects` table that doesn't exist; the form never used it)
         $memberbatch = Membership::where('status', 1)->get();
 
-
-        return view('admin.modeltest.add', compact('subject', 'memberbatch'));
+        return view('admin.modeltest.add', compact('memberbatch'));
     }
 
     public function modelUploads(Request $request)

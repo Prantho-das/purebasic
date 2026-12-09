@@ -271,14 +271,14 @@ Route::get('/admin/whatsapp_info/', 'AdminController@whatsappList');
 
 // Top-bar search: an exact student ID opens the profile, anything else lists matches.
 Route::get('/admin/find-student', 'AdminController@findStudent')->name('admin.find-student');
-Route::get('/admin/student_info_by_id/', 'AdminController@studentById');
-Route::post('/admin/findUserById/', 'AdminController@findUserById');
+Route::redirect('/admin/student_info_by_id', '/admin/student_info'); // old lookup pages: the top-bar search replaces them
+Route::post('/admin/findUserById/', 'AdminController@legacyFind');
 
-Route::get('/admin/student_info_by_mobile/', 'AdminController@studentByMobile');
-Route::post('/admin/findUserByMobile/', 'AdminController@findUserByMobile');
+Route::redirect('/admin/student_info_by_mobile', '/admin/student_info');
+Route::post('/admin/findUserByMobile/', 'AdminController@legacyFind');
 
-Route::get('/admin/student_info_by_name/', 'AdminController@studentByName');
-Route::post('/admin/findUserByName/', 'AdminController@findUserByName');
+Route::redirect('/admin/student_info_by_name', '/admin/student_info');
+Route::post('/admin/findUserByName/', 'AdminController@legacyFind');
 
 Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
@@ -345,14 +345,6 @@ Route::post('/admin/delete/news/{id}', 'NoticController@deleteNews')->name('news
 Route::get('/admin/view/news/{id}', 'NoticController@viewNews')->name('news.view');
 
 
-//photos//
-Route::get('/admin/all/photos', 'NoticController@allNotic')->name('all.notic');
-Route::get('/admin/add/photos', 'NoticController@addNotic')->name('add.notic');
-Route::post('/admin/upload/photos', 'NoticController@noticUploads')->name('notic.Uploads');
-Route::get('/admin/view/photos/{id}', 'NoticController@viewnotic')->name('notic.view');
-Route::get('/admin/edit/photos/{id}', 'NoticController@editnotic')->name('notic.edit');
-Route::post('/admin/delete/photos/{id}', 'NoticController@deletenotic')->name('notic.delete');
-Route::post('/admin/update/photos', 'NoticController@noticUpdate')->name('notic.Updated');
 
 //book//
 Route::get('/admin/all/books', 'BookController@index')->name('book.index');

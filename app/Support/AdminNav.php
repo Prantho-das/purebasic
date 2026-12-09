@@ -46,7 +46,6 @@ class AdminNav
                     'match' => ['admin/cms*', 'admin/sections*', 'admin/menus*', 'admin/pages*', 'admin/messages*', 'admin/*mentor*', 'admin/*review*', 'admin/locations*', 'admin/social-media*', 'admin/site-settings*', 'admin/subscribers*']],
                 ['title' => 'Notices', 'perm' => 'notices', 'icon' => 'fa-bullhorn', 'url' => url('/admin/all/notice'), 'match' => ['admin/*/notice*']],
                 ['title' => 'Banners', 'perm' => 'banners', 'icon' => 'fa-image', 'url' => url('/admin/banner'), 'match' => ['admin/banner*']],
-                ['title' => 'Gallery', 'perm' => 'gallery', 'icon' => 'fa-images', 'url' => url('/admin/all/photos'), 'match' => ['admin/*/photos*']],
                 ['title' => 'Books', 'perm' => 'books', 'icon' => 'fa-book-open', 'url' => url('/admin/all/books'), 'match' => ['admin/*/book*']],
                 ['title' => 'Downloads', 'perm' => 'downloads', 'icon' => 'fa-download', 'url' => url('/admin/books'), 'match' => ['admin/books*']],
                 ['title' => 'Help videos', 'perm' => 'help', 'icon' => 'fa-question-circle', 'url' => url('/admin/help'), 'match' => ['admin/help*']],

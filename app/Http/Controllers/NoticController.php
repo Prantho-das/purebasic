@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Notic;
 use App\Reaply;
 use App\Problem;
 use App\Membership;
@@ -19,92 +18,10 @@ class NoticController extends Controller
     	$this->middleware('auth');
     }
 
-    public function allNotic(){
-    	$notic=Notic:: where('status',1)->orderBy('id','desc')->get();
-    	return view('admin.notic.all',compact('notic'));
-    }
-    public function addNotic(){
-    	return view('admin.notic.add');
-    }
-
-    public function noticUploads(Request $request){
-    	$this->validate($request,[
-    		'photo'=>'required',
-    	],[
-    		'photo.required'=>'Please enter photo',
-    	]);
-
-    	$data=[];
-    	$data['notic']='';
-    	$data['created_at']=Carbon:: now()->toDateTime();
-    	      if ($request->has('photo')) {
-           $image = $request->file('photo');
-
-
-           $imageName = SafeUpload::image($image, 'uploads/user', 'lc_image', 'photo');
-
-           $data['notic']=$imageName;
-
-        }
-
-    	$notic=Notic:: insertGetId($data);
-
-
-    	if ($notic) {
-    		session()->flash('success','value');
-    		return redirect('/admin/all/photos');
-    	}else{
-    		session()->flash('error','value');
-    		return back();
-    	}
-    }
-
-    public function viewnotic($id){
-      $data=Notic:: where('status',1)->where('id',$id)->first();
-      return view('admin.notic.view',compact('data'));
-    }
-
-    public function editnotic($id){
-      $data=Notic:: where('status',1)->where('id',$id)->first();
-      return view('admin.notic.edit',compact('data'));
-    }
-    public function noticUpdate(Request $request){
-        $id=$request->id;
 
 
 
 
-        if ($request->hasFile('photo')) {
-        $image=$request->file('photo');
-        $imageName='photos-'.$id.time().'.'.SafeUpload::imageExtension($image, 'photo');
-        Image:: make($image)->save('uploads/user/'.$imageName);
-        $update= Notic:: where('id',$id)->update([
-          'notic'=>$imageName,
-        ]);
-
-
-      }
-
-
-        if ($update) {
-            session()->flash('update','value');
-            return redirect('/admin/all/photos');
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
-    }
-
-    public function deletenotic($id){
-      $notic=Notic:: where('status',1)->where('id',$id)->delete();
-      if ($notic) {
-        session()->flash('delete','value');
-            return back();
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
-    }
 
 
     // ---------------------------------------------------------------- reviews (CMS)

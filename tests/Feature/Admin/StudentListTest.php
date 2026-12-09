@@ -51,12 +51,17 @@ class StudentListTest extends TestCase
         $this->assertSame(2, (int) $row->active_subscriptions);
     }
 
-    public function test_old_search_forms_redirect_to_the_list()
+    public function test_old_lookup_pages_and_forms_go_to_the_search()
     {
+        foreach (['id', 'mobile', 'name'] as $by) {
+            $this->get('/admin/student_info_by_' . $by)->assertRedirect('/admin/student_info');
+        }
         $this->post('/admin/findUserByMobile', ['mobile' => '0171'])
-            ->assertRedirect('/admin/student_info?status=all&q=0171');
+            ->assertRedirect(route('admin.find-student', ['q' => '0171']));
         $this->post('/admin/findUserByName', ['name' => 'ab(c'])
-            ->assertRedirect('/admin/student_info?status=all&q=' . urlencode('ab(c'));
+            ->assertRedirect(route('admin.find-student', ['q' => 'ab(c']));
+        $this->post('/admin/findUserById', ['id' => ''])->assertRedirect(route('admin.find-student'));
+        $this->get(route('admin.find-student', ['q' => 'ab(c']))->assertOk();
         // The old handlers passed input to REGEXP; "ab(c" would have been a MySQL error.
         $this->get('/admin/student_info?status=all&q=' . urlencode('ab(c'))->assertOk();
     }

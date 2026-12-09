@@ -16,7 +16,7 @@ class StateChangesRequirePostTest extends TestCase
 
     const POST_ONLY = [
         'admin/enable/otpRequired/1', 'admin/disable/otpRequired/1', 'admin/student-delete/1',
-        'admin/delete/lecture-sheet/1', 'admin/delete/news/1', 'admin/delete/photos/1', 'admin/delete/book/1',
+        'admin/delete/lecture-sheet/1', 'admin/delete/news/1', 'admin/delete/book/1',
         'admin/delete/notice/1', 'admin/delete/question_bank_topic/1', 'admin/delete/question_bank_questions/1',
         'admin/delete/questions/1', 'admin/delete/modeltest/1', 'admin/delete/subject/1',
         'admin/paid/member/approve/1', 'admin/paid/member/delete/1',
