@@ -7,6 +7,12 @@
         <a href="{{ route('book.index') }}">Books</a> / Edit book
       </div>
       <div class="card-body">
+        @if (!empty($needsMigration))
+          <div class="alert alert-warning">
+            <strong>Database update needed.</strong> Book titles can be saved only after running
+            <code>php artisan migrate</code> on this server.
+          </div>
+        @endif
         <form action="{{ route('book.update', $book->id) }}" method="post" enctype="multipart/form-data">
           @csrf
           <div class="row">

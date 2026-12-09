@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Book;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class BookController extends Controller
 {
@@ -25,6 +26,7 @@ class BookController extends Controller
     		'title' => 'required|string|max:255',
     		'photo' => 'required|image|max:2048',
     	], $this->messages());
+    	if ($blocked = $this->needsMigration()) return $blocked;
 
     	Book::create([
     		'title'  => trim($request->title),
@@ -43,7 +45,8 @@ class BookController extends Controller
 
     public function edit($id){
       $book = Book::findOrFail($id);
-      return view('admin.book.edit', compact('book'));
+      $needsMigration = !Schema::hasColumn('books', 'title');
+      return view('admin.book.edit', compact('book', 'needsMigration'));
     }
 
     public function update(Request $request, $id){
@@ -52,6 +55,7 @@ class BookController extends Controller
         'title' => 'required|string|max:255',
         'photo' => 'nullable|image|max:2048',
       ], $this->messages());
+      if ($blocked = $this->needsMigration()) return $blocked;
 
       $book->title = trim($request->title);
       if ($request->hasFile('photo')) {
@@ -75,6 +79,14 @@ class BookController extends Controller
         session()->flash('error','value');
       }
       return back();
+    }
+
+    /** books.title comes from migration 2026_12_09_000002; without it, saving would be a 500 error. */
+    private function needsMigration(){
+      if (Schema::hasColumn('books', 'title')) return null;
+      return back()->withInput()->withErrors([
+        'title' => 'Book titles cannot be saved yet: the database needs updating. Please run "php artisan migrate" and try again.',
+      ]);
     }
 
     private function savePhoto(Request $request){
