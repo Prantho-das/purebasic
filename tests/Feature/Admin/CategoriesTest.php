@@ -81,4 +81,20 @@ class CategoriesTest extends TestCase
         $this->assertFalse(DB::table('batch_categories')->where('id', $free)->exists());
         $this->assertTrue(DB::table('admin_activity_log')->where('action', 'category.delete')->where('subject_id', $free)->exists());
     }
+
+    public function test_an_inactive_category_is_hidden_on_the_website()
+    {
+        $on = $this->category(['name' => 'Zz Visible category']);
+        $off = $this->category(['name' => 'Zz Hidden category', 'status' => 0]);
+        foreach ([$on, $off] as $c) {
+            DB::table('batchpackages')->insert(['batch_id' => $this->batch(), 'title' => 'Zz card ' . $c, 'batch_category' => $c,
+                'showing_status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        \Illuminate\Support\Facades\Auth::logout();
+
+        $this->get('/batches')->assertOk()->assertSee('Zz Visible category')->assertDontSee('Zz Hidden category')
+            ->assertSee('Zz card ' . $off);   // its courses stay under All courses
+        $this->get('/batches/category/' . $on)->assertOk();
+        $this->get('/batches/category/' . $off)->assertRedirect('/batches');
+    }
 }

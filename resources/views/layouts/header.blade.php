@@ -28,7 +28,7 @@
                 </a>
             </div>
             @php
-                $batchCategory = App\BatchCategory::all();
+                $batchCategory = App\BatchCategory::where('status', 1)->orderBy('name')->get(); // active categories only (Admin → Categories)
             @endphp
 
             <form action="{{ route('web.search') }}">

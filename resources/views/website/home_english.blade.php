@@ -861,7 +861,12 @@
                 </div>
                 <div class="row">
                     @php
-                        $batchCategoryData = $section->dynamic_data;
+                        // Only categories that are still active (Admin → Categories); the section stores a copy of each one.
+                        $activeCategoryIds = \App\BatchCategory::where('status', 1)->pluck('id')->all();
+                        $batchCategoryData = collect($section->dynamic_data)->filter(function ($d) use ($activeCategoryIds) {
+                            $c = (array) (((array) $d)['batch_category_data'] ?? []);
+                            return isset($c['id']) && in_array($c['id'], $activeCategoryIds);
+                        })->values();
                     @endphp
                     <div class="col-xs-12 col-sm-12 col-md-12">
                         <div class="skill-list-box">

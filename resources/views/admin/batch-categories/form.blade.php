@@ -107,7 +107,7 @@
                             <input class="form-check-input" type="checkbox" name="status" value="1" id="c-status" @if($statusOn) checked @endif>
                             <label class="form-check-label" for="c-status"><strong>Active</strong></label>
                         </div>
-                        <p class="ad-cell-sub mb-3">For your team's lists. The website shows a category as a filter link whenever it has course cards on the website, active or not.</p>
+                        <p class="ad-cell-sub mb-3">Switched off, the category is hidden on the website: no filter link on the courses page, no tab in the home page's categories section, and its page goes to All courses. Its course cards stay on the website.</p>
                         <button type="submit" class="btn btn-primary btn-block">{{ $editing ? 'Save' : 'Add category' }}</button>
                     </div>
                 </section>

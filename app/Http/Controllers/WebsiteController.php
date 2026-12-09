@@ -192,6 +192,10 @@ class WebsiteController extends Controller
 
     public function active_batches_by_category($id)
     {
+        // a switched-off category has no page of its own; its courses are still under All courses
+        if (!\App\BatchCategory::where('id', $id)->where('status', 1)->exists()) {
+            return redirect('/batches');
+        }
         return $this->coursesPage($id);
     }
 
@@ -210,9 +214,9 @@ class WebsiteController extends Controller
             $enrolledBatches = array();
         }
 
-        // Category links, only for categories that have courses on the website
+        // Category links: active categories (Admin → Categories) that have courses on the website
         $visibleIds = Batchpackage::where('showing_status', 1)->pluck('batch_category')->unique()->filter()->all();
-        $categories = \App\BatchCategory::whereIn('id', $visibleIds)->orderBy('name')->get(['id', 'name']);
+        $categories = \App\BatchCategory::where('status', 1)->whereIn('id', $visibleIds)->orderBy('name')->get(['id', 'name']);
         $category = $categoryId !== null ? \App\BatchCategory::find($categoryId) : null;
 
         return view('website.active_batch_by_category', compact('batchpackages', 'enrolledBatches', 'categories', 'category', 'categoryId'));

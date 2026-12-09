@@ -12,8 +12,9 @@ use Illuminate\Support\Str;
 
 /**
  * Course categories (batch_categories). Course cards pick one (batchpackages.batch_category); the website's
- * courses page lists every category that has visible cards as a filter link (/batches/category/{id}) and
- * does not read status. Inactive categories stay listed here so they can be switched back on. A category used by course cards,
+ * courses page lists active categories that have visible cards as filter links (/batches/category/{id}), and the
+ * home page's categories section shows active ones only. Inactive categories stay listed here so they can be
+ * switched back on. A category used by course cards,
  * or with sub-categories, can't be deleted.
  */
 class BatchCategoryController extends Controller
