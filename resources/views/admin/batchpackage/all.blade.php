@@ -1,6 +1,5 @@
 @extends('layouts.admin')
 {{-- Course cards (batchpackages): what the website shows for each batch. --}}
-@php($categories = [1 => 'Medicine', 2 => 'Dentistry', 3 => 'BCS'])
 @section('content')
     @component('admin.components.page-header', [
         'title' => 'Course cards',
@@ -59,7 +58,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>{{ $categories[$data->batch_category] ?? '—' }}</td>
+                            <td>{{ $categories[$data->batch_category] ?? 'Category #' . $data->batch_category }}</td>
                             <td>@include('admin.components.chip', $data->showing_status == 1 ? ['tone' => 'success', 'label' => 'Shown'] : ['tone' => 'neutral', 'label' => 'Hidden'])</td>
                             <td class="ad-col-actions">
                                 <a href="{{ url('/admin/batchPackage/edit/' . $data->id) }}" class="btn btn-secondary btn-sm">Edit</a>
