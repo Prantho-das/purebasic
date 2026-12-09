@@ -32,6 +32,7 @@
                             </td>
                             <td class="tabular ad-nowrap">{{ $d->created_at ? \Carbon\Carbon::parse($d->created_at)->format('j M Y') : '—' }}</td>
                             <td class="ad-col-actions">
+                                <a href="{{ route('downloads.edit', $d->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 @if($tab === 'current')
                                     <a data-post data-confirm="Archive “{{ $d->name }}”? Students will no longer see it. You can restore it later." data-confirm-label="Archive"
                                        href="{{ route('downloads.archive', $d->id) }}" class="btn btn-secondary btn-sm">Archive</a>

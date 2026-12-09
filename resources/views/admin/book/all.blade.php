@@ -26,7 +26,6 @@
                             </td>
                             <td class="tabular ad-nowrap">{{ $data->created_at ? \Carbon\Carbon::parse($data->created_at)->format('j M Y') : '—' }}</td>
                             <td class="ad-col-actions">
-                                <a href="{{ url('/admin/view/book/' . $data->id) }}" class="btn btn-secondary btn-sm">View</a>
                                 <a href="{{ route('book.edit', $data->id) }}" class="btn btn-secondary btn-sm">Edit</a>
                                 <a data-post data-confirm="Delete “{{ $data->display_name }}”? Any homepage section or menu that uses it will lose it. The cover file is kept." data-confirm-label="Delete"
                                    href="{{ url('/admin/delete/book/' . $data->id) }}" class="btn btn-secondary btn-sm">Delete</a>

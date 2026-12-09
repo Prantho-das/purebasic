@@ -548,6 +548,8 @@ Route::post('/admin/store/user', 'Admin\AdminUserController@store')->name('user.
 Route::get('/admin/books', 'VisitorController@all_books')->name('all.books');
 Route::get('/admin/books/add', 'VisitorController@add_books')->name('add.books');
 Route::post('/admin/books/uploads', 'VisitorController@store')->name('books.store');
+Route::get('/admin/books/edit/{id}', 'VisitorController@edit')->name('downloads.edit');
+Route::post('/admin/books/edit/{id}', 'VisitorController@update')->name('downloads.update');
 Route::post('/admin/books/archive/{id}', 'VisitorController@archive')->name('downloads.archive');
 Route::post('/admin/books/restore/{id}', 'VisitorController@restore')->name('downloads.restore');
 

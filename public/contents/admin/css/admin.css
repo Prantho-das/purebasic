@@ -555,6 +555,7 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 /* Category form */
 .ad-cat-image { display: flex; gap: 16px; align-items: flex-start; }
 .ad-cat-image img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ad-border); background: var(--ad-subtle); flex: 0 0 auto; }
+.ad-cat-image img.is-cover { height: 130px; }
 .ad-danger-zone { margin-top: 16px; }
 .ad-grid-main > aside > .ad-card + .ad-card { margin-top: 16px; }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\SafeUpload;
 use App\Book;
+use App\Services\Admin\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,55 +20,63 @@ class BookController extends Controller
     }
 
     public function create(){
-    	return view('admin.book.add');
+      $book = new Book(['status' => 1]);
+      $needsMigration = !Schema::hasColumn('books', 'title');
+      return view('admin.book.form', compact('book', 'needsMigration'));
     }
 
     public function store(Request $request){
     	$this->validate($request, [
     		'title' => 'required|string|max:255',
-    		'photo' => 'required|image|max:2048',
+    		'photo' => 'required|file|max:2048',
     	], $this->messages());
     	if ($blocked = $this->needsMigration()) return $blocked;
 
-    	Book::create([
-    		'title'  => trim($request->title),
-    		'name'   => $this->savePhoto($request),
-    		'status' => 1,
-    	]);
+    	$book = new Book();
+    	$book->forceFill(['title' => trim($request->title), 'name' => $this->savePhoto($request), 'status' => 1])->save();
+    	ActivityLog::record('book.create', 'books', $book->id, null, ['title' => $book->title, 'name' => $book->name]);
 
-    	session()->flash('success','value');
-    	return redirect()->route('book.index');
+    	return redirect()->route('book.edit', $book->id)->with('success', 'Book added.');
     }
 
+    /** The old read-only page; the form shows the same. */
     public function view($id){
-      $data=Book::where('id',$id)->first();
-      return view('admin.book.view',compact('data'));
+      Book::findOrFail($id);
+      return redirect()->route('book.edit', $id);
     }
 
     public function edit($id){
       $book = Book::findOrFail($id);
       $needsMigration = !Schema::hasColumn('books', 'title');
-      return view('admin.book.edit', compact('book', 'needsMigration'));
+      return view('admin.book.form', compact('book', 'needsMigration'));
     }
 
     public function update(Request $request, $id){
       $book = Book::findOrFail($id);
       $this->validate($request, [
         'title' => 'required|string|max:255',
-        'photo' => 'nullable|image|max:2048',
+        'photo' => 'nullable|file|max:2048',
       ], $this->messages());
       if ($blocked = $this->needsMigration()) return $blocked;
 
-      $book->title = trim($request->title);
+      $before = $after = [];
+      $title = trim($request->title);
+      if ($title !== (string) $book->title) {
+        $before['title'] = $book->title;
+        $after['title'] = $book->title = $title;
+      }
       if ($request->hasFile('photo')) {
-        $old = $book->name;
-        $book->name = $this->savePhoto($request);
-        $this->deletePhoto($old);
+        // The old cover file is kept on disk.
+        $before['name'] = $book->name;
+        $after['name'] = $book->name = $this->savePhoto($request);
+      }
+      if (!$after) {
+        return redirect()->route('book.edit', $id)->with('success', 'Nothing changed.');
       }
       $book->save();
+      ActivityLog::record('book.update', 'books', (int) $id, $before, $after);
 
-      session()->flash('update','value');
-      return redirect()->route('book.index');
+      return redirect()->route('book.edit', $id)->with('success', 'Saved.');
     }
 
     public function delete($id){
@@ -76,7 +85,7 @@ class BookController extends Controller
       abort_if(!$book, 404);
       \DB::table('books')->where('id', $id)->delete();
       \App\Services\Admin\ActivityLog::record('book.delete', 'books', (int) $id, (array) $book, null);
-      return back()->with('success', 'Book "' . ($book->title ?: $book->name) . '" deleted. Its image file was kept.');
+      return redirect()->route('book.index')->with('success', 'Book "' . ($book->title ?: $book->name) . '" deleted. Its image file was kept.');
     }
 
     /** books.title comes from migration 2026_12_09_000002; without it, saving would be a 500 error. */
@@ -93,20 +102,12 @@ class BookController extends Controller
       return $imageName;
     }
 
-    private function deletePhoto($name){
-      $path = public_path('uploads/book/'.$name);
-      if ($name && is_file($path)) {
-        @unlink($path);
-      }
-    }
-
     private function messages(){
       return [
         'title.required' => 'Please enter the book title.',
         'title.max'      => 'The title can be at most 255 characters.',
         'photo.required' => 'Please choose a photo for the book.',
-        'photo.image'    => 'The photo must be an image (JPG, PNG, GIF or WebP).',
-        'photo.max'      => 'The photo must be smaller than 2 MB.',
+                'photo.max'      => 'The photo must be smaller than 2 MB.',
       ];
     }
 
