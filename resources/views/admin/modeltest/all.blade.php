@@ -1,121 +1,131 @@
 @extends('layouts.admin')
+{{-- Exams (model tests): filters, counts of questions and attempts, batches. An exam that has been taken can't be deleted. --}}
+@php
+    $base = array_filter(['q' => $q, 'batch' => $batch, 'type' => $type, 'pattern' => $pattern]);
+    $fmt = function ($v) { return $v === null || $v === '' ? '—' : rtrim(rtrim(number_format((float) $v, 2), '0'), '.'); };
+@endphp
 @section('content')
-<div id="content-wrapper">
-    <div class="container-fluid py-4">
+    @component('admin.components.page-header', [
+        'title' => 'Exams',
+        'sub' => number_format($model->total()) . ' ' . str_plural('exam', $model->total()) . ($base ? ' (filtered)' : ''),
+    ])
+        <a href="{{ url('/admin/student/result') }}" class="btn btn-secondary btn-sm">All results</a>
+        <a href="{{ url('/admin/add/model') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Add exam</a>
+    @endcomponent
 
-        {{-- Page Header --}}
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="mb-0 font-weight-bold text-gray-800">
-                <i class="fas fa-file-alt mr-2"></i>All Exams
-            </h4>
-            <a href="{{ url('/admin/add/model') }}" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus mr-1"></i> Add Exam
-            </a>
-        </div>
+    @include('admin.inc.flash')
 
-        @if(session()->has('update'))
-        <script>
-            Swal.fire({ position: 'top-end', icon: 'success', title: 'Exam Updated', showConfirmButton: false, timer: 1500 });
-        </script>
-        @endif
-        @if(session()->has('delete'))
-        <script>
-            Swal.fire({ position: 'top-end', icon: 'success', title: 'Exam Deleted', showConfirmButton: false, timer: 1500 });
-        </script>
-        @endif
-
-        <div class="card shadow-sm">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h6 class="mb-0 font-weight-bold text-gray-800">Exam List</h6>
-                <span class="badge badge-primary">{{ $model->total() }} total</span>
+    <div class="ad-card">
+        <form class="ad-filters" method="get" action="{{ url('/admin/all/model') }}">
+            <div class="ad-filters__field ad-filters__field--grow">
+                <label for="f-q">Exam</label>
+                <input id="f-q" class="form-control" type="search" name="q" value="{{ $q }}" placeholder="Name or ID">
             </div>
-            <div class="card-body">
+            <div class="ad-filters__field">
+                <label for="f-batch">Batch</label>
+                <select id="f-batch" name="batch" class="form-control">
+                    <option value="">All batches</option>
+                    @foreach($currentBatches as $b)
+                        <option value="{{ $b->id }}" @if($batch == $b->id) selected @endif>{{ $b->plan }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="ad-filters__field">
+                <label for="f-type">Access</label>
+                <select id="f-type" name="type" class="form-control">
+                    <option value="">Any</option>
+                    <option value="Premium" @if($type === 'Premium') selected @endif>Premium</option>
+                    <option value="Free" @if($type === 'Free') selected @endif>Free</option>
+                    <option value="none" @if($type === 'none') selected @endif>Not set</option>
+                </select>
+            </div>
+            <div class="ad-filters__field">
+                <label for="f-pattern">Pattern</label>
+                <select id="f-pattern" name="pattern" class="form-control">
+                    <option value="">Any</option>
+                    @foreach($patterns as $p)
+                        <option value="{{ $p }}" @if($pattern === $p) selected @endif>{{ $p }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="ad-filters__actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                @if($base)<a href="{{ url('/admin/all/model') }}" class="btn btn-secondary">Clear</a>@endif
+            </div>
+        </form>
 
-                {{-- Search --}}
-                <form method="GET" action="{{ url('/admin/all/model') }}" class="mb-3">
-                    <div class="row">
-                        <div class="col-md-5">
-                            <div class="input-group">
-                                <input type="text" name="search" class="form-control"
-                                    placeholder="Search by exam name..." value="{{ request('search') }}">
-                                <div class="input-group-append">
-                                    <button class="btn btn-primary" type="submit">
-                                        <i class="fas fa-search"></i> Search
-                                    </button>
-                                    @if(request('search'))
-                                        <a href="{{ url('/admin/all/model') }}" class="btn btn-secondary">Clear</a>
-                                    @endif
+        @if($model->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-clipboard-check', 'title' => 'No exams match'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead>
+                    <tr>
+                        <th>Exam</th>
+                        <th>Batches</th>
+                        <th class="num">Marks · min</th>
+                        <th class="num">Questions</th>
+                        <th class="num">Attempts</th>
+                        <th class="ad-col-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($model as $m)
+                        @php($mb = $examBatches[$m->id] ?? collect())
+                        <tr>
+                            <td>
+                                <span class="ad-cell-main">{{ $m->name }}</span>
+                                <div class="ad-cell-sub">#{{ $m->id }} · {{ $m->exam_pattern ?: 'Regular Exam' }}
+                                    @if($m->exam_type === 'Free') · @include('admin.components.chip', ['tone' => 'info', 'label' => 'Free'])
+                                    @elseif($m->exam_type !== 'Premium') · <span class="ad-warn-text" title="exam_type is not Premium or Free">Access not set</span>@endif
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-                </form>
-
-                <div class="table-responsive">
-                    <table class="table table-bordered table-hover table-sm">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>#</th>
-                                <th>Exam Name</th>
-                                <th>Total Marks</th>
-                                <th>Exam Time</th>
-                                <th>Created At</th>
-                                <th class="text-center">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($model as $data)
-                            <tr>
-                                <td>{{ $data->id }}</td>
-                                <td>{{ str_limit($data->name, 40) }}</td>
-                                <td>{{ $data->exam_in_minutes }}</td>
-                                <td>{{ $data->ex_time }}</td>
-                                <td>{{ $data->created_at ? \Carbon\Carbon::parse($data->created_at)->format('d M Y') : '—' }}</td>
-                                <td class="text-center" style="white-space:nowrap;">
-                                    <a href="{{ url('/admin/questions/' . $data->id) }}" class="btn btn-secondary btn-sm" title="Questions">
-                                        <i class="fas fa-clipboard-list"></i>
-                                    </a>
-                                    <a href="{{ url('/admin/edit/modeltest/' . $data->id) }}" class="btn btn-info btn-sm" title="Edit">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </a>
-                                    <a href="{{ url('/admin/view/' . $data->id) }}" class="btn btn-primary btn-sm" title="View">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="{{ url('/admin/solve/' . $data->id) }}" class="btn btn-warning btn-sm" title="Solve">
-                                        <i class="fas fa-check-circle"></i>
-                                    </a>
-                                    <a href="{{ url('/admin/result/' . $data->id) }}" class="btn btn-success btn-sm" title="Result">
-                                        <i class="fas fa-chart-bar"></i>
-                                    </a>
-                                    <a data-post href="{{ url('/admin/delete/modeltest/' . $data->id) }}" class="btn btn-danger btn-sm" title="Delete"
-                                       onclick="return confirm('Delete this exam?')">
-                                        <i class="fas fa-trash"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-3">No exams found.</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-
-                {{-- Pagination --}}
-                <div class="d-flex justify-content-between align-items-center mt-3">
-                    <small class="text-muted">
-                        Showing {{ $model->firstItem() }}–{{ $model->lastItem() }} of {{ $model->total() }} exams
-                    </small>
-                    {{ $model->links() }}
-                </div>
-
+                            </td>
+                            <td>
+                                @if($mb->isEmpty())
+                                    <span class="ad-warn-text">None</span>
+                                @else
+                                    @foreach($mb->take(2) as $x)
+                                        <div class="ad-nowrap">{{ $batchNames[$x->membershipe_id] ?? 'Batch #' . $x->membershipe_id }}</div>
+                                    @endforeach
+                                    @if($mb->count() > 2)<div class="ad-cell-sub" title="{{ $mb->slice(2)->map(function ($x) use ($batchNames) { return $batchNames[$x->membershipe_id] ?? '#' . $x->membershipe_id; })->implode(', ') }}">+{{ $mb->count() - 2 }} more</div>@endif
+                                @endif
+                            </td>
+                            <td class="num tabular ad-nowrap">{{ $fmt($m->exam_in_minutes) }} · {{ $fmt($m->ex_time) }}</td>
+                            <td class="num">
+                                <a href="{{ url('/admin/questions/' . $m->id) }}" @if(!$m->questions) class="ad-warn-text" title="No questions yet" @endif>{{ number_format($m->questions) }}</a>
+                            </td>
+                            <td class="num">
+                                @if($m->attempts)<a href="{{ route('admin.point_lint', $m->id) }}">{{ number_format($m->attempts) }}</a>
+                                @else<span class="ad-zero">0</span>@endif
+                            </td>
+                            <td class="ad-col-actions">
+                                <a href="{{ url('/admin/edit/modeltest/' . $m->id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                <div class="dropdown d-inline-block">
+                                    <button type="button" class="btn btn-secondary btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">More</button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        <a class="dropdown-item" href="{{ url('/admin/questions/' . $m->id) }}">Questions</a>
+                                        <a class="dropdown-item" href="{{ url('/admin/view/' . $m->id) }}">Preview</a>
+                                        <a class="dropdown-item" href="{{ url('/admin/solve/' . $m->id) }}">Solve sheet</a>
+                                        <a class="dropdown-item" href="{{ route('admin.point_lint', $m->id) }}">Results</a>
+                                        @if(!$m->attempts)
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item text-danger" data-post data-confirm="Delete “{{ $m->name }}”? Nobody has taken it yet. Its {{ $m->questions }} questions stay in the database." data-confirm-label="Delete"
+                                               href="{{ url('/admin/delete/modeltest/' . $m->id) }}">Delete</a>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
             </div>
-        </div>
-
+        @endif
+        @if($model->hasPages())
+            <div class="ad-pager">
+                <span class="tabular">{{ number_format($model->firstItem()) }}–{{ number_format($model->lastItem()) }} of {{ number_format($model->total()) }}</span>
+                {{ $model->links() }}
+            </div>
+        @endif
     </div>
-</div>
-<a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-</a>
 @endsection

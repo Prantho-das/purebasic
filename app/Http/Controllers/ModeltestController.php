@@ -22,16 +22,52 @@ class ModeltestController extends Controller
     }
 
 // all model test
+    /** Exam list: search, batch, type and pattern filters; question, attempt and batch counts per exam. */
     public function allmodel(Request $request)
     {
-        $model = Modeltest::where('status', 1)->where('subject', null)
-            ->when($request->search, function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%');
+        $q = trim((string) $request->query('q', $request->query('search', '')));
+        $batch = ctype_digit((string) $request->query('batch')) ? (int) $request->query('batch') : null;
+        $type = in_array($request->query('type'), ['Premium', 'Free', 'none'], true) ? $request->query('type') : '';
+        $pattern = mb_substr(trim((string) $request->query('pattern', '')), 0, 100);
+
+        $model = DB::table('modeltests as m')
+            ->where('m.status', 1)->whereNull('m.subject')
+            ->when($q !== '', function ($w) use ($q) {
+                $w->where(function ($x) use ($q) {
+                    $x->where('m.name', 'like', '%' . addcslashes($q, '%_\\') . '%');
+                    if (ctype_digit($q)) {
+                        $x->orWhere('m.id', (int) $q);
+                    }
+                });
             })
-            ->orderBy('id', 'desc')
-            ->paginate(20)
-            ->appends(request()->query());
-        return view('admin.modeltest.all', compact('model'));
+            ->when($batch, function ($w) use ($batch) {
+                $w->whereExists(function ($x) use ($batch) {
+                    $x->select(DB::raw(1))->from('modeltest_batches as mb')->whereColumn('mb.modeltest_id', 'm.id')->where('mb.membershipe_id', $batch);
+                });
+            })
+            ->when($type === 'none', function ($w) {
+                $w->whereNotIn('m.exam_type', ['Premium', 'Free']);
+            })
+            ->when($type === 'Premium' || $type === 'Free', function ($w) use ($type) {
+                $w->where('m.exam_type', $type);
+            })
+            ->when($pattern !== '', function ($w) use ($pattern) {
+                $w->where('m.exam_pattern', $pattern);
+            })
+            ->select('m.id', 'm.name', 'm.exam_type', 'm.exam_pattern', 'm.exam_in_minutes', 'm.ex_time', 'm.created_at')
+            ->selectSub(DB::table('questions as qn')->selectRaw('count(*)')->whereColumn('qn.modeltest_id', 'm.id'), 'questions')
+            ->selectSub(DB::table('modeltest_answers as a')->selectRaw('count(*)')->whereColumn('a.modeltest_id', 'm.id'), 'attempts')
+            ->orderBy('m.id', 'desc')
+            ->paginate(50);
+        $model->appends(array_filter(['q' => $q, 'batch' => $batch, 'type' => $type, 'pattern' => $pattern]));
+
+        $ids = $model->pluck('id')->all();
+        $examBatches = $ids ? DB::table('modeltest_batches')->whereIn('modeltest_id', $ids)->get(['modeltest_id', 'membershipe_id'])->groupBy('modeltest_id') : collect();
+        $batchNames = DB::table('memberships')->pluck('plan', 'id');
+        $currentBatches = DB::table('memberships')->where('status', 1)->orderBy('id', 'desc')->get(['id', 'plan']);
+        $patterns = DB::table('modeltests')->where('status', 1)->whereNotNull('exam_pattern')->distinct()->orderBy('exam_pattern')->pluck('exam_pattern');
+
+        return view('admin.modeltest.all', compact('model', 'q', 'batch', 'type', 'pattern', 'examBatches', 'batchNames', 'currentBatches', 'patterns'));
     }
 
     // questions
@@ -406,16 +442,23 @@ class ModeltestController extends Controller
         }
     }
 
+    /**
+     * Delete an exam only while nobody has taken it: results and attempts point to it and are kept.
+     * (Archiving would not hide it: the student pages load exams without checking status.)
+     */
     public function deletetest($id)
     {
-        $delete = Modeltest:: where('status', 1)->where('id', $id)->delete();
-        if ($delete) {
-            session()->flash('delete', 'value');
-            return back();
-        } else {
-            session()->flash('error', 'value');
-            return back();
+        $m = DB::table('modeltests')->where('status', 1)->where('id', $id)->first();
+        abort_if(!$m, 404);
+        $attempts = DB::table('modeltest_answers')->where('modeltest_id', $id)->count()
+            + DB::table('attent_modeltests')->where('modeltest_id', $id)->count();
+        if ($attempts > 0) {
+            return back()->with('error', '"' . $m->name . '" has been taken by students, so it can\'t be deleted: its results would lose their exam.');
         }
+        DB::table('modeltests')->where('id', $id)->delete();
+        \App\Services\Admin\ActivityLog::record('exam.delete', 'modeltests', (int) $id, (array) $m, null);
+
+        return back()->with('success', '"' . $m->name . '" deleted.');
     }
 
     public function validateQuestionsOptions()

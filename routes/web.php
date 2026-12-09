@@ -306,9 +306,9 @@ Route::get('/admin/analytics/subjects', 'AdminController@analyticsSubjects');
 Route::get('/admin/analytics/lectures', 'AdminController@analyticsLectures');
 Route::post('/admin/student-delete/{id}', 'AdminController@student_delete')->name('s.delete');
 Route::get('/admin/exam-wise-result', 'AdminController@point')->name('admin.point');
-Route::get('/admin/exam-wise-result/{id}', 'AdminController@point_lint')->name('admin.point_lint');
+Route::get('/admin/exam-wise-result/{id}', 'Admin\\ResultsController@exam')->where('id', '[0-9]+')->name('admin.point_lint');
 Route::get('/admin/search', 'AdminController@search')->name('search');
-Route::get('/admin/student/result', 'AdminController@student_result')->name('result');
+Route::get('/admin/student/result', 'Admin\\ResultsController@index')->name('result');
 Route::get('/admin/student/ex/result', 'AdminController@student_ex_result')->name('exam.wish.result');
 Route::get('/admin/student/vie/result/{id}', 'AdminController@m_view')->name('exam.wish.view');
 Route::get('/admin/student/view/result', 'AdminController@res_view')->name('exam.res_view.view');
@@ -401,11 +401,11 @@ Route::post('/admin/update/question_bank_topic', 'QuestionBankController@testUpd
 Route::post('/admin/delete/question_bank_topic/{id}', 'QuestionBankController@deletetest');
 
 Route::get('/admin/question_bank_questions/{id}', 'QuestionBankController@all_questions');
-Route::get('/admin/edit/question_bank_questions/{id}', 'QuestionBankController@edit_questions')->name('edit.question');
-Route::post('/admin/delete/question_bank_questions/{id}', 'QuestionBankController@delete_questions')->name('delete.question');
-Route::post('/admin/edit/question_bank_questions/{id}', 'QuestionBankController@edit_submit_questions')->name('edit.submit.question');
-Route::get('/admin/add/question_bank_questions/{id}', 'QuestionBankController@add_questions')->name('add.question');
-Route::post('/admin/add/question_bank_questions/{id}', 'QuestionBankController@add_submit_questions')->name('add.question.submit');
+Route::get('/admin/edit/question_bank_questions/{id}', 'QuestionBankController@edit_questions')->name('qb.edit.question');
+Route::post('/admin/delete/question_bank_questions/{id}', 'QuestionBankController@delete_questions')->name('qb.delete.question');
+Route::post('/admin/edit/question_bank_questions/{id}', 'QuestionBankController@edit_submit_questions')->name('qb.edit.submit.question');
+Route::get('/admin/add/question_bank_questions/{id}', 'QuestionBankController@add_questions')->name('qb.add.question');
+Route::post('/admin/add/question_bank_questions/{id}', 'QuestionBankController@add_submit_questions')->name('qb.add.question.submit');
 
 Route::get('/admin/solve/question_bank_topic/{id}', 'QuestionBankController@solve');
 

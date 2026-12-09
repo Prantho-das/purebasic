@@ -25,7 +25,11 @@ class QuestionBankController extends Controller
 // all model test
     public function question_bank()
     {
-        $model = QuestionBank:: where('status', 1)->orderBy('id', 'desc')->get();
+        $model = \DB::table('question_bank_groups as g')->where('g.status', 1)
+            ->select('g.*')
+            ->selectSub(\DB::table('question_bank_questions as q')->selectRaw('count(*)')->whereColumn('q.question_bank_id', 'g.id'), 'questions')
+            ->orderBy('g.subject')->orderBy('g.chapter')->orderBy('g.serial')->orderBy('g.id')
+            ->get();
         return view('admin.question_bank.all', compact('model'));
     }
 
@@ -33,6 +37,7 @@ class QuestionBankController extends Controller
     public function all_questions($id)
     {
         $group = QuestionBank:: where('id', $id)->get();
+        abort_if($group->isEmpty(), 404);
         $question = QuestionBankQuestion::where('question_bank_id', $id)->get();
         return view('admin.question_bank_question.all', compact('question', 'id', 'group'));
     }
@@ -394,16 +399,18 @@ class QuestionBankController extends Controller
         }
     }
 
+    /** Delete a topic only while it has no questions (the student pages ignore status, so there is no archive). */
     public function deletetest($id)
     {
-        $delete = QuestionBank::where('status', 1)->where('id', $id)->delete();
-        if ($delete) {
-            session()->flash('delete', 'value');
-            return back();
-        } else {
-            session()->flash('error', 'value');
-            return back();
+        $g = \DB::table('question_bank_groups')->where('status', 1)->where('id', $id)->first();
+        abort_if(!$g, 404);
+        $n = \DB::table('question_bank_questions')->where('question_bank_id', $id)->count();
+        if ($n > 0) {
+            return back()->with('error', '"' . $g->name . '" still has ' . $n . ' ' . str_plural('question', $n) . '. Delete or move them first.');
         }
+        \DB::table('question_bank_groups')->where('id', $id)->delete();
+        \App\Services\Admin\ActivityLog::record('question_bank_topic.delete', 'question_bank_groups', (int) $id, (array) $g, null);
+        return back()->with('success', 'Topic "' . $g->name . '" deleted.');
     }
 
     public function validateQuestionsOptions()

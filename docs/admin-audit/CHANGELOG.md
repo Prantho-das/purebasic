@@ -334,6 +334,34 @@ No migration. No row is deleted any more on these screens.
 * **Note for the owner:** if every lecture of a subject in a batch is archived, the student site can still show that subject heading with an empty list, because its subject list is built without the status check. It's a student-side query, so it's left as it is.
 * **Roll back:** revert the commit. Archived rows keep status 0; restore them first if wanted.
 
+## 2026-12-09: Phase 4 step 4b: Exams, Results, Question bank
+
+No migration.
+
+* **Exams** (`/admin/all/model`):
+  * Filters: name or ID, batch, access (Premium/Free/not set), pattern. Pages of 50.
+  * Per exam: batches, marks and minutes, **question count** (zero is flagged), **attempt count** (links to that exam's results).
+  * Actions: Edit, plus a "More" menu (Questions, Preview, Solve sheet, Results, Delete). Replaces six unlabelled icon buttons.
+  * Exams in no batch, and exams whose access is neither Premium nor Free (248 have `0`), are flagged.
+* **Exam delete is refused once anyone has taken the exam** (`modeltest_answers` or `attent_modeltests`), so results never lose their exam.
+  * An untaken exam can still be deleted, after a confirmation. The full row is saved in the activity log.
+  * Archiving wasn't used: the student pages load exams without checking `status`, so an "archived" exam would stay visible.
+* **Results** (`/admin/student/result`, new `Admin\ResultsController`):
+  * Paginated, newest first, filtered by student, exam and date range. Score shows points of marks with right, wrong and skipped counts.
+  * The old page loaded all 18,898 attempts and ran two queries per row, about 37,000 queries per visit.
+* **Exam results** (`/admin/exam-wise-result/{id}`): attempts, number of students, average and highest score, then a ranked list (100 per page). The exam list's "Results" links here, not to the student-styled page.
+* **Question bank:**
+  * The topic list shows question counts.
+  * A topic is deleted only when it has no questions (student pages ignore its status). The deletion is logged.
+  * A missing topic now gives a 404 instead of a 500.
+  * The question bank's five route names no longer clash with the exam routes (`qb.*`). No view used them by name.
+* **Checked:**
+  * Tests: 93 tests, 508 assertions, all passing. New `ExamScreensTest` (6 tests): exam filters and counts; delete refused with answers or attendance; untaken exam deleted and logged; results filters (student, exam, dates); ranking and summary; question-bank topic delete guard; 404s.
+  * Smoke unchanged.
+* **For the owner:**
+  * Hiding an exam or question-bank topic from students without deleting it would need the student pages to check `status`. That's a student-side change, not made here.
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

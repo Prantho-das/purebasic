@@ -1,65 +1,68 @@
 @extends('layouts.admin')
+{{-- Every exam attempt, newest first; filter by student, exam and date. --}}
 @section('content')
-<div id="content-wrapper">
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                <i class="fas fa-book"></i>  
-                All Exam Result
-              </div>
-          </div>
-          <div class="card-body">
-            <div class="row">
-              <div class="col-md-12">
-              <div class="table-responsive">
-                <table id="dataTable" class="table table-bordered" style="text-transform: capitalize;"  width="100%">
+    @component('admin.components.page-header', [
+        'title' => 'Results',
+        'sub' => number_format($results->total()) . ' ' . str_plural('attempt', $results->total()) . ($examName ? ' · ' . $examName : '') . (($q !== '' || $from || $to) ? ' (filtered)' : ''),
+    ])
+        @if($exam)<a href="{{ route('admin.point_lint', $exam) }}" class="btn btn-secondary btn-sm">Ranked list for this exam</a>@endif
+    @endcomponent
+
+    <div class="ad-card">
+        <form class="ad-filters" method="get" action="{{ url('/admin/student/result') }}">
+            @if($exam)<input type="hidden" name="exam" value="{{ $exam }}">@endif
+            <div class="ad-filters__field ad-filters__field--grow">
+                <label for="f-q">Student</label>
+                <input id="f-q" class="form-control" type="search" name="q" value="{{ $q }}" placeholder="ID, name, e-mail or mobile">
+            </div>
+            <div class="ad-filters__field">
+                <label for="f-from">From</label>
+                <input id="f-from" class="form-control" type="date" name="from" value="{{ $from }}">
+            </div>
+            <div class="ad-filters__field">
+                <label for="f-to">To</label>
+                <input id="f-to" class="form-control" type="date" name="to" value="{{ $to }}">
+            </div>
+            <div class="ad-filters__actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                @if($q !== '' || $from || $to || $exam)<a href="{{ url('/admin/student/result') }}" class="btn btn-secondary">Clear</a>@endif
+            </div>
+        </form>
+
+        @if($results->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-poll', 'title' => 'No results match'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
                     <thead>
-                        <tr role="row">
-                             <th>SL</th>
-                            <th>Student Id</th>
-							 <th>Name</th>
-                            <th>Exam name</th>
-                            <th>Date</th>
-                            <th>Total marks</th>
-                            <th>Obtained marks</th>
-                        </tr>
+                    <tr>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Taken</th>
+                        <th class="num">Score</th>
+                    </tr>
                     </thead>
                     <tbody>
-                     @foreach($result as $key=>$data) 
-                        @php 
-                            $modeltest = App\Modeltest:: where('id',$data->modeltest_id)->first(); 
-                        @endphp 
-                            @if($modeltest)
-                            <tr>
-                                <td>{{$key+1}}</th>
-                                @php
-                                    $student=App\Student::where('id',$data->student_id)->first();
-                                @endphp
-						@if($student)
-                                <td>{{$student->student_id}}</td>
-								<td>{{$student->name}}</td>
-                                <td>{{$modeltest->name}}</td>
-                                <td>{{$data->created_at}}</td>
-                                <td>{{$modeltest->exam_in_minutes}}</td>
-                                <td>{{$data->point}}</td>
-						@endif
-                            </tr>
-                            @endif 
-                        @endforeach
+                    @foreach($results as $r)
+                        <tr>
+                            <td>
+                                <a class="ad-cell-main" href="{{ url('/admin/student_info/' . $r->student_id) }}">{{ $r->student_name ?: 'Student #' . $r->student_id }}</a>
+                                <div class="ad-cell-sub tabular">#{{ $r->student_id }}@if($r->student_code) · {{ $r->student_code }}@endif</div>
+                            </td>
+                            <td><a href="{{ route('admin.point_lint', $r->modeltest_id) }}">{{ $r->exam_name }}</a></td>
+                            <td class="tabular ad-nowrap">{{ \Carbon\Carbon::parse($r->created_at)->format('j M Y') }}<div class="ad-cell-sub">{{ \Carbon\Carbon::parse($r->created_at)->format('H:i') }}</div></td>
+                            <td class="num">@include('admin.result._score', ['r' => $r, 'marks' => $r->marks])</td>
+                        </tr>
+                    @endforeach
                     </tbody>
                 </table>
-              </div>
-              </div>
             </div>
-          </div>
-          <div class="card-footer small text-muted"></div>
-        </div>
-      </div>
+        @endif
+        @if($results->hasPages())
+            <div class="ad-pager">
+                <span class="tabular">{{ number_format($results->firstItem()) }}–{{ number_format($results->lastItem()) }} of {{ number_format($results->total()) }}</span>
+                {{ $results->links() }}
+            </div>
+        @endif
     </div>
-  </div>
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection
