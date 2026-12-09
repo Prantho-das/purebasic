@@ -168,6 +168,50 @@ No database change. Every admin page gets the new frame; the content of each pag
   * Tests: 45 tests, 199 assertions, all passing. New `AdminShellTest`: current page and title, every sidebar link is a real GET route that highlights itself, search by ID, name, e-mail and +880 mobile, literal wildcards, empty query.
 * **Roll back:** revert the commit. No data is involved.
 
+## 2026-12-09: Local mail setting
+
+* The local `.env` had `MAIL_FROM_ADDRESS=mail.purebasic.com.bd`, a host name rather than an e-mail address, so e-mailed login codes failed. It now uses the SMTP account's own address. `.env` is not in git; **production's `.env` must be checked and fixed by hand.**
+
+## 2026-12-09: Phase 4, step 1 (dashboard and enrolment list)
+
+No database change; read-only queries only.
+
+* **One definition per filter:** `app/Services/Admin/EnrolmentFilters.php` defines pending, active, ending in 7 days, subscription over, approved and rejected, plus batch, request age and student search. The dashboard counts with it and the enrolment list shows rows with it, so a tile's number is always the row count of the list it opens. "Active" uses the same rule as payment approval: approved, with an end date in the future.
+* **Dashboard** (`admin/index.blade.php`, `DashboardStats`):
+  * Four tiles:
+    * **Waiting for approval:** last 30 days, with the oldest request's age; amber when older than 2 days.
+    * **Active subscriptions:** with the number of students.
+    * **New requests, 30 days:** compared with the 30 days before ("was N" when that base is under 5); amber on a drop of 30% or more from a base of at least 20.
+    * **Ending in 7 days.**
+  * A weekly chart of requests over 12 weeks; the current, unfinished week is dashed.
+  * A "Needs action" panel with a link beside each item.
+  * A batch table (active, ending, pending, new, approved in total), each number a link to its rows. Phone and WhatsApp lists are in each row; "Current" or "All" batches.
+  * Numbers are read live on every load, with no cache.
+  * **Not shown:** the money tiles, until you decide which column counts as money received.
+  * **Why the 30-day window:** the local copy has 1,222 pending rows going back to 2022, nearly all abandoned sign-ups. The tile counts the last 30 days; the older ones are listed separately and labelled.
+  * The test student login code is still shown (your earlier decision), in the panel footer.
+* **Enrolment list** (`batch_student/index.blade.php`):
+  * Filters are in the URL, so a list can be bookmarked and linked to.
+  * Status tabs show counts, and switching tab keeps the other filters.
+  * Search by student ID, name, e-mail or mobile; filter by batch and by request age.
+  * 50 rows per page, server-side. The old view loaded every row into the browser.
+  * The old red due rows are now an amber due amount.
+  * Approve, Reject, Deactivate and Activate buttons, each behind the confirm dialog. After an action you return to the same filtered list (only when you came from it on this site).
+  * The old POST filter form redirects to the same list as a link.
+  * `batch_student/all_ajax.blade.php` is no longer used; it is left for the Phase 5 clean-up.
+* **Checked:**
+  * Screenshots at 1440, 1024 and 390 px, with today's date (the local data ends in April, so recent counts are 0 and the empty chart shows a message) and with the clock set to 20 April 2026 (busy state).
+  * The Active list shows 46 rows, the same as a direct SQL count.
+  * All 82 admin GET pages: same result as before (2 pages need tables the local copy lacks).
+* **Tests:** 51 tests, 239 assertions, all passing. New `DashboardTest`:
+  * A fixed fixture gives the expected numbers.
+  * Every tile equals the row count of its list, and the per-batch counts match.
+  * The dashboard shows no phone numbers, tokens or money.
+  * Student search with +880.
+  * The old form redirects.
+  * Actions return to the filtered list, and never to another site.
+* **Roll back:** revert the commit.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

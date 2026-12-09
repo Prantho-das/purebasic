@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BatchStudent;
 use App\Services\Admin\AdminActionException;
+use App\Services\Admin\EnrolmentFilters;
 use App\Services\Admin\EnrolmentService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -20,57 +21,54 @@ class BatchStudentController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    /**
+     * Enrolment list, filtered by URL (?status=&batch=&age=&q=) so the dashboard can link to
+     * exactly the rows it counts. Filters are defined once in EnrolmentFilters.
+     */
+    public function index(Request $request)
     {
-        $showReport = 0;
+        $filters = EnrolmentFilters::fromInput($request->query());
+        if (!isset($filters['status']) && !$request->has('status')) {
+            $filters['status'] = 'pending';
+        }
 
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('id', 'desc')
-            ->get();
+        $items = EnrolmentFilters::apply(BatchStudent::query(), $filters)
+            ->with(['student:id,name,mobile,email', 'course:id,plan'])
+            ->orderBy('batch_students.id', 'desc')
+            ->paginate(50)
+            ->appends($filters + ['status' => '']);   // keep status= even when empty ("All")
 
-       // $items  = BatchStudent::where('status',1)->orderByRaw('FIELD(enroll_status,0) desc')->orderBy('id', 'desc')->get();
-        return view('admin.batch_student.all_ajax', compact('batchData', 'showReport'));
+        // Count per status tab, with the other filters kept.
+        $others = $filters;
+        unset($others['status']);
+        $tabs = [];
+        foreach (array_merge(['' => 'All'], EnrolmentFilters::STATUSES) as $key => $label) {
+            if ($key === 'approved') {
+                continue;
+            }
+            $tabs[$key] = [
+                'label' => $key === 'rejected' ? 'Rejected' : ($key === 'expired' ? 'Over' : ($key === 'expiring' ? 'Ending 7 d' : $label)),
+                'count' => EnrolmentFilters::apply(DB::table('batch_students'), $others + ($key ? ['status' => $key] : []))->count(),
+                'url' => url('/admin/batch_student') . '?' . http_build_query($others + ['status' => $key]),
+            ];
+        }
+
+        $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
+
+        return view('admin.batch_student.index', compact('items', 'filters', 'tabs', 'batchData'));
     }
 
-    public function loadData (Request $request)
+    /** The old POST filter form: same filters, as a bookmarkable GET list. */
+    public function loadData(Request $request)
     {
-        $batchId = $request->batch_id;
-        $enrollStatus = $request->enroll_id;
-        $showReport = 1;
-
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('id', 'desc')
-            ->get();
-
-        if ($enrollStatus != null)
-        {
-            $items  = BatchStudent::where('enroll_status',$enrollStatus)->orderBy('id', 'desc')->get();
-        }
-
-        if ($batchId != null)
-        {
-            $items  = BatchStudent::where('batch_id',$batchId)->orderBy('id', 'desc')->get();
-        }
-
-        if ($batchId != null and $enrollStatus != null)
-        {
-            $items  = BatchStudent::where('batch_id',$batchId)->where('enroll_status', $enrollStatus)->orderBy('id', 'desc')->get();
-        }
-
-        if ($batchId == null and $enrollStatus == null)
-        {
-            $showReport = 0;
-        }
-
-        return view('admin.batch_student.all_ajax', compact('items', 'batchData', 'showReport'));
-
+        $status = ['0' => 'pending', '1' => 'approved', '2' => 'rejected'];
+        $q = array_filter([
+            'batch' => $request->input('batch_id'),
+            'status' => isset($status[(string) $request->input('enroll_id')]) ? $status[(string) $request->input('enroll_id')] : '',
+        ]);
+        return redirect(url('/admin/batch_student') . '?' . http_build_query($q + ['status' => '']));
     }
-    
-    
-    
-    
+
     public function enrolledData ($batchId)
     {
 
@@ -150,10 +148,21 @@ class BatchStudentController extends Controller
         try {
             $message = $enrolments->change($id, $action);
         } catch (AdminActionException $e) {
-            return redirect('admin/batch_student')->with('error', $e->getMessage());
+            return redirect($this->listUrl())->with('error', $e->getMessage());
         }
 
-        return redirect('admin/batch_student')->with('success', $message);
+        return redirect($this->listUrl())->with('success', $message);
+    }
+
+    /** Back to the filtered enrolment list the action came from; otherwise the plain list. */
+    private function listUrl()
+    {
+        $list = url('/admin/batch_student');
+        $previous = url()->previous();
+        if ($previous === $list || strpos($previous, $list . '?') === 0) {
+            return $previous;
+        }
+        return 'admin/batch_student';
     }
 
     /**

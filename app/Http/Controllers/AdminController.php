@@ -26,24 +26,19 @@ class AdminController extends Controller
         $this->middleware('auth');
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $batchIds = Batchpackage::orderBy('updated_at', 'desc')->get(['batch_id', 'title']);
+        $stats = new \App\Services\Admin\DashboardStats();
+        $showAll = $request->query('batches') === 'all';
 
-        // One grouped query instead of one COUNT per batch (that was a full table scan each time).
-        $enrolled = BatchStudent::where('enroll_status', 1)
-            ->groupBy('batch_id')
-            ->selectRaw('batch_id, COUNT(*) as total')
-            ->pluck('total', 'batch_id');
+        $summary = $stats->summary();
+        $weeks = $stats->weekly();
+        $batches = $stats->batches($showAll);
 
-        $batchArray = [];
-        foreach ($batchIds as $batchId) {
-            $batchArray[] = [$batchId['batch_id'], $batchId['title'], (int) ($enrolled[$batchId['batch_id']] ?? 0)];
-        }
-        
+        // Login code of the office's test student account (kept on purpose, admin-only).
         $otp = Student::where('id', 3074)->value('otp');
 
-        return view('admin.index', compact('batchIds','batchArray', 'otp'));
+        return view('admin.index', compact('summary', 'weeks', 'batches', 'showAll', 'otp'));
     }
 
 
