@@ -66,7 +66,7 @@
 
 
 </script>
-                
-
+</div>
+</div>
 @endsection
 

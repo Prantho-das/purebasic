@@ -83,12 +83,11 @@
             </header>
 
             <main id="ad-main" class="ad-content" tabindex="-1">
-                {{-- .ad-page absorbs the one stray </div> that many legacy views still emit (it used to
-                     close SB Admin's #wrapper). It is deliberately left without a closing tag: </main>
-                     closes it either way, so a stray </div> can never reach the shell's own divs.
-                     Remove this once every view is rebuilt (Phase 5 clean-up). --}}
+                {{-- Every admin view's content section balances its own <div>s
+                     (checked by tests/Feature/Admin/AdminShellTest). --}}
                 <div class="ad-page">
                     @yield('content')
+                </div>
             </main>
 
             <footer class="ad-footer">© {{ date('Y') }} Purebasic.com.bd</footer>

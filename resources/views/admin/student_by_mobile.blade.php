@@ -51,7 +51,7 @@
     };
 
 </script>
-                
-
+</div>
+</div>
 @endsection
 

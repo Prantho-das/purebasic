@@ -77,4 +77,26 @@ class AdminShellTest extends TestCase
     {
         $this->get('/admin/find-student?q=')->assertRedirect('/admin/student_info');
     }
+    /** The layout closes .ad-page itself, so a view must not leave a <div> open or close one too many. */
+    public function test_every_admin_view_balances_its_divs()
+    {
+        $bad = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views/admin')));
+        foreach ($it as $file) {
+            if (substr($file->getFilename(), -10) !== '.blade.php') {
+                continue;
+            }
+            $src = file_get_contents($file->getPathname());
+            if (!preg_match("/@extends\(\s*['\"]layouts\.admin['\"]/", $src)
+                || !preg_match("/@section\(\s*['\"]content['\"]\s*\)(.*?)@(endsection|stop)/s", $src, $m)) {
+                continue;
+            }
+            $body = preg_replace(['/\{\{--.*?--\}\}/s', '/<script\b.*?<\/script>/is', '/<!--.*?-->/s'], '', $m[1]);
+            $diff = preg_match_all('/<div\b/i', $body) - preg_match_all('/<\/div\s*>/i', $body);
+            if ($diff !== 0) {
+                $bad[] = str_replace(resource_path('views') . DIRECTORY_SEPARATOR, '', $file->getPathname()) . ' (' . sprintf('%+d', $diff) . ')';
+            }
+        }
+        $this->assertSame([], $bad, 'Views with unbalanced <div>s');
+    }
 }

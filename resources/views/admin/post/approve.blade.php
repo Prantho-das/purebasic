@@ -98,7 +98,7 @@
 </div><!-- .content -->
 
 
-</div><!-- /#right-panel -->
+<!-- /#right-panel -->
 
 <!-- Right Panel -->
     @endsection

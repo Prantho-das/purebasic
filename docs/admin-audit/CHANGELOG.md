@@ -432,7 +432,8 @@ Entries for each implemented change will be added here with: what changed, files
 ## 2026-12-09: Phase 5 (clean-up, part 1)
 
 * Removed 42 admin Blade views that no route or include reached any more, and the AdminController / BannerController methods that only served them. No route, table or data changed.
-* Not done yet: the stray `</div>` tags in about 80 legacy views. The layout still leaves `.ad-page` open to tolerate them; it renders correctly.
+* Stray and missing `</div>` tags fixed in 80 legacy views: 75 had one extra close at the end (left over from SB Admin's `#wrapper`), and 5 left one or two divs open. The fix was checked page by page: the source counts matched the rendered output for all 71 admin pages that could be rendered, and the rendered DOM is the same as before.
+* The layout now closes `.ad-page` itself; the old workaround comment is gone. A new test (`AdminShellTest::test_every_admin_view_balances_its_divs`) fails if an admin view's content section leaves a `<div>` open or closes one too many.
 
 ## 2026-12-09: Roles, permissions and the admin activity log
 

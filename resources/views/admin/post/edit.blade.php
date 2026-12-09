@@ -129,6 +129,6 @@
             </div>
           </div>
     </div><!-- .animated -->
-</div><!-- .content -->
+<!-- .content -->
 
  @endsection

@@ -27,6 +27,6 @@
           </div>
     </div><!-- .animated -->
 </div><!-- .content -->
-</div>
+
 
 @endsection

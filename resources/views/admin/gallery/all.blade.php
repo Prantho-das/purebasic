@@ -54,7 +54,7 @@
 </div><!-- .content -->
 
 
-</div><!-- /#right-panel -->
+<!-- /#right-panel -->
  <!-- <a href="{{url('/admin/view-photos/'.$data->id)}}" title="Edit"><i class="fa fa-plus btn btn-primary"></i></a> -->
                                             <!-- <a href="{{url('/admin/delete-photos/'.$data->id)}}" title="Delete"><i class="fa fa-trash btn btn-danger"></i></a> -->
     @endsection
