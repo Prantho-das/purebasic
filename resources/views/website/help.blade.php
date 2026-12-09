@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Help & tutorials (/help). Text: Admin → CMS → Pages → Help & tutorials. Videos and questions: Admin → Help. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     // YouTube id from youtu.be/ID, watch?v=ID, embed/ID or shorts/ID
@@ -54,7 +54,7 @@
                             <summary>{{ $faq->title }}
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
                             </summary>
-                            <div class="sp-faq__body">{!! nl2br(e($faq->details)) !!}</div>
+                            <div class="sp-faq__body">{!! \App\Support\RichText::show($faq->details) !!}</div>
                         </details>
                     @endforeach
                 </div>

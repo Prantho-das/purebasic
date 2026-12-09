@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Free lecture video (/free_lectures/batch/{b}/class/{id}). Styles: site-pages.css. Player: Plyr. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
 
 @php

@@ -36,7 +36,8 @@
 
                   <div class="form-group">
                     <label for="nf-email" class=" form-control-label">Notice</label>
-                    <textarea type="text" name="notic" rows="4" class="form-control" required></textarea>
+                    <textarea name="notic" rows="6" class="form-control" data-rich-text="220"></textarea>
+                    <small class="form-text text-muted">Bold, lists and links show on the students' Notices page. The home page shows the text only.</small>
                   </div>
 
                   <div class="form-group">

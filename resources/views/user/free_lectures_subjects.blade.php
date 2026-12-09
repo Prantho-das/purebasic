@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Free lectures, step 1: subjects of a track (/free_lectures/batch/{batch_id}). Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php $subjects = $categories->flatten(1); @endphp
 

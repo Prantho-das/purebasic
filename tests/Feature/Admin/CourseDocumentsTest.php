@@ -169,7 +169,7 @@ class CourseDocumentsTest extends TestCase
         $this->assertSame('<p>a <b>b</b> c</p>', RichText::clean('<p style="x">a <b>b</b> <span>c</span></p>'));
         $this->assertSame('<h2>T</h2><p>x</p>', RichText::clean('<h1 class="z">T</h1><div>x</div><iframe src="//e"></iframe>'));
         $this->assertSame('<a href="https://x.test" target="_blank" rel="noopener noreferrer">l</a>', RichText::clean('<a href="https://x.test" onmouseover="e()">l</a>'));
-        $this->assertSame('<a>l</a>', RichText::clean('<a href="javascript:alert(1)">l</a>'));
+        $this->assertSame('l', RichText::clean('<a href="javascript:alert(1)">l</a>'));
     }
 
     public function test_drive_links()

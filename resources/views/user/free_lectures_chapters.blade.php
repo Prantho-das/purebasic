@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Free lectures, step 2: chapters of a subject (/free_lectures/batch/{b}/subject/{s}/chapter). Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $subjectName = str_replace('_', ' ', $subject_info->name);

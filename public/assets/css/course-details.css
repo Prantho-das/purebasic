@@ -352,6 +352,10 @@
 .cd-lectures .cd-more { justify-content: center; font-style: italic; }
 .cd-faq__answer { padding: 0 18px 18px; font-size: 15px; line-height: 1.65; color: var(--cs-text); }
 .cd-faq__answer a { color: var(--cs-cyan-text); word-break: break-all; }
+.cd-faq__answer p, .cd-faq__answer ul, .cd-faq__answer ol, .cd-faq__answer h2, .cd-faq__answer h3, .cd-faq__answer h4, .cd-faq__answer blockquote { margin: 0; }
+.cd-faq__answer > * + * { margin-top: 8px; }
+.cd-faq__answer ul, .cd-faq__answer ol { padding-left: 22px; }
+.cd-faq__answer h2, .cd-faq__answer h3, .cd-faq__answer h4 { font-size: 16px; font-weight: 600; }
 
 /* How to join */
 .cd-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }

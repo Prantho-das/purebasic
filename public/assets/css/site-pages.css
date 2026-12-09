@@ -297,6 +297,15 @@
 .sp-notice__course { padding: 2px 10px; border-radius: 999px; background: #eef2f6; color: var(--sp-navy); font-weight: 600; }
 .sp-notice h3 { font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--sp-ink); margin: 0 0 4px; }
 .sp-notice p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--sp-text); word-wrap: break-word; }
+/* Notice text may be rich text (paragraphs, lists, links, small tables) */
+.sp-notice__text { font-size: 15px; line-height: 1.6; color: var(--sp-text); word-wrap: break-word; }
+.sp-notice .sp-notice__text > * + * { margin-top: 8px; }
+.sp-notice__text ul, .sp-notice__text ol { margin: 0; padding-left: 22px; }
+.sp-notice__text h2, .sp-notice__text h3, .sp-notice__text h4 { font-size: 16px; font-weight: 600; color: var(--sp-ink); margin-bottom: 0; }
+.sp-notice__text a { color: var(--sp-cyan-text); text-decoration: underline; }
+.sp-notice__text blockquote { margin: 0; padding-left: 12px; border-left: 3px solid #dbe3ea; }
+.sp-notice__text table { border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto; }
+.sp-notice__text th, .sp-notice__text td { border: 1px solid #dbe3ea; padding: 4px 8px; }
 .sp-notice__open {
     flex: 0 0 auto;
     align-self: center;
@@ -564,6 +573,11 @@
 .sp-faq__item summary svg { flex: 0 0 22px; width: 22px; height: 22px; color: var(--sp-cyan-text); transition: transform .2s; }
 .sp-faq__item[open] summary svg { transform: rotate(180deg); }
 .sp-faq__body { padding: 0 22px 20px; font-size: 15px; line-height: 1.7; color: var(--sp-text); }
+.sp-faq__body p, .sp-faq__body ul, .sp-faq__body ol, .sp-faq__body h2, .sp-faq__body h3, .sp-faq__body h4, .sp-faq__body blockquote { margin: 0; }
+.sp-faq__body > * + * { margin-top: 8px; }
+.sp-faq__body ul, .sp-faq__body ol { padding-left: 22px; }
+.sp-faq__body h2, .sp-faq__body h3, .sp-faq__body h4 { font-size: 16px; font-weight: 600; color: var(--sp-ink); }
+.sp-faq__body a { color: var(--sp-cyan-text); text-decoration: underline; }
 
 /* News: notice board cards */
 .sp-sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; }

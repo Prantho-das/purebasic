@@ -33,9 +33,7 @@
 
                 <tr>
                   <th>Details</th>
-                  <td>
-                      {{$data->notice}}
-                  </td>
+                  <td class="ad-rich">{!! \App\Support\RichText::show($data->notice) !!}</td>
                 </tr>
                 <tr>
                   <th>Time</th>

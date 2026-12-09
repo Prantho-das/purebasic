@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Mentors (/mentors). Text: Admin → CMS → Pages → Mentors. Mentors: Admin → Mentors. Founder: CMS → Pages → About us. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $photo = function ($file) {

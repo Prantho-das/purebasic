@@ -60,6 +60,32 @@ class RichText
         return $visible === '' ? null : $out;
     }
 
+    /** True if the text holds HTML tags (older rows of some tables are plain text with line breaks). */
+    public static function isHtml($text)
+    {
+        return (bool) preg_match('#<\s*/?\s*[a-z][a-z0-9]*\b[^>]*>#i', (string) $text);
+    }
+
+    /**
+     * Safe HTML for showing a field that may be rich text or older plain text: HTML is cleaned,
+     * plain text is escaped with its line breaks kept (blank lines start a new paragraph).
+     */
+    public static function show($text)
+    {
+        $text = (string) $text;
+        if (self::isHtml($text)) {
+            return (string) self::clean($text);
+        }
+        $text = trim(str_replace(["\r\n", "\r"], "\n", $text));
+        if ($text === '') {
+            return '';
+        }
+        $paras = preg_split('/\n\s*\n/', $text);
+        return implode('', array_map(function ($p) {
+            return '<p>' . nl2br(e(trim($p)), false) . '</p>';
+        }, $paras));
+    }
+
     /** Plain text of stored rich text (for previews and search). */
     public static function plain($html, $limit = null)
     {
@@ -106,7 +132,12 @@ class RichText
             if ($tag === 'a') {
                 $href = trim((string) $child->getAttribute('href'));
                 if (!preg_match('#^(https?://|mailto:|tel:)#i', $href)) {
-                    $child->removeAttribute('href');
+                    // no usable address: keep the words, drop the link
+                    while ($child->firstChild) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+                    continue;
                 } elseif (preg_match('#^https?://#i', $href)) {
                     $child->setAttribute('target', '_blank');
                     $child->setAttribute('rel', 'noopener noreferrer');

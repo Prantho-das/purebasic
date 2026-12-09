@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- News (/news): links to official notice boards. Text and links: Admin → CMS → Pages → News. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $src = $page['sources'];

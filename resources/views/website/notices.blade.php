@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Course notices for the logged-in student. Text: Admin → CMS → Pages → Notices. Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $intro = $page['intro']; $guest = $page['guest']; $empty = $page['empty'];
@@ -100,7 +100,7 @@
                                 @if ($n->date)<time datetime="{{ $n->date->toIso8601String() }}">{{ $n->date->format('d M Y, g:i A') }}</time>@endif
                             </div>
                             @if ($n->title)<h3>{{ $n->title }}</h3>@endif
-                            <p>{{ $n->text }}</p>
+                            <div class="sp-notice__text">{!! \App\Support\RichText::show($n->text) !!}</div>
                         </div>
                         @if ($n->link)
                             <a href="{{ route('notice', $n->id) }}" class="sp-notice__open">Check now {!! $svg('arrow') !!}<span class="sr-only"> {{ $n->title ?: 'notice' }}</span></a>

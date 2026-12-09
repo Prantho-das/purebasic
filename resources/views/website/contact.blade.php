@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Contact. Text, numbers and map: Admin → CMS → Pages → Contact. Messages: Admin → CMS → Messages. Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $intro = $page['intro']; $d = $page['details']; $form = $page['form']; $map = $page['map'];

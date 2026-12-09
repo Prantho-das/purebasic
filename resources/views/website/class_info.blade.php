@@ -2,7 +2,7 @@
 @section('content')
 {{-- Lectures of one chapter, for logged-in students (/my/class/{chapter id}). Styles: site-pages.css
      Lectures open through a course the student is enrolled in, or the free tracks; the rest are locked. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $access = $access ?? [];

@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Forgot password, step 1 (/student/reset_password). Styles: site-pages.css + auth.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v=1">
 
 @include('website.partials.page_banner', ['title' => 'Reset password'])

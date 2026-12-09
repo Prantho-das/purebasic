@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Free demo registration (/demo/register). Styles: site-pages.css + auth.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 <link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v=1">
 
 @php

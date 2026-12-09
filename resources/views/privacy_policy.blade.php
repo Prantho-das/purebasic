@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Privacy policy (/privacy-policy.html), also linked from the app's store listing. The wording is unchanged; only the design is new. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $toc = [

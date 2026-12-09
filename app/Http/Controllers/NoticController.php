@@ -248,12 +248,14 @@ class NoticController extends Controller
     	],[
     		'title.required'=>'Please enter title',
     	]);
+    	// Rich text from the editor, cleaned (App\Support\RichText): it is shown unescaped on the Notices page
+    	$notice = (string) \App\Support\RichText::clean($request->notic);
 
 	if($request->batch){
       foreach ($request->batch as $key => $batch) {
         $notic=  Notice::insert([
               'name' => $request->title,
-              'notice' => $request->notic,
+              'notice' => $notice,
               'link' =>$request->link,
               'created_at' => Carbon:: now()->toDateTime(),
               'updated_at' => Carbon:: now()->toDateTime(),
@@ -263,7 +265,7 @@ class NoticController extends Controller
       }}else{
 		$notic=  Notice::insert([
               'name' => $request->title,
-              'notice' => $request->notic,
+              'notice' => $notice,
               'link' =>$request->link,
               'created_at' => Carbon:: now()->toDateTime(),
               'batch_id' => 'public',
@@ -294,7 +296,7 @@ class NoticController extends Controller
 
         $data=[];
         $data['name']=$request->title;
-        $data['notice']=$request->notic;
+        $data['notice'] = (string) \App\Support\RichText::clean($request->notic);
         $data['link']=$request->link;
         $data['updated_at'] = Carbon:: now()->toDateTime();
         

@@ -2,7 +2,7 @@
 @section('content')
 {{-- Free lectures, step 3: lectures of a chapter (/free_lectures/batch/{b}/subject/{s}/chapter/{c}/classes). Styles: site-pages.css
      Bookmarks and watch history are kept in the browser (localStorage "videoBookmark" / "watchHistory"), as before. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $subjectName = str_replace('_', ' ', $subject->name);

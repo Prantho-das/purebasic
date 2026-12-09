@@ -23,7 +23,7 @@
                                 <span class="ad-cell-main">{{ $h->title }}</span>
                                 <div class="ad-cell-sub">
                                     @if($isUrl)<a href="{{ trim($h->details) }}" target="_blank" rel="noopener noreferrer">{{ \Illuminate\Support\Str::limit(trim($h->details), 70) }}</a>
-                                    @else{{ \Illuminate\Support\Str::limit($h->details, 140) }}@endif
+                                    @else{{ \App\Support\RichText::plain($h->details, 140) }}@endif
                                 </div>
                             </td>
                             <td>@include('admin.components.chip', $h->is_tutorial ? ['tone' => 'info', 'label' => 'Tutorial video'] : ['tone' => 'neutral', 'label' => 'Answer'])</td>

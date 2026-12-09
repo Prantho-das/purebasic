@@ -3,7 +3,7 @@
 {{-- Course details: /batch_details/{batch_id}. Styles in courses.css (cards) and course-details.css. --}}
 <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css">
 <link rel="stylesheet" href="{{ asset('assets/css/courses.css') }}?v=5">
-<link rel="stylesheet" href="{{ asset('assets/css/course-details.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('assets/css/course-details.css') }}?v=3">
 
 @php
     $b = $batchpackage;
@@ -290,7 +290,7 @@
                             @foreach ($helpData as $help)
                                 <details class="cd-chapter cd-faq">
                                     <summary><span class="cd-chapter__name">{{ $help->title }}</span>{!! $svg('chev') !!}</summary>
-                                    <div class="cd-faq__answer">{!! nl2br($linkify($help->details)) !!}</div>
+                                    <div class="cd-faq__answer">{!! \App\Support\RichText::isHtml($help->details) ? \App\Support\RichText::show($help->details) : nl2br($linkify($help->details)) !!}</div>
                                 </details>
                             @endforeach
                         </div>

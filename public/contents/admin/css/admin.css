@@ -547,3 +547,7 @@ body.ad a.ad-card__link { font-size: 13px; font-weight: 500; }
 .ad-otp-live__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--ad-border); }
 .ad-otp-live__list li > div { display: flex; flex-direction: column; min-width: 0; }
 .ad-live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #12b76a; vertical-align: middle; }
+
+/* Rich text shown in admin views */
+.ad-rich > * + * { margin-top: 8px; }
+.ad-rich p, .ad-rich ul, .ad-rich ol { margin-bottom: 0; }

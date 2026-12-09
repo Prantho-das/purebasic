@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Model tests of a batch: free exams (/free_exam/batch/{id}) and a student's course exams (/exam_by_batch/{id}). Styles: site-pages.css --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
 
 @php
     $totalExams = $exams_raw->total();

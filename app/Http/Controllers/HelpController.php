@@ -45,20 +45,40 @@ class HelpController extends Controller
      */
     public function store(Request $request)
     {
-        $inserHelp = DB::table('help')
-            ->insert([
-                'serial' => $request->serial,
-                'title' => $request->title,
-                'details' => $request->details,
-                'is_tutorial' => $request->is_tutorial,
-            ]);
+        $data = $this->validated($request);
+        DB::table('help')->insert($data);
+        return redirect(url('/admin/help'))->with('success', 'Help item added.');
+    }
 
-        if ($inserHelp) {
-            session()->flash('success');
-            return redirect(url('/admin/help'));
-        } else {
-            return back();
+    /**
+     * Validate the help form. A tutorial stores its video link; an answer stores rich text cleaned by
+     * App\Support\RichText (it is shown unescaped on the Help page and the course pages).
+     */
+    private function validated(Request $request)
+    {
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'serial' => 'nullable|integer|min:0|max:100000',
+            'is_tutorial' => 'required|in:0,1',
+            'video_url' => 'required_if:is_tutorial,1|nullable|url|max:500',
+            'answer' => 'nullable|string|max:60000',
+        ], [
+            'video_url.required_if' => 'Enter the video link.',
+            'video_url.url' => 'Enter a full link starting with https://',
+        ]);
+
+        $tutorial = (int) $request->input('is_tutorial') === 1;
+        $details = $tutorial ? trim((string) $request->input('video_url')) : (string) \App\Support\RichText::clean($request->input('answer'));
+        if (!$tutorial && $details === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['answer' => 'Write the answer.']);
         }
+
+        return [
+            'serial' => $request->input('serial'),
+            'title' => trim((string) $request->input('title')),
+            'details' => $details,
+            'is_tutorial' => $tutorial ? 1 : 0,
+        ];
     }
 
     /**
@@ -104,24 +124,10 @@ class HelpController extends Controller
 
     public function updateHelp(Request $request)
     {
-        $id = $request['helpid'];
-        $data = [];
-        $data['serial'] = $request['serial'];
-        $data['title'] = $request['title'];
-        $data['details'] = $request['details'];
-        $data['is_tutorial'] = $request['is_tutorial'];
-
-
-        $store = DB::table('help')
-            ->where('id', $id)
-            ->update($data);
-
-        if ($store) {
-            session()->flash('update');
-            return redirect(url('/admin/help'));
-        } else {
-            return back();
-        }
+        $id = (int) $request->input('helpid');
+        abort_unless(DB::table('help')->where('id', $id)->exists(), 404);
+        DB::table('help')->where('id', $id)->update($this->validated($request));
+        return redirect(url('/admin/help'))->with('success', 'Help item saved.');
     }
 
     /**
