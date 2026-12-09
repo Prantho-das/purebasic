@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudentPassword;
 use App\Support\SafeUpload;
 use App\Services\Admin\AdminActionException;
 use App\Services\Admin\PaymentService;
@@ -138,7 +139,7 @@ class PaidmemberController extends Controller
         $check = Student::where('id', $id)->first();
 
         if ($request->password != null) {
-            $data['password'] = md5($request->password);
+            $data['password'] = StudentPassword::make($request->password);
         }
 
 

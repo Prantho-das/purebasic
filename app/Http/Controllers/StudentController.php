@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudentPassword;
 use App\Otp\Otp;
 use App\BatchPromotion;
 use App\BatchStudent;
@@ -58,7 +59,7 @@ class StudentController extends Controller
         $data = $request->only(['name', 'email', 'mobile', 'country']);
 
         $data['otp'] = rand(1000, 9999);
-        $data['password'] = md5($request->password);
+        $data['password'] = StudentPassword::make($request->password);
 
         //dd($data);
         $student = Student::create($data);
@@ -98,7 +99,7 @@ class StudentController extends Controller
 
         $student = Student::where('id', $id)->first() ?? abort(404);
 
-        if ($student->password == md5($request->password)) {
+        if (StudentPassword::verify($student, $request->password)) {
             $loginOTP = rand(1000, 9999);
 
             $update = Student::where('id', $student->id)->update([
@@ -260,7 +261,7 @@ class StudentController extends Controller
         if ($student->otp == $request->otp) {
             $student_verify = Student::where('id', $id)->where('otp', $request->otp)->update([
                 'otp' => NULL,
-                'password' => md5($request->password)
+                'password' => StudentPassword::make($request->password)
             ]);
 
             session()->flash('success', 'Password reset successfully please login');
@@ -545,7 +546,7 @@ class StudentController extends Controller
 
         if (!is_null($request->password)) {
             DB::table('students')->where('id', $userId)->update([
-                'password' => md5($request->password)
+                'password' => StudentPassword::make($request->password)
             ]);
         }
 
@@ -1033,7 +1034,7 @@ class StudentController extends Controller
         $data['levell'] = '';
         $data['fb'] = '';
         $data['address'] = '';
-        $data['password'] = md5($request->password);
+        $data['password'] = StudentPassword::make($request->password);
 
         $student = Student::insertGetId($data);
 
@@ -1269,7 +1270,7 @@ class StudentController extends Controller
             $login = Student::where('mobile', $email)->where('status', '!=', '0')->first(); // archived students (status 0) cannot log in
         }
         if ($login) {
-            if ($login->password == md5($request->password)) {
+            if (StudentPassword::verify($login, $request->password)) {
                 $loginOTP = rand(1000, 9999);
                 $id = $login->id;
                 $update = Student::where('id', $login->id)->update([

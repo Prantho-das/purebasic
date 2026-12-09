@@ -67,10 +67,10 @@ class StudentProfileTest extends TestCase
         $row = $this->row('students', $s);
         $this->assertSame('Zz Edited', $row->name);
         $this->assertSame('A-123', $row->BMDC);
-        $this->assertSame(md5('secret12'), $row->password);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('secret12', $row->password));
         $log = DB::table('admin_activity_log')->where('action', 'student.update')->where('subject_id', $s)->first();
         $this->assertContains('Zz Before', $log->before);
-        $this->assertNotContains(md5('secret12'), $log->after);
+        $this->assertNotContains($row->password, $log->after);
         $this->assertNotContains('secret12', $log->after);
     }
 

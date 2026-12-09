@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\StudentPassword;
 use App\Otp\Otp;
 use App\Student;
 use App\Traits\ApiResponse;
@@ -57,7 +58,7 @@ class AuthenticationController extends Controller
         $data = $request->only(['name','email','mobile','country']);
 
         $data['otp'] = rand(1000, 9999);
-        $data['password'] = md5($request->password);
+        $data['password'] = StudentPassword::make($request->password);
 
         $student = Student:: insertGetId($data);
 
@@ -195,18 +196,14 @@ class AuthenticationController extends Controller
             return $this->respondWithValidationError($validator->errors()->toArray());
 
         $email = $request->email;
-        $password = md5($request->password);
-
         $is_email=False;
         #Check email or mobile number
         if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $is_email=True;
         }
-        if ($is_email) {
-            $student = Student:: where('email', $email)->where('password', $password)->first();
-        } else {
-            $student = Student:: where('mobile', $email)->where('password', $password)->first();
-        }
+        // Passwords are salted (bcrypt) or legacy MD5, so they are checked in PHP, not in the query
+        $candidates = Student::where($is_email ? 'email' : 'mobile', $email)->whereNotNull('password')->orderBy('id')->get();
+        $student = StudentPassword::firstMatching($candidates, $request->password);
 
         #Not exist
         if(empty($student))
@@ -342,7 +339,7 @@ class AuthenticationController extends Controller
             return $this->respondWithError('Invalid OTP',400);
 
         $student->otp=NULL;
-        $student->password=md5($request->new_password);
+        $student->password=StudentPassword::make($request->new_password);
         $student->save();
 
         return $this->respondWithSuccess('Password Reset Successfully done');

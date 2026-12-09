@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\StudentPassword;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -160,7 +161,7 @@ class StudentProfileController extends Controller
         }
         $passwordChanged = !empty($data['password']);
         if ($passwordChanged) {
-            $update['password'] = md5($data['password']);
+            $update['password'] = StudentPassword::make($data['password']);
         }
         if (!$update) {
             return redirect()->route('admin.student', $s->id)->with('success', 'Nothing changed.');

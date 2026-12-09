@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StudentPassword;
 use App\AttentModeltest;
 use App\Banner;
 use App\BatchPromotion;
@@ -1716,7 +1717,7 @@ class WebsiteController extends Controller
 
         if (!is_null($request->password)) {
             DB::table('students')->where('id', $request->pb_id)->update([
-                'password' => md5($request->password)
+                'password' => StudentPassword::make($request->password)
             ]);
         }
 
