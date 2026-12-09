@@ -14,7 +14,14 @@ Branch: `cms-redesign`
 | Migration | Table | Change | Status |
 |---|---|---|---|
 | `2026_12_09_000001_add_batch_enroll_index_to_batch_students_table` | `batch_students` | Adds a composite index `batch_students_batch_id_enroll_status_index` on (`batch_id`, `enroll_status`) | Run locally (batch 20). **Not yet run on the server.** |
-| `2026_12_09_000002_add_title_to_books_table` | `books` | Adds a nullable `title` column (string, after `id`) | **Not yet run locally or on the server.** |
+| `2026_12_09_000002_add_title_to_books_table` | `books` | Adds a nullable `title` column (string, after `id`) | Run locally (batch 21). **Not yet run on the server.** |
+| `2026_12_09_000003_create_site_pages_table` | `site_pages` (new) | New table: `id`, `slug` (unique), `content` (JSON text), timestamps | **Not yet run locally or on the server.** |
+
+**`create_site_pages_table`, why:** stores what the admin edits in **Admin → CMS → Pages** (first page: About us). One row per page; `content` holds each section's text, photo path and on/off switch.
+- The sections and fields of each page, and their default text, are defined in `config/site_pages.php`.
+- Until this runs, the About page shows its default content and the Pages editor shows a notice with saving turned off. Nothing breaks.
+- Founder photos are stored in `storage/app/public/pages/` (served through the `public/storage` link).
+- `down()` drops the table, which removes saved page content (the page then falls back to the defaults).
 
 **`add_title_to_books_table`, why:** a book only stored its uploaded photo. The `name` column holds the image filename, so homepage book cards showed titles like `lc_image_1.jpeg`.
 - After migrating, give each existing book a title in **Admin → Books → Edit** (the list marks them "No title yet").
@@ -94,7 +101,7 @@ A new shared design system for all CMS pages, plus bug fixes.
 ```bash
 git pull
 composer dump-autoload
-php artisan migrate --force      # runs 2026_12_09_000001 (index) and 2026_12_09_000002 (books.title)
+php artisan migrate --force      # runs 2026_12_09_000001 (index), 000002 (books.title) and 000003 (site_pages)
 php artisan view:clear
 php artisan route:clear
 php artisan cache:clear          # settings are cached for 1 hour

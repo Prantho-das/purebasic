@@ -596,6 +596,9 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth'], 'as' => 'admin.'], 
     Route::get('sections/{section}/data-input', 'Admin\SectionController@dataInput')->name('sections.data-input');
     Route::post('sections/{section}/data-input', 'Admin\SectionController@saveData')->name('sections.save-data');
     Route::resource('batch-categories', 'Admin\BatchCategoryController');
+    Route::get('pages', 'Admin\PageController@index')->name('pages.index');
+    Route::get('pages/{slug}/edit', 'Admin\PageController@edit')->name('pages.edit');
+    Route::post('pages/{slug}', 'Admin\PageController@update')->name('pages.update');
 
     Route::get('/subscribers', 'SubscriberController@index')->name('subscribers.index');
     Route::get('/subscribers/export', 'SubscriberController@export')->name('subscribers.export');

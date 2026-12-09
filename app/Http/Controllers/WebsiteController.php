@@ -2264,10 +2264,35 @@ class WebsiteController extends Controller
     public function aboutUs()
     {
 
-        $review = Problem::where('status', 1)->orderBy('id', 'desc')->get();
-        $mentors = Mentor::all();
+        // Text, photo and visible sections are edited in Admin → CMS → Pages (config/site_pages.php).
+        $page = \App\SitePage::contentFor('about-us');
 
-        return view('website.about_us', compact('review', 'mentors'));
+        $review = Problem::where('status', 1)->orderBy('id', 'desc')->take(max(1, (int) $page['reviews']['count']))->get();
+        $mentors = Mentor::orderBy('updated_at', 'desc')->get();
+
+        // Live numbers for the "at a glance" card; each is rounded down so the "+" is always true.
+        $roundDown = function ($n) {
+            if ($n >= 1000) return (int) (floor($n / 100) * 100);
+            if ($n >= 100) return (int) (floor($n / 10) * 10);
+            return (int) $n;
+        };
+        $stats = [
+            'enrolments' => $roundDown(DB::table('batch_students')->count()),
+            'courses'    => $roundDown(DB::table('batchpackages')->count()),
+            'mentors'    => $mentors->count() + 1, // + the founder
+            'open'       => DB::table('batchpackages')->where('showing_status', 1)->count(),
+        ];
+
+        // A real student review that mentions the founder, shown as a quote next to his profile.
+        $founderQuote = Problem::where('status', 1)->where('review', 'like', '%biplob%')
+            ->get()->sortBy(function ($p) { return mb_strlen($p->review); }) // shortest reads best as a pull quote
+            ->first(function ($p) { return !preg_match('/[\x{0980}-\x{09FF}]/u', $p->review); }); // English one
+        if ($founderQuote) {
+            $text = trim(preg_replace(['/\s*,\s*/', '/\s*\.{2,}\s*/', '/\.(?=[A-Z])/', '/\s+/'], [', ', '… ', '. ', ' '], $founderQuote->review));
+            $founderQuote = ['text' => $text, 'name' => \Illuminate\Support\Str::title(mb_strtolower(trim($founderQuote->name)))];
+        }
+
+        return view('website.about_us', compact('page', 'review', 'mentors', 'stats', 'founderQuote'));
     }
 
     public function news()
