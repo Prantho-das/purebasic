@@ -43,7 +43,7 @@
                             <td><img src="{{ asset('uploads/banner/'.$data->image) }}" width="150" alt=""></td>
                             <td>
                               {{-- <a href="{{url('/admin/batchPackage/edit/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-plus"></i></a> --}}
-                              <a href="{{ url('/admin/banner/delete/'.$data->id) }}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this item? This cannot be undone." href="{{ url('/admin/banner/delete/'.$data->id) }}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             </td>
                         </tr>
                         @endforeach

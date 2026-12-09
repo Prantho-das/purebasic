@@ -33,7 +33,7 @@ class BannerController extends Controller
 
     	if($request->hasFile('image')){
     		$image=$request->file('image');
-    		$imageName='banner-image'.time().'.'.$image->getClientOriginalExtension();
+    		$imageName='banner-image'.time().'.'.\App\Support\SafeUpload::imageExtension($image, 'image');
     		Image::make($image)->save('/home/purebasic/public_html/uploads/banner/'.$imageName);
     		$create =  Banner::insert([
     			'image'=> $imageName,

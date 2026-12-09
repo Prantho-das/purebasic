@@ -60,10 +60,10 @@
 
                             <td>
                               @if($data->is_approve ==0)
-                              <a href="{{url('/admin/due/member/approve/'.$data->id)}}" class="btn btn-success" title="approve"><i class="fas fa-check"></i></a>
+                              <a data-post data-confirm="Approve this member?" href="{{url('/admin/due/member/approve/'.$data->id)}}" class="btn btn-success" title="approve"><i class="fas fa-check"></i></a>
                               @endif
                               <a href="{{url('/admin/due/member/view/'.$data->id)}}" class="btn btn-info" title="view"><i class="fas fa-plus"></i></a>
-                              <a href="{{url('/admin/due/member/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this item? This cannot be undone." href="{{url('/admin/due/member/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             </td>
                         </tr>
 						@endif

@@ -72,7 +72,7 @@
                           <td>
                             <a href="{{url('/admin/view/book/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-plus"></i></a>
                             <a href="{{ route('book.edit', $data->id) }}" class="btn btn-info" title="Edit"><i class="fas fa-pencil-alt"></i></a>
-                            <a href="{{url('/admin/delete/book/'.$data->id)}}" class="btn btn-danger" title="Delete" onclick="return confirm('Delete this book? Any homepage section or menu that uses it will lose it.')"><i class="fas fa-trash"></i></a>
+                            <a data-post href="{{url('/admin/delete/book/'.$data->id)}}" class="btn btn-danger" title="Delete" onclick="return confirm('Delete this book? Any homepage section or menu that uses it will lose it.')"><i class="fas fa-trash"></i></a>
                           </td>
                       </tr>
                       @endforeach

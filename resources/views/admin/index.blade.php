@@ -18,5 +18,5 @@
 
 @endforeach
 
-<div style="margin-left:2rem;"><b>Admin : {{$otp}}</b></div>
+<div style="margin-left:2rem;"><b>Test student login code: {{$otp}}</b></div>
 @endsection

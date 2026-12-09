@@ -121,7 +121,7 @@
                                             <a href="{{ url('admin/chapter/edit/' . $chapter->id) }}" class="btn btn-info btn-sm" title="Edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <a href="{{ url('admin/chapter/delete/' . $chapter->id) }}" class="btn btn-danger btn-sm" title="Delete"
+                                            <a data-post href="{{ url('admin/chapter/delete/' . $chapter->id) }}" class="btn btn-danger btn-sm" title="Delete"
                                                onclick="return confirm('Delete this chapter?')">
                                                 <i class="fas fa-trash"></i>
                                             </a>

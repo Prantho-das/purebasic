@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use App\Batchpackage;
 use App\Membership;
 use Illuminate\Http\Request;
@@ -62,8 +63,7 @@ class BatchpackateController extends Controller
             $image = $request->file('cover_image');
 
 
-            $imageName = 'batch_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = SafeUpload::image($image, 'uploads/user', 'batch_image', 'cover_image');
 
             $cover_image = $imageName;
         }else{
@@ -127,8 +127,7 @@ class BatchpackateController extends Controller
             $image = $request->file('cover_image');
 
 
-            $imageName = 'batch_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = SafeUpload::image($image, 'uploads/user', 'batch_image', 'cover_image');
 
             $cover_image = $imageName;
         }else{

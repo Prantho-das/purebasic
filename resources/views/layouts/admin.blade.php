@@ -124,6 +124,33 @@
     <script src="{{asset('contents/admin')}}/js/sb-admin.min.js"></script>
     <script src="//cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js"></script>
     <script src="{{asset('contents/admin')}}/summernote/dist/summernote.min.js"></script>
+    <script>
+        // Links marked data-post change data, so they are sent as a POST form with the CSRF token
+        // (the server no longer accepts them as plain GET links). data-confirm asks first;
+        // links that already confirm with an inline onclick are respected.
+        jQuery(document).on('click', 'a[data-post]', function (e) {
+            if (e.isDefaultPrevented()) {
+                return;
+            }
+            e.preventDefault();
+            var link = this;
+            var message = link.getAttribute('data-confirm');
+            if (message && !window.confirm(message)) {
+                return;
+            }
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = link.href;
+            form.style.display = 'none';
+            var token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = '_token';
+            token.value = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            form.appendChild(token);
+            document.body.appendChild(form);
+            form.submit();
+        });
+    </script>
     @yield('admin_js')
     <script>
         jQuery(document).ready(function () {

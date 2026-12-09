@@ -98,11 +98,11 @@
                                                     <td>
                                                         @if($data->is_approve ==0)
 
-                                                            <a href="{{route('payment_approval',$data->id)}}"
+                                                            <a data-post data-confirm="Approve this payment? The student will be enrolled and notified." href="{{route('payment_approval',$data->id)}}"
                                                                class="btn btn-success" title="approve"><i
                                                                     class="fas fa-check"></i></a>
 
-                                                            <a href="{{route('payment_reject',$data->id)}}"
+                                                            <a data-post data-confirm="Reject this payment?" href="{{route('payment_reject',$data->id)}}"
                                                                class="btn btn-warning" title="Reject"><i
                                                                     class="fas fa-minus"></i></a>
 

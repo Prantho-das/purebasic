@@ -49,7 +49,7 @@
                             </td>
                             <td>
                               <a href="{{url('/admin/view/user/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-plus"></i></a>
-                              <a href="{{url('/admin/delete/user/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this admin account? This cannot be undone." href="{{url('/admin/delete/user/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             </td>
                         </tr>
                         @endforeach

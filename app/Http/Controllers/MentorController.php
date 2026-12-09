@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use App\HomeSection;
 use App\Mentor;
 use Illuminate\Http\Request;
@@ -121,8 +122,7 @@ class MentorController extends Controller
 	private function storeImage(Request $request)
 	{
 		$image = $request->file('image');
-		$name = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-		$image->move(public_path('uploads/mentor/'), $name);
+		$name = SafeUpload::image($image, 'uploads/mentor', 'lc_image', 'image');
 		return $name;
 	}
 

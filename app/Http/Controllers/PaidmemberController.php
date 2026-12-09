@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use App\Paidmember;
 use App\Student;
@@ -131,8 +132,7 @@ class PaidmemberController extends Controller
             $image = $request->file('photo');
 
 
-            $imageName = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = SafeUpload::image($image, 'uploads/user', 'lc_image', 'photo');
 
             $data['photo'] = $imageName;
 

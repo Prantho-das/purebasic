@@ -57,7 +57,7 @@
                               <a href="{{url('/admin/add_questions/'.$data->id)}}" class="btn btn-info" title="add"><i class="fas fa-clipboard-list"></i></a>
                                <a href="{{url('/admin/view/modeltest/'.$data->id)}}" class="btn btn-success" title="view"></a>
                             <a href="{{url('/admin/edit/modeltest/'.$data->id)}}" class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a>
-                            <a href="{{url('/admin/delete/modeltest/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                            <a data-post data-confirm="Delete this exam? This cannot be undone." href="{{url('/admin/delete/modeltest/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             
                             
                             </td>

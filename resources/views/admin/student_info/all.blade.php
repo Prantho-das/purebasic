@@ -20,7 +20,6 @@
                                             <th>Name</th>
                                             <th>Email</th>
                                             <th>Mobile</th>
-                                            <th>otp</th>
                                             <th>Country</th>
                                             <th>status</th>
 {{--                                            <th style="width:138px;">Manage</th>--}}
@@ -35,7 +34,6 @@
 {{--                                                    <td>{{$data->student_id}}</td>--}}
                                                     <td style="text-transform: lowercase;">{{$data->email}}</td>
                                                     <td> {{$data->mobile}}</td>
-                                                    <td>{{$data->otp}}</td>
                                                     <td>{{$data->country}}</td>
                                                     <td>
                                                         @if($data->status==1)

@@ -64,11 +64,11 @@
                           <td>
                               @if($value->enroll_status ==0)
 
-                                  <a href="{{route('batch_student_approve',$value->id)}}"
+                                  <a data-post data-confirm="Approve this enrolment?" href="{{route('batch_student_approve',$value->id)}}"
                                      class="btn btn-success" title="approve"><i
                                           class="fas fa-check"></i></a>
 
-                                  <a href="{{route('batch_student_reject',$value->id)}}"
+                                  <a data-post data-confirm="Reject this enrolment?" href="{{route('batch_student_reject',$value->id)}}"
                                      class="btn btn-warning" title="Reject"><i
                                           class="fas fa-minus"></i></a>
                               @endif

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use App\LectureBatch;
 use App\LectureSheet;
 use App\Membership;
@@ -100,11 +101,8 @@ class LectureSheetController extends Controller
             $image = $request->file('lc_image');
             $video = $request->file('lc_video');
 
-            $imageName = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $videoName = 'lc_video' . str_random() . '.' . $video->getClientOriginalExtension();
-
-            $image->move(public_path('uploads/video/'), $imageName);
-            $video->move(public_path('uploads/video/'), $videoName);
+            $imageName = SafeUpload::image($image, 'uploads/video', 'lc_image', 'lc_image');
+            $videoName = SafeUpload::save($video, 'uploads/video', 'lc_video', SafeUpload::VIDEOS, 'lc_video');
 
             $data['thumb'] = $imageName;
             $data['lc_video'] = $videoName;
@@ -177,10 +175,7 @@ class LectureSheetController extends Controller
 
 
         if ($request->file('pdf')) {
-            $file = $request->file('pdf');
-            $filename = time() . '.' . $request->file('pdf')->extension();
-            $filePath = public_path() . '/uploads/pdf/';
-            $file->move($filePath, $filename);
+            $filename = SafeUpload::save($request->file('pdf'), 'uploads/pdf', time() . '_', SafeUpload::PDF, 'pdf');
 
             $data['pdf'] = $filename;
         }
@@ -190,11 +185,8 @@ class LectureSheetController extends Controller
             $image = $request->file('lc_image');
             $video = $request->file('lc_video');
 
-            $imageName = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-            $videoName = 'lc_video' . str_random() . '.' . $video->getClientOriginalExtension();
-
-            $image->move(public_path('uploads/video/'), $imageName);
-            $video->move(public_path('uploads/video/'), $videoName);
+            $imageName = SafeUpload::image($image, 'uploads/video', 'lc_image', 'lc_image');
+            $videoName = SafeUpload::save($video, 'uploads/video', 'lc_video', SafeUpload::VIDEOS, 'lc_video');
 
             $data['thumb'] = $imageName;
             $data['lc_video'] = $videoName;

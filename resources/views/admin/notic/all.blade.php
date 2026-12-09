@@ -59,7 +59,7 @@
                           <td>
                             <a href="{{url('/admin/view/photos/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-plus"></i></a>
                             <!-- <a href="{{url('/admin/edit/photos/'.$data->id)}}" class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a> -->
-                            <a href="{{url('/admin/delete/photos/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                            <a data-post data-confirm="Delete this photo? This cannot be undone." href="{{url('/admin/delete/photos/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                           </td>
                       </tr>
                       @endforeach

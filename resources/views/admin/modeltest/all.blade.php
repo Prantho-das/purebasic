@@ -87,7 +87,7 @@
                                     <a href="{{ url('/admin/result/' . $data->id) }}" class="btn btn-success btn-sm" title="Result">
                                         <i class="fas fa-chart-bar"></i>
                                     </a>
-                                    <a href="{{ url('/admin/delete/modeltest/' . $data->id) }}" class="btn btn-danger btn-sm" title="Delete"
+                                    <a data-post href="{{ url('/admin/delete/modeltest/' . $data->id) }}" class="btn btn-danger btn-sm" title="Delete"
                                        onclick="return confirm('Delete this exam?')">
                                         <i class="fas fa-trash"></i>
                                     </a>

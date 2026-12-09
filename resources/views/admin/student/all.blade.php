@@ -81,9 +81,9 @@
                             
                             <td>
                                @if($data->is_approve ==0)
-                              <a href="{{url('/admin/student/approve/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-check"></i></a>
+                              <a data-post data-confirm="Approve this student?" href="{{url('/admin/student/approve/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-check"></i></a>
                               @else
-                              <a href="{{url('/admin/student/pending/'.$data->id)}}" class="btn btn-danger" title="view"><i class="fas fa-times"></i></a>
+                              <a data-post data-confirm="Set this student back to pending?" href="{{url('/admin/student/pending/'.$data->id)}}" class="btn btn-danger" title="view"><i class="fas fa-times"></i></a>
                               @endif
                               <a href="#" class="btn btn-info" title="view"><i class="fas fa-plus"></i></a>
                               <a href="#" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>

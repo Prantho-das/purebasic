@@ -62,7 +62,7 @@
                             <td>{{$data->batch_category==3?'BCS':''}}</td>
                             <td>
                               <a href="{{url('/admin/batchPackage/edit/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-edit"></i></a>
-                              <a href="{{url('/admin/batchPackage/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this batch package? This cannot be undone." href="{{url('/admin/batchPackage/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             </td>
                         </tr>
                         @endforeach

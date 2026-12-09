@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use App\User;
@@ -60,8 +61,7 @@ class UserController extends Controller
            $image = $request->file('pic');
 
 
-           $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-           $image->move(public_path('uploads/user/'),$imageName);
+           $imageName = SafeUpload::image($image, 'uploads/user', 'lc_image', 'pic');
 
            $data['photo']=$imageName;
 

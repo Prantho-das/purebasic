@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Notic;
@@ -40,8 +41,7 @@ class NoticController extends Controller
            $image = $request->file('photo');
 
 
-           $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-           $image->move(public_path('uploads/user/'),$imageName);
+           $imageName = SafeUpload::image($image, 'uploads/user', 'lc_image', 'photo');
 
            $data['notic']=$imageName;
 
@@ -76,7 +76,7 @@ class NoticController extends Controller
 
         if ($request->hasFile('photo')) {
         $image=$request->file('photo');
-        $imageName='photos-'.$id.time().'.'.$image->getClientOriginalExtension();
+        $imageName='photos-'.$id.time().'.'.SafeUpload::imageExtension($image, 'photo');
         Image:: make($image)->save('uploads/user/'.$imageName);
         $update= Notic:: where('id',$id)->update([
           'notic'=>$imageName,
@@ -223,8 +223,7 @@ class NoticController extends Controller
 
     private function storeReviewPhoto(Request $request){
         $image = $request->file('photo');
-        $name = 'lc_image' . str_random() . '.' . $image->getClientOriginalExtension();
-        $image->move(public_path('uploads/review/'), $name);
+        $name = SafeUpload::image($image, 'uploads/review', 'lc_image', 'photo');
         return $name;
     }
 
@@ -257,8 +256,7 @@ class NoticController extends Controller
            $image = $request->file('photo');
 
 
-           $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-           $image->move(public_path('uploads/review/'),$imageName);
+           $imageName = SafeUpload::image($image, 'uploads/review', 'lc_image', 'photo');
 
            $data['photo']=$imageName;
 

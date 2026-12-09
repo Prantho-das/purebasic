@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use App\Book;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -91,8 +92,7 @@ class BookController extends Controller
 
     private function savePhoto(Request $request){
       $image = $request->file('photo');
-      $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-      $image->move(public_path('uploads/book/'),$imageName);
+      $imageName = SafeUpload::image($image, 'uploads/book', 'lc_image', 'photo');
       return $imageName;
     }
 

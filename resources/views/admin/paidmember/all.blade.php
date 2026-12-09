@@ -60,13 +60,13 @@
 
                                                     <td>
                                                         @if($data->is_approve ==0)
-                                                            <a href="{{url('/admin/paid/member/approve/'.$data->id)}}"
+                                                            <a data-post data-confirm="Approve this payment?" href="{{url('/admin/paid/member/approve/'.$data->id)}}"
                                                                class="btn btn-success" title="approve"><i
                                                                     class="fas fa-check"></i></a>
                                                         @endif
                                                         <a href="{{url('/admin/paid/member/view/'.$data->id)}}"
                                                            class="btn btn-info" title="view"><i class="fas fa-plus"></i></a>
-                                                        <a href="{{url('/admin/paid/member/delete/'.$data->id)}}"
+                                                        <a data-post data-confirm="Delete this payment record? This also deletes the student account and cannot be undone." href="{{url('/admin/paid/member/delete/'.$data->id)}}"
                                                            class="btn btn-danger" title="trash"><i
                                                                 class="fas fa-trash"></i></a>
                                                     </td>

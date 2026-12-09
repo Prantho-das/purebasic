@@ -30,7 +30,7 @@
                     <div style="margin: 1rem;"><a class ="loginButton" href="{{'/admin/discussion/user/' . $studentId}}">Discussion</a></div>    
                     <div style="margin: 1rem;"><a class ="loginButton" href="{{'/admin/exam/user/' . $studentId}}">Model Test</a></div>    
                     <div style="margin: 1rem;"><a class ="loginButton" href="{{'/admin/modeltest/user/' . $studentId}}">Model Test History</a></div>
-                    <div style="margin: 1rem;"><a class ="loginButton" href="{{$otpStatus}}">{{$otpRequired == 1 ? 'Disable OTP' : 'Enable OTP'}}</a></div>    
+                    <div style="margin: 1rem;"><a data-post data-confirm="{{ $otpRequired == 1 ? 'Turn off the login code (OTP) for this student?' : 'Turn on the login code (OTP) for this student?' }}" class ="loginButton" href="{{$otpStatus}}">{{$otpRequired == 1 ? 'Disable OTP' : 'Enable OTP'}}</a></div>    
 
 
 

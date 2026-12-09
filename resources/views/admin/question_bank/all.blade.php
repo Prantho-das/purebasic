@@ -58,7 +58,7 @@
                             <td>
                               <a href="{{url('/admin/question_bank_questions/'.$data->id)}}" class="btn btn-info" title="All Question"><i class="fas fa-clipboard-list"></i></a>
                               <a href="{{url('/admin/edit/question_bank_topic/'.$data->id)}}" class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a>
-                              <a href="{{url('/admin/delete/question_bank_topic/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this topic? This cannot be undone." href="{{url('/admin/delete/question_bank_topic/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                               <a href="{{url('/admin/solve/question_bank_topic/'.$data->id)}}" class="btn btn-info" title="Solve">Solve</a> 
 
 

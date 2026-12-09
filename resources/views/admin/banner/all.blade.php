@@ -45,7 +45,7 @@
                             <td>{{$data->batch_id}}</td>
                             <td>
                               <a href="{{url('/admin/banner/edit/'.$data->id)}}" class="btn btn-success" title="edit"><i class="fas fa-edit"></i></a>
-                              <a href="{{ url('/admin/banner/delete/'.$data->id) }}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                              <a data-post data-confirm="Delete this item? This cannot be undone." href="{{ url('/admin/banner/delete/'.$data->id) }}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
                             </td>
                         </tr>
                         @endforeach

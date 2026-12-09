@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -39,8 +40,7 @@ class VisitorController extends Controller
 		
 		 if ($request->has('image')) {
             $image = $request->file('image');
-            $imageName = 'boooks' . str_random() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('uploads/user/'), $imageName);
+            $imageName = SafeUpload::image($image, 'uploads/user', 'boooks', 'image');
             $data['image'] = $imageName;
         }
 

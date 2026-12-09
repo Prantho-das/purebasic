@@ -109,11 +109,11 @@
                                                       <td>
                                                           @if($value->enroll_status ==0)
 
-                                                              <a href="{{route('batch_student_approve',$value->id)}}"
+                                                              <a data-post data-confirm="Approve this enrolment?" href="{{route('batch_student_approve',$value->id)}}"
                                                                  class="btn btn-success" title="approve"><i
                                                                       class="fas fa-check"></i></a>
 
-                                                              <a href="{{route('batch_student_reject',$value->id)}}"
+                                                              <a data-post data-confirm="Reject this enrolment?" href="{{route('batch_student_reject',$value->id)}}"
                                                                  class="btn btn-warning" title="Reject"><i
                                                                       class="fas fa-minus"></i></a>
 
@@ -121,11 +121,11 @@
 
                                                           @if($value->enroll_status ==2)
 
-                                                              <a href="{{route('batch_student_activate',$value->id)}}"
+                                                              <a data-post data-confirm="Activate this enrolment?" href="{{route('batch_student_activate',$value->id)}}"
                                                                  class="btn btn-success" title="Activate"><i
                                                                       class="fas fa-trash-restore-alt"></i></a>
                                                           @else
-                                                              <a href="{{route('batch_student_deactivate',$value->id)}}"
+                                                              <a data-post data-confirm="Deactivate this enrolment?" href="{{route('batch_student_deactivate',$value->id)}}"
                                                                  class="btn btn-close" title="Deactivate"><i
                                                                       class="fas fa-trash"></i></a>
                                                           @endif
