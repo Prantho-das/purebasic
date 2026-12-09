@@ -16,10 +16,8 @@
     <link href="//cdn.datatables.net/1.10.21/css/jquery.dataTables.min.css" rel="stylesheet">
     <link href="{{asset('contents/admin')}}/css/sb-admin.css" rel="stylesheet">
     <link rel="stylesheet" href="{{asset('contents/admin')}}/summernote/dist/summernote.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.1/js/all.min.js">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@9"></script>
     <script src="{{asset('contents/admin')}}/vendor/jquery/jquery.min.js"></script>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,slnt,wght@0,0,100..900;1,-15,100..900&display=swap"
@@ -122,10 +120,8 @@
     <script src="{{asset('contents/admin')}}/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="{{asset('contents/admin')}}/vendor/jquery-easing/jquery.easing.min.js"></script>
     <script src="{{asset('contents/admin')}}/vendor/chart.js/Chart.min.js"></script>
-    <script src="{{asset('contents/admin')}}/vendor/datatables/jquery.dataTables.js"></script>
     <script src="{{asset('contents/admin')}}/js/sb-admin.min.js"></script>
     <script src="//cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js"></script>
-    <script src="{{asset('contents/admin')}}/js/demo/chart-area-demo.js"></script>
     <script src="{{asset('contents/admin')}}/summernote/dist/summernote.min.js"></script>
     @yield('admin_js')
     <script>

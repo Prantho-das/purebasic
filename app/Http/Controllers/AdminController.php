@@ -29,14 +29,16 @@ class AdminController extends Controller
     public function index()
     {
         $batchIds = Batchpackage::orderBy('updated_at', 'desc')->get(['batch_id', 'title']);
-        
-        $batchArray = [];
-        
-        
-        foreach ($batchIds as $batchId) {
-            $count = BatchStudent::where('batch_id', $batchId['batch_id'])->where('enroll_status', 1)->count();
-            $batchArray[] = [$batchId['batch_id'], $batchId['title'], $count];
 
+        // One grouped query instead of one COUNT per batch (that was a full table scan each time).
+        $enrolled = BatchStudent::where('enroll_status', 1)
+            ->groupBy('batch_id')
+            ->selectRaw('batch_id, COUNT(*) as total')
+            ->pluck('total', 'batch_id');
+
+        $batchArray = [];
+        foreach ($batchIds as $batchId) {
+            $batchArray[] = [$batchId['batch_id'], $batchId['title'], (int) ($enrolled[$batchId['batch_id']] ?? 0)];
         }
         
         $otp = Student::where('id', 3074)->value('otp');

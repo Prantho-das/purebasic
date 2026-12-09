@@ -1,0 +1,94 @@
+# Migrations & Change Log
+
+A running record of database migrations and the code changes that ship with them.
+Add a new dated section at the top for each day of changes.
+
+---
+
+## 2026-12-09
+
+Branch: `cms-redesign`
+
+### Database migrations
+
+| Migration | Table | Change | Status |
+|---|---|---|---|
+| `2026_12_09_000001_add_batch_enroll_index_to_batch_students_table` | `batch_students` | Adds a composite index `batch_students_batch_id_enroll_status_index` on (`batch_id`, `enroll_status`) | Run locally (batch 20). **Not yet run on the server.** |
+
+**Why:** the admin dashboard (`/admin`) counts enrolled students per batch. Without an index, every count scanned the whole `batch_students` table.
+
+**up()**: creates the index. It checks first with `SHOW INDEX`, so it is safe if the index already exists on a server.
+**down()**: drops the index.
+
+No columns or data are changed. The migration only adds an index, so it is safe to run on live data. On a very large table the `ALTER TABLE` may take a few seconds.
+
+**Rollback:**
+```bash
+php artisan migrate:rollback --step=1
+```
+
+---
+
+### Code changes
+
+#### 1. `/admin` dashboard performance (not committed yet)
+
+- `app/Http/Controllers/AdminController.php` `index()`: replaced one `COUNT(*)` query per batch (74 batches gave 77 queries) with one grouped query.
+  - Before: about 257 ms server time, 77 queries.
+  - After: about 27 ms, 4 queries. Output is identical.
+- `resources/views/layouts/admin.blade.php`: removed duplicate and dead assets that were loaded on every admin page.
+  - The Font Awesome **JS** file that was linked as a stylesheet. It was useless and blocked rendering. Icons still come from the local `fontawesome-free` CSS.
+  - The second jQuery (1.9.1 from Google CDN), which overrode the local jQuery 3.3.1. No views use APIs that were removed in jQuery 3.
+  - The duplicate DataTables (local 1.10.19). The CDN 1.10.21 copy is kept because it matches the CSS.
+  - `js/demo/chart-area-demo.js`, an sb-admin template demo that no page uses.
+
+> **Note on local "slowness":** `php artisan serve` uses PHP's single-threaded built-in server. On Windows it can stop answering completely: idle browser connections pile up (visible as `CLOSE_WAIT` in `netstat`). If every page, even CSS files, hangs, stop `php artisan serve` (Ctrl+C) and start it again. Running the site through Laragon's Apache (a `purebasic.test` virtual host) avoids this.
+
+#### 2. Admin CMS redesign (commit `f4a1178`)
+
+A new shared design system for all CMS pages, plus bug fixes.
+
+- **Shared UI**
+  - `admin/inc/cms-style`, `cms-header`, `cms-alerts`, `cms-filter`: page header with breadcrumbs and tabs, alerts, confirm-before-delete modal, image previews, sticky save bar.
+- **CMS Overview**: new hub page (`admin.cms.index`) with stats. The old `home-page-edit` URL redirects to it.
+- **Homepage Sections**
+  - Type-aware editor for all 10 section types (`HomeSection::TYPES`).
+  - Show/hide toggle and move up/down ordering.
+  - Existing images are kept when the form is saved again.
+  - The saved JSON shape is unchanged, so the public homepage still works.
+- **Menus**
+  - Grouped by location, including inactive menus.
+  - Show/hide toggle; deleting a menu also deletes its child items.
+  - The form page went from about 690 KB to about 64 KB.
+- **Mentors**
+  - Validation added.
+  - A mentor that is used on the homepage cannot be deleted.
+  - Image files are cleaned up.
+- **Reviews**
+  - Edit and update pages added.
+  - Changes are synced into testimonial sections.
+  - Delete now uses a `DELETE` request.
+- **Locations, Social links, Site settings**
+  - Validation added.
+  - The settings cache (`business_setting_*`) is cleared when saving.
+  - The old logo file is removed when a new one is uploaded.
+- **Subscribers**: search, status filter, stats, and CSV export.
+- **Bug fixes**
+  - The Books section editor crashed because it queried a nonexistent `author` column.
+  - Bootstrap 5 classes did not work on this Bootstrap 4 admin.
+  - An icon name that does not exist in Font Awesome 5.7 was replaced.
+- **Removed views:** `cms/area`, `cms/review`, `inc/cms-tab`, `mentor/view`, `review/view`.
+- **New routes:** `sections.toggle`, `sections.move`, `menus.toggle`, `subscribers.export`, review edit/update.
+
+---
+
+### Deployment checklist (server)
+
+```bash
+git pull
+composer dump-autoload
+php artisan migrate --force      # runs 2026_12_09_000001_add_batch_enroll_index...
+php artisan view:clear
+php artisan route:clear
+php artisan cache:clear          # settings are cached for 1 hour
+```
