@@ -348,6 +348,8 @@ Route::get('/admin/all/books', 'BookController@index')->name('book.index');
 Route::get('/admin/add/book', 'BookController@create')->name('book.create');
 Route::post('/admin/add/book', 'BookController@store')->name('book.store');
 Route::get('/admin/view/book/{id}', 'BookController@view')->name('book.view');
+Route::get('/admin/edit/book/{id}', 'BookController@edit')->name('book.edit');
+Route::post('/admin/edit/book/{id}', 'BookController@update')->name('book.update');
 Route::get('/admin/delete/book/{id}', 'BookController@delete')->name('book.delete');
 
 //Mentors//

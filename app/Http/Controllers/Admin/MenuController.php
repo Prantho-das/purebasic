@@ -51,7 +51,7 @@ class MenuController extends Controller
             // Class and Book pages don't exist on the website (their links resolve to "#"), so these
             // long lists are only loaded for an existing item that already uses one of them.
             'classes'         => $menu->model_name === 'Class' ? LectureSheet::orderBy('title')->pluck('title', 'id')->toArray() : null,
-            'books'           => $menu->model_name === 'Book' ? Book::orderBy('name')->pluck('name', 'id')->toArray() : null,
+            'books'           => $menu->model_name === 'Book' ? Book::all()->sortBy('display_name', SORT_NATURAL | SORT_FLAG_CASE)->pluck('display_name', 'id')->toArray() : null,
         ];
     }
 

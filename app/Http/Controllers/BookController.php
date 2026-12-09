@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Book;
-use App\Notic;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
@@ -23,28 +21,19 @@ class BookController extends Controller
     }
 
     public function store(Request $request){
-    	$this->validate($request,[
-    		'photo'=>'required',
-    	],[
-    		'photo.required'=>'Please enter photo',
+    	$this->validate($request, [
+    		'title' => 'required|string|max:255',
+    		'photo' => 'required|image|max:2048',
+    	], $this->messages());
+
+    	Book::create([
+    		'title'  => trim($request->title),
+    		'name'   => $this->savePhoto($request),
+    		'status' => 1,
     	]);
 
-    	$data=[];
-    	$data['created_at']=Carbon:: now()->toDateTime();
-    	if ($request->has('photo')) {
-    		$image = $request->file('photo');
-    		$imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
-    		$image->move(public_path('uploads/book/'),$imageName);
-    		$data['name']=$imageName;
-    	}
-    	$book=Book::insertGetId($data);
-    	if ($book) {
-    		session()->flash('success','value');
-    		return back();
-    	}else{
-    		session()->flash('error','value');
-    		return back();
-    	}
+    	session()->flash('success','value');
+    	return redirect()->route('book.index');
     }
 
     public function view($id){
@@ -52,16 +41,64 @@ class BookController extends Controller
       return view('admin.book.view',compact('data'));
     }
 
+    public function edit($id){
+      $book = Book::findOrFail($id);
+      return view('admin.book.edit', compact('book'));
+    }
+
+    public function update(Request $request, $id){
+      $book = Book::findOrFail($id);
+      $this->validate($request, [
+        'title' => 'required|string|max:255',
+        'photo' => 'nullable|image|max:2048',
+      ], $this->messages());
+
+      $book->title = trim($request->title);
+      if ($request->hasFile('photo')) {
+        $old = $book->name;
+        $book->name = $this->savePhoto($request);
+        $this->deletePhoto($old);
+      }
+      $book->save();
+
+      session()->flash('update','value');
+      return redirect()->route('book.index');
+    }
 
     public function delete($id){
-      $book=Book::where('id',$id)->delete();
+      $book = Book::find($id);
       if ($book) {
+        $this->deletePhoto($book->name);
+        $book->delete();
         session()->flash('delete','value');
-            return back();
-        }else{
-            session()->flash('error','value');
-            return back();
-        }
+      } else {
+        session()->flash('error','value');
+      }
+      return back();
+    }
+
+    private function savePhoto(Request $request){
+      $image = $request->file('photo');
+      $imageName = 'lc_image'.str_random().'.'.$image->getClientOriginalExtension();
+      $image->move(public_path('uploads/book/'),$imageName);
+      return $imageName;
+    }
+
+    private function deletePhoto($name){
+      $path = public_path('uploads/book/'.$name);
+      if ($name && is_file($path)) {
+        @unlink($path);
+      }
+    }
+
+    private function messages(){
+      return [
+        'title.required' => 'Please enter the book title.',
+        'title.max'      => 'The title can be at most 255 characters.',
+        'photo.required' => 'Please choose a photo for the book.',
+        'photo.image'    => 'The photo must be an image (JPG, PNG, GIF or WebP).',
+        'photo.max'      => 'The photo must be smaller than 2 MB.',
+      ];
     }
 
 }

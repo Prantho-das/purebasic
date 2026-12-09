@@ -14,6 +14,13 @@ Branch: `cms-redesign`
 | Migration | Table | Change | Status |
 |---|---|---|---|
 | `2026_12_09_000001_add_batch_enroll_index_to_batch_students_table` | `batch_students` | Adds a composite index `batch_students_batch_id_enroll_status_index` on (`batch_id`, `enroll_status`) | Run locally (batch 20). **Not yet run on the server.** |
+| `2026_12_09_000002_add_title_to_books_table` | `books` | Adds a nullable `title` column (string, after `id`) | **Not yet run locally or on the server.** |
+
+**`add_title_to_books_table`, why:** a book only stored its uploaded photo. The `name` column holds the image filename, so homepage book cards showed titles like `lc_image_1.jpeg`.
+- After migrating, give each existing book a title in **Admin → Books → Edit** (the list marks them "No title yet").
+- Until a book has a title, the homepage card shows no title line, and admin pickers show "Untitled book #ID".
+- `up()` and `down()` both check `Schema::hasColumn`, so each is safe to run twice.
+- Until this migration runs, adding or editing a book fails because the column doesn't exist yet. Every page still displays.
 
 **Why:** the admin dashboard (`/admin`) counts enrolled students per batch. Without an index, every count scanned the whole `batch_students` table.
 
@@ -87,7 +94,7 @@ A new shared design system for all CMS pages, plus bug fixes.
 ```bash
 git pull
 composer dump-autoload
-php artisan migrate --force      # runs 2026_12_09_000001_add_batch_enroll_index...
+php artisan migrate --force      # runs 2026_12_09_000001 (index) and 2026_12_09_000002 (books.title)
 php artisan view:clear
 php artisan route:clear
 php artisan cache:clear          # settings are cached for 1 hour

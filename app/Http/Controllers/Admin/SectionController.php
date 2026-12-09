@@ -139,7 +139,7 @@ class SectionController extends Controller
             : collect();
 
         $books = $type === 'books'
-            ? Book::select('id', 'name')->orderBy('name')->get()
+            ? Book::all()->sortBy('display_name', SORT_NATURAL | SORT_FLAG_CASE)->values()
             : collect();
 
         $problems = $type === 'testimonial'

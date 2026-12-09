@@ -21,7 +21,7 @@
                 <tr>
                   <th>Photo</th>
                   <td>
-                      <img src="{{asset('uploads/book/'.$data->name)}}" style="width:100%">
+                      <img src="{{ $data->image_url }}" alt="{{ $data->display_name }}" style="width:100%">
                   </td>
                 </tr>
                 <tr>

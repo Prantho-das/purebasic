@@ -6,6 +6,9 @@
     @php
         $sections = \App\HomeSection::orderBy('order_num')->get();
         $firstCategory = null;
+        // Visible sections in display order, used to find a section's neighbours
+        $activeSections = $sections->where('is_active', 1)->values();
+        $activeIndex = $activeSections->pluck('id')->flip();
     @endphp
 
     @foreach ($sections as $section)
@@ -503,7 +506,16 @@
             </section>
         @endif
         @if (($section->section_type == 'locations' || $section->section_type == 'books') && $section->is_active == 1)
-            <section class="offline-branch-main">
+            @php
+                // Locations followed directly by Books are shown as one block, so remove the gap between them.
+                // (Replaces old CSS that used :nth-child positions, which broke when sections were reordered.)
+                $pos = $activeIndex[$section->id] ?? null;
+                $prevSection = $pos !== null ? $activeSections->get($pos - 1) : null;
+                $nextSection = $pos !== null ? $activeSections->get($pos + 1) : null;
+                $joinNext = $section->section_type == 'locations' && $nextSection && $nextSection->section_type == 'books';
+                $joinPrev = $section->section_type == 'books' && $prevSection && $prevSection->section_type == 'locations';
+            @endphp
+            <section class="offline-branch-main offline-branch-main--{{ $section->section_type }}{{ $joinNext ? ' offline-branch-main--join-next' : '' }}{{ $joinPrev ? ' offline-branch-main--join-prev' : '' }}">
                 <div class="container ed-container-expand">
                     @if ($section->section_type == 'locations' && $section->is_active == 1)
                         <div class="row align-items-center section-title-space">
@@ -571,7 +583,9 @@
                                                 </div>
                                                 <div class="content-box">
                                                     <div class="tags">{{ $book->book_name }}</div>
-                                                    <div class="title">{{ $bookInfo->name ?? '' }}</div>
+                                                    @if ($bookInfo && $bookInfo->title)
+                                                        <div class="title">{{ $bookInfo->title }}</div>
+                                                    @endif
                                                     <div class="desc">Access to 1,000+ Practice Materials</div>
                                                 </div>
                                                 <div class="icon">
@@ -599,8 +613,8 @@
                                 </div>
                             </div>
                         </div>
+                    @endif
                 </div>
-        @endif
         @if ($section->section_type == 'locations')
             <div class="shape-1">
                 <img src="{{ asset('assets/images/icons/feature-shape1.png') }}" alt="shape1">

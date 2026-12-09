@@ -2080,12 +2080,14 @@ header .sticky {
     text-align: center;
 }
 
-.offline-branch-main:nth-child(5) {
-    padding-bottom: 0;
+/* Locations followed by Books render as one block (classes set in home_english.blade.php).
+   !important beats the media-query "padding: 50px 0" rules in responsive.css. */
+.offline-branch-main--join-next {
+    padding-bottom: 0 !important;
 }
 
-.offline-branch-main:nth-child(6) {
-    padding-top: 0;
+.offline-branch-main--join-prev {
+    padding-top: 0 !important;
 }
 
 .testimonial-main {
@@ -2855,14 +2857,6 @@ footer .copyright-footer p a {
 .sidebar-area ul .active>a {
     font-weight: 600;
     color: #02b3e4;
-}
-
-.offline-branch-main:nth-child(7) {
-    padding-top: 0 !important;
-}
-
-.offline-branch-main:nth-child(6) {
-    padding-bottom: 0 !important;
 }
 
 /*# sourceMappingURL=style.css.map */

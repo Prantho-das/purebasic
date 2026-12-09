@@ -8,7 +8,7 @@
                     <select name="book_id[]" class="form-control" required>
                         <option value="">— Choose a book —</option>
                         @foreach ($books as $b)
-                            <option value="{{ $b->id }}" {{ ($item['book_id'] ?? null) == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
+                            <option value="{{ $b->id }}" {{ ($item['book_id'] ?? null) == $b->id ? 'selected' : '' }}>{{ $b->display_name }}</option>
                         @endforeach
                     </select>
                 </div>

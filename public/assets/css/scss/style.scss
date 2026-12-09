@@ -1379,11 +1379,13 @@ header {
         margin-top: 50px;
         text-align: center;
     }
-    &:nth-child(5) {
-        padding-bottom: 0;
+    // Locations followed by Books render as one block (classes set in home_english.blade.php).
+    // !important beats the media-query "padding: 50px 0" rules in responsive.scss.
+    &--join-next {
+        padding-bottom: 0 !important;
     }
-    &:nth-child(6) {
-        padding-top: 0;
+    &--join-prev {
+        padding-top: 0 !important;
     }
 }
 
