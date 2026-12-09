@@ -2,6 +2,13 @@
 {{-- Add / edit an exam question with its options (ModeltestController). Options keep their ids when edited: students' answers point to them. --}}
 @php
     $editing = $q->exists;
+    // $ctx (question bank) or the exam defaults: back link, form action, whether "Free preview" is shown
+    $ctx = $ctx ?? [
+        'back' => url('/admin/questions/' . $exam->id),
+        'action' => $editing ? url('/admin/edit/questions/' . $q->id) : url('/admin/add/questions/' . $exam->id),
+        'free' => false,
+    ];
+    $isFree = $errors->any() ? (bool) old('is_free') : (bool) $q->is_free;
     $err = function ($f) use ($errors) { return $errors->has($f) ? ' is-invalid' : ''; };
     $msg = function ($f) use ($errors) { return $errors->has($f) ? '<div class="invalid-feedback d-block">' . e($errors->first($f)) . '</div>' : ''; };
     $multi = $errors->any() ? (bool) old('is_multi') : (bool) $q->is_multi;
@@ -18,7 +25,7 @@
         'title' => ($editing ? 'Edit question ' : 'Add question ') . $number,
         'sub' => str_limit($exam->name, 80),
     ])
-        <a href="{{ url('/admin/questions/' . $exam->id) }}" class="btn btn-secondary btn-sm">Back to questions</a>
+        <a href="{{ $ctx['back'] }}" class="btn btn-secondary btn-sm">Back to questions</a>
     @endcomponent
 
     @include('admin.inc.flash')
@@ -29,7 +36,7 @@
         <div class="alert alert-danger" role="alert">Please fix the highlighted {{ str_plural('field', $errors->count()) }}.</div>
     @endif
 
-    <form method="post" action="{{ $editing ? url('/admin/edit/questions/' . $q->id) : url('/admin/add/questions/' . $exam->id) }}" class="ad-form" novalidate>
+    <form method="post" action="{{ $ctx['action'] }}" class="ad-form" novalidate>
         @csrf
         <div class="ad-grid-main">
             <div>
@@ -96,6 +103,13 @@
             <aside>
                 <section class="ad-card">
                     <div class="ad-card__body">
+                        @if($ctx['free'])
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" name="is_free" value="1" id="q-free" @if($isFree) checked @endif>
+                                <label class="form-check-label" for="q-free"><strong>Free preview</strong></label>
+                            </div>
+                            <p class="ad-cell-sub mb-3">Students without a subscription can see this question.</p>
+                        @endif
                         @if($editing)
                             <button type="submit" class="btn btn-primary btn-block">Save</button>
                         @else

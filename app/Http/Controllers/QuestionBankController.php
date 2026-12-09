@@ -2,19 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Membership;
-use App\QuestionBank;
-use App\ModeltestBatch;
-use App\QuestionBankOption;
-use App\QuestionBankQuestion;
 use App\Category;
 use App\Chapter;
+use App\QuestionBank;
+use App\QuestionBankOption;
+use App\QuestionBankQuestion;
+use App\Services\Admin\ActivityLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
-
+/**
+ * Admin → Question bank: topics (question_bank_groups) and their questions (question_bank_questions with
+ * question_bank_options). A question keeps a copy of its topic's type, subject and chapter, as before.
+ */
 class QuestionBankController extends Controller
 {
     public function __construct()
@@ -22,7 +24,6 @@ class QuestionBankController extends Controller
         $this->middleware('auth');
     }
 
-// all model test
     public function question_bank()
     {
         $show = request()->query('show') === 'hidden' ? 'hidden' : 'shown';
@@ -33,372 +34,6 @@ class QuestionBankController extends Controller
             ->orderBy('g.subject')->orderBy('g.chapter')->orderBy('g.serial')->orderBy('g.id')
             ->get();
         return view('admin.question_bank.all', compact('model', 'show', 'visibleCounts'));
-    }
-
-    // questions
-    public function all_questions($id)
-    {
-        $group = QuestionBank:: where('id', $id)->get();
-        abort_if($group->isEmpty(), 404);
-        $question = QuestionBankQuestion::where('question_bank_id', $id)->get();
-        return view('admin.question_bank_question.all', compact('question', 'id', 'group'));
-    }
-
-
-    public function add_questions($id)
-    {
-        $model = QuestionBank::where('id', $id)->first();
-        return view('admin.question_bank_question.add', compact('model'));
-    }
-
-    public function add_submit_questions(Request $request, $id)
-    {
-        // return $request;
-        $data = [];
-        $data['question'] = $request->name;
-        $data['detailss'] = $request->detailss;
-        $data['solve_link'] = $request->solve_link;
-        $data['question_bank_id'] = $id;
-        $data['type'] = $request->type;
-        $data['subject_id'] = $request->subject_id;
-        $data['subject'] = $request->subject;
-        $data['chapter_id'] = $request->chapter_id;
-        $data['chapter'] = $request->chapter;
-
-        $data['is_multi'] = (bool)$request->is_multi;
-        $data['is_free'] = (bool)$request->is_free;
-
-        $create = QuestionBankQuestion::insertGetId($data);
-        foreach ($request->option as $key => $data) {
-            $curre = 0;
-            if (isset($data['correct'])) {
-                $curre = 1;
-            }
-            QuestionBankOption::insert([
-                'question_id' => $create,
-                'question_bank_id' => $id,
-                'option' => $data['option'],
-                'correct_or_not' => $curre,
-            ]);
-        }
-
-
-        if ($create) {
-            session()->flash('success', 'value');
-            return redirect()->back()->with('success', 'Successfully Added!!');
-        } else {
-            return redirect()->back()->with('error', 'Please try again!');
-        }
-    }
-
-
-    public function edit_questions($id)
-    {
-        $data = QuestionBankQuestion::where('id', $id)->first();
-        return view('admin.question_bank_question.edit', compact('data', 'id'));
-    }
-
-
-    public function edit_submit_questions(Request $request, $id)
-    {
-        $que = QuestionBankQuestion::where('id', $id)->first();
-        $mult = $request->is_multi;
-        $free = $request->is_free;
-
-        $data = [];
-        $data['question'] = $request->name;
-        $data['detailss'] = $request->detailss;
-        $data['solve_link'] = $request->solve_link;
-        $data['question_bank_id'] = $que->question_bank_id;
-
-        if (isset($mult)) {
-            $data['is_multi'] = 1;
-        } else {
-            $data['is_multi'] = 0;
-        }
-
-        if (isset($free)) {
-            $data['is_free'] = 1;
-        } else {
-            $data['is_free'] = 0;
-        }
-
-        $create = QuestionBankQuestion::where('id', $id)->update($data);
-
-        QuestionBankOption::where('question_id', $id)->delete();
-
-        foreach ($request->option as $key => $data) {
-            $curre = 0;
-            if (isset($data['correct'])) {
-                $curre = 1;
-            }
-            QuestionBankOption::insert([
-                'question_id' => $que->id,
-                'question_bank_id' => $que->question_bank_id,
-                'option' => $data['option'],
-                'correct_or_not' => $curre,
-            ]);
-        }
-        if ($create) {
-            session()->flash('edit', 'value');
-            return redirect()->back()->with('success', 'Successfully Edited!!');
-        } else {
-            return redirect()->back()->with('error', 'Please try again!');
-        }
-    }
-
-
-    // option
-
-    public function delete_questions($id)
-    {
-        $data = QuestionBankQuestion::where('id', $id)->delete();
-        $deleteOption = QuestionBankOption::where('question_id', $id)->delete();
-
-        if ($data && $deleteOption) {
-            session()->flash('delete', 'Question Deleted');
-            return back();
-        } else {
-            return back();
-        }
-    }
-
-    public function edit_option($id)
-    {
-        $option = Option::where('id', $id)->first();
-        return view('admin.option.edit', compact('option', 'id'));
-    }
-
-
-    public function update_option(Request $request, $id)
-    {
-        $curre = $request->is_curract;
-
-        $data = [];
-        $data['option'] = $request->name;
-
-        if (isset($curre)) {
-            $data['correct_or_not'] = 1;
-        } else {
-            $data['correct_or_not'] = 0;
-        }
-
-        $create = Option::where('id', $id)->update($data);
-        if ($create) {
-            session()->flash('edit', 'value');
-            return redirect()->back()->with('success', 'Successfully Added!!');
-        } else {
-            return redirect()->back()->with('error', 'Please try again!');
-        }
-
-    }
-
-    public function add_option($id)
-    {
-        return view('admin.option.add', compact('id'));
-    }
-
-    public function add_submit_option(Request $request, $id)
-    {
-        $this->validate($request, [
-            'name' => 'required|max:190',
-        ]);
-
-        $question = Question::where('id', $id)->first();
-        if ($question->is_multi == 0) {
-            $find_correct = Option::where('question_id', $question->id)->where('correct_or_not', 1)->first();
-            if ($find_correct) {
-                $create = Option::insert([
-                    'option' => $request->name,
-                    'question_id' => $id,
-                    'question_bank_id' => $question->question_bank_id,
-                    'correct_or_not' => 0,
-                    'created_at' => Carbon:: now()->toDateTimeString(),
-                ]);
-
-                if ($create) {
-                    session()->flash('success', 'value');
-                    return redirect()->back()->with('success', 'Successfully Added!!');
-                } else {
-                    return redirect()->back()->with('error', 'Please try again!');
-                }
-            } else {
-                $create = Option::insert([
-                    'option' => $request->name,
-                    'question_id' => $id,
-                    'question_bank_id' => $question->question_bank_id,
-                    'correct_or_not' => (bool)$request->is_curract,
-                    'created_at' => Carbon:: now()->toDateTimeString(),
-                ]);
-
-                if ($create) {
-                    return redirect()->back()->with('success', 'Successfully Added!!');
-                } else {
-                    return redirect()->back()->with('error', 'Please try again!');
-                }
-            }
-        } else {
-            $create = Option::insert([
-                'option' => $request->name,
-                'question_id' => $id,
-                'question_bank_id' => $question->question_bank_id,
-                'correct_or_not' => (bool)$request->is_curract,
-                'created_at' => Carbon:: now()->toDateTimeString(),
-            ]);
-
-            if ($create) {
-                return redirect()->back()->with('success', 'Successfully Added!!');
-            } else {
-                return redirect()->back()->with('error', 'Please try again!');
-            }
-        }
-
-    }
-
-
-    public function addQuestionsToTest(Request $request)
-    {
-        if ($request->question && count($request->question) > 0) {
-            $validate_questions_options = $this->validateQuestionsOptions();
-            if ($validate_questions_options->fails()) {
-                return redirect()->back()->withErrors($validate_questions_options)->withInput();
-            }
-            Question::where('question_bank_id', $request->question_bank_id)->delete();
-            Option::where('question_bank_id', $request->question_bank_id)->delete();
-            $i = 0;
-            foreach ($request->question as $single_question) {
-                $question_array = array(
-                    'question_bank_id' => $request->question_bank_id,
-                    'question' => $request->question[$i],
-                    'created_at' => date('Y-m-d H:i:s'),
-                    'updated_at' => date('Y-m-d H:i:s')
-                );
-                $question = Question::create($question_array);
-                $question_id = $question->id;
-                $options = [
-                    [
-                        'question_id' => $question_id,
-                        'question_bank_id' => $request->question_bank_id,
-                        'option' => $request->option1[$i],
-                        'correct_or_not' => ($request->right_option[$i] == '1') ? 1 : 0,
-                        'created_at' => date('Y-m-d H:i:s'),
-                        'updated_at' => date('Y-m-d H:i:s')
-                    ],
-                    [
-                        'question_id' => $question_id,
-                        'question_bank_id' => $request->question_bank_id,
-                        'option' => $request->option2[$i],
-                        'correct_or_not' => ($request->right_option[$i] == '2') ? 1 : 0,
-                        'created_at' => date('Y-m-d H:i:s'),
-                        'updated_at' => date('Y-m-d H:i:s')
-                    ],
-                    [
-                        'question_id' => $question_id,
-                        'question_bank_id' => $request->question_bank_id,
-                        'option' => $request->option3[$i],
-                        'correct_or_not' => ($request->right_option[$i] == '3') ? 1 : 0,
-                        'created_at' => date('Y-m-d H:i:s'),
-                        'updated_at' => date('Y-m-d H:i:s')
-                    ],
-                    [
-                        'question_id' => $question_id,
-                        'question_bank_id' => $request->question_bank_id,
-                        'option' => $request->option4[$i],
-                        'correct_or_not' => ($request->right_option[$i] == '4') ? 1 : 0,
-                        'created_at' => date('Y-m-d H:i:s'),
-                        'updated_at' => date('Y-m-d H:i:s')
-                    ]
-                ];
-                Option::insert($options);
-                $i++;
-
-            }
-            return redirect()->back()->with('success', 'Successfully Added!!');
-        } else {
-            return redirect()->back()->with('error', 'Please Add Some Questions!!');
-        }
-    }
-
-    public function getLectures(Request $request)
-    {
-        $lectureData = DB::table('lecture_batches as lb')
-            ->leftJoin('lecture_sheets as ls', 'lb.lecture_id', '=', 'ls.id')
-            ->select('ls.id', 'ls.title')
-            ->where('lb.membershipe_id', '=', $request->batch_id)
-            ->orderBy('ls.id', 'desc')
-            ->get();
-
-        if (count($lectureData) > 0)
-        {
-            return response()->json($lectureData);
-        }
-    }
-
-    public function addmodel()
-    {
-        $subject = Category:: where('status', 1)->orderBy('id', 'asc')->get();
-        $memberbatch = Membership::where('status', 1)->get();
-
-
-        return view('admin.question_bank.add', compact('subject', 'memberbatch'));
-    }
-
-    public function modelUploads(Request $request)
-    {
-        $data = [];
-        $data['type'] = $request->type;
-        $data['subject_id'] = $request->subject;
-        $data['subject'] = Category::where('id', $request->subject)->value('name');
-        $data['chapter_id'] = $request->chapter;
-        $data['chapter'] = Chapter::where('id', $request->chapter)->where('cat_id', $request->subject)->value('name');
-        $data['name'] = $request->name;
-        $data['serial'] = $request->serial;
-        $data['created_at'] = Carbon:: now()->toDateTimeString();
-
-        $model = QuestionBank::insertGetId($data);
-
-        if ($model) {
-            session()->flash('success', 'value');
-            return redirect('/admin/question_bank');
-        } else {
-            return back();
-        }
-    }
-
-    public function viewtest($id)
-    {
-        $data = QuestionBank::where('id', $id)->first();
-        return view('admin.question_bank.view', compact('data'));
-    }
-
-    public function edittest($id)
-    {
-        $data = QuestionBank::where('id', $id)->first();
-        $memberbatch = Membership::where('status', 1)->get();
-        return view('admin.question_bank.edit', compact('data', 'memberbatch'));
-    }
-
-    public function testUpdate(Request $request)
-    {
-        $id = $request->id;
-        $data = [];
-        $data['type'] = $request->type;
-        $data['name'] = $request->name;
-        $data['subject_id'] = $request->subject;
-        $data['subject'] = Category::where('id', $request->subject)->value('name');
-        $data['chapter_id'] = $request->chapter;
-        $data['chapter'] = Chapter::where('id', $request->chapter)->where('cat_id', $request->subject)->value('name');
-        $data['serial'] = $request->serial;
-
-        $update = QuestionBank::where('id', $id)->update($data);
-
-        if ($update) {
-            session()->flash('update', 'value');
-            return redirect('/admin/question_bank');
-        } else {
-            session()->flash('error', 'value');
-            return back();
-        }
     }
 
     /** Hide a topic from students (status 0) or show it again (status 1). Its questions are kept. */
@@ -428,49 +63,239 @@ class QuestionBankController extends Controller
         return back()->with('success', 'Topic "' . $g->name . '" deleted.');
     }
 
-    public function validateQuestionsOptions()
-    {
-        return Validator::make(request()->all(), [
-            'question_bank_id' => ['required'],
-            'question' => ['required'],
-            'question.*' => ['required'],
-            'option1' => ['required'],
-            'option1.*' => ['required'],
-            'option2' => ['required'],
-            'option2.*' => ['required'],
-            'option3' => ['required'],
-            'option3.*' => ['required'],
-            'option4' => ['required'],
-            'option4.*' => ['required'],
-            'right_option' => ['required'],
-            'right_option.*' => ['required']
-        ],
-            [
-                'question.required' => 'Question is required.',
-                'option1.required' => 'Options are required.',
-                'option2.required' => 'Options are required.',
-                'option3.required' => 'Options are required.',
-                'option4.required' => 'Options are required.',
-                'right_option.required' => 'Right options are required.',
+    // ---------------------------------------------------------------- topics
 
-                'question.*.required' => 'Fill the questions.',
-                'option1.*.required' => 'Fill the options.',
-                'option2.*.required' => 'Fill the options.',
-                'option3.*.required' => 'Fill the options.',
-                'option4.*.required' => 'Fill the options.',
-                'right_option.*.required' => 'Select Right option.',
-            ]);
+    public function addmodel()
+    {
+        $topic = new QuestionBank();
+        $topic->forceFill(['type' => 'PG_Dentistry', 'serial' => 0]);
+        return $this->topicForm($topic);
     }
-    
+
+    public function modelUploads(Request $request)
+    {
+        $data = $this->topicData($request, null);
+        $id = DB::table('question_bank_groups')->insertGetId($data + ['status' => 1, 'created_at' => Carbon::now(), 'updated_at' => Carbon::now()]);
+        ActivityLog::record('question_bank_topic.create', 'question_bank_groups', $id, null, $data);
+        return redirect('/admin/question_bank_questions/' . $id)->with('success', 'Topic “' . $data['name'] . '” added. Next, add its questions.');
+    }
+
+    public function edittest($id)
+    {
+        return $this->topicForm(QuestionBank::findOrFail($id));
+    }
+
+    /** Save a topic. Its questions' copies of subject and chapter follow, so the student menu stays consistent. */
+    public function testUpdate(Request $request)
+    {
+        $topic = QuestionBank::findOrFail((int) $request->input('id'));
+        $data = $this->topicData($request, $topic);
+        $before = [];
+        $after = [];
+        foreach ($data as $col => $value) {
+            if ((string) $topic->getOriginal($col) !== (string) $value) {
+                $before[$col] = $topic->getOriginal($col);
+                $after[$col] = $value;
+            }
+        }
+        if ($after) {
+            DB::transaction(function () use ($topic, $after) {
+                DB::table('question_bank_groups')->where('id', $topic->id)->update($after + ['updated_at' => Carbon::now()]);
+                $copy = array_intersect_key($after, array_flip(['type', 'subject_id', 'subject', 'chapter_id', 'chapter']));
+                if ($copy) {
+                    DB::table('question_bank_questions')->where('question_bank_id', $topic->id)->update($copy + ['updated_at' => Carbon::now()]);
+                }
+            });
+            ActivityLog::record('question_bank_topic.update', 'question_bank_groups', $topic->id, $before, $after);
+        }
+        return redirect('/admin/edit/question_bank_topic/' . $topic->id)->with('success', $after ? 'Topic saved.' : 'Nothing changed.');
+    }
+
+    /** The old answer sheet is the question list, which marks the correct options. */
     public function solve($id)
     {
-
-        $modelTest = QuestionBank::find($id) ?? abort(404);
-        
-        return view('admin.question_bank.question_answer', compact('modelTest'));
-
-
+        return redirect('/admin/question_bank_questions/' . (int) $id);
     }
-    
-    
+
+    private function topicForm(QuestionBank $topic)
+    {
+        $subjects = DB::table('categories')->where('status', 1)->orWhere('id', (int) $topic->subject_id)->orderBy('id')->get(['id', 'name']);
+        $chapters = DB::table('chapters')->where('status', 1)->orWhere('id', (int) $topic->chapter_id)->orderBy('cat_id')->orderBy('serial')->orderBy('id')->get(['id', 'cat_id', 'name']);
+        $questions = $topic->exists ? DB::table('question_bank_questions')->where('question_bank_id', $topic->id)->count() : 0;
+        return view('admin.question_bank.form', compact('topic', 'subjects', 'chapters', 'questions'));
+    }
+
+    private function topicData(Request $request, $topic)
+    {
+        $this->validate($request, [
+            'name'    => 'required|string|max:255',
+            'subject' => 'required|integer|exists:categories,id',
+            'chapter' => 'required|integer|exists:chapters,id',
+            'serial'  => 'nullable|integer|min:0|max:100000',
+            'type'    => 'nullable|string|max:100',
+        ], ['name.required' => 'Please enter the topic name.', 'subject.required' => 'Choose the subject.', 'chapter.required' => 'Choose the chapter.']);
+
+        $chapter = DB::table('chapters')->where('id', (int) $request->input('chapter'))->first();
+        if ((string) $chapter->cat_id !== (string) (int) $request->input('subject')) {
+            throw ValidationException::withMessages(['chapter' => 'This chapter belongs to another subject.']);
+        }
+        $type = trim((string) $request->input('type'));
+        return [
+            'type'       => $type === '' ? ($topic->type ?? 'PG_Dentistry') : $type,
+            'name'       => trim($request->input('name')),
+            'subject_id' => (int) $request->input('subject'),
+            'subject'    => (string) DB::table('categories')->where('id', (int) $request->input('subject'))->value('name'),
+            'chapter_id' => $chapter->id,
+            'chapter'    => $chapter->name,
+            'serial'     => (int) $request->input('serial'),
+        ];
+    }
+
+    // ---------------------------------------------------------------- questions
+
+    public function all_questions($id)
+    {
+        $topic = QuestionBank::findOrFail($id);
+        $question = QuestionBankQuestion::where('question_bank_id', $topic->id)->orderBy('id')->get();
+        $options = QuestionBankOption::where('question_bank_id', $topic->id)->orderBy('id')->get()->groupBy('question_id');
+        $ctx = [
+            'title' => $topic->name, 'meta' => trim(str_replace('_', ' ', $topic->subject) . ' · ' . $topic->chapter, ' ·'),
+            'settings' => url('/admin/edit/question_bank_topic/' . $topic->id), 'add' => url('/admin/add/question_bank_questions/' . $topic->id),
+            'edit' => url('/admin/edit/question_bank_questions') . '/', 'delete' => url('/admin/delete/question_bank_questions') . '/',
+            'taken_note' => '',
+        ];
+        $taken = false;   // students don't save answers to question-bank questions
+        $exam = $topic;
+        return view('admin.question.all', compact('exam', 'question', 'options', 'taken', 'ctx', 'id'));
+    }
+
+    public function add_questions($id)
+    {
+        $topic = QuestionBank::findOrFail($id);
+        $q = new QuestionBankQuestion();
+        $q->forceFill(['question_bank_id' => $topic->id, 'is_multi' => 1, 'is_free' => 0]);
+        return $this->questionForm($topic, $q, collect());
+    }
+
+    public function add_submit_questions(Request $request, $id)
+    {
+        $topic = QuestionBank::findOrFail($id);
+        list($data, $opts) = $this->questionData($request, null);
+        $data += ['type' => $topic->type, 'subject_id' => $topic->subject_id, 'subject' => $topic->subject, 'chapter_id' => $topic->chapter_id, 'chapter' => $topic->chapter];
+        $now = Carbon::now()->toDateTimeString();
+        $qid = DB::transaction(function () use ($topic, $data, $opts, $now) {
+            $qid = DB::table('question_bank_questions')->insertGetId($data + ['question_bank_id' => $topic->id, 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+            foreach ($opts as $o) {
+                DB::table('question_bank_options')->insert(['question_id' => $qid, 'question_bank_id' => $topic->id, 'option' => $o['text'], 'correct_or_not' => $o['correct'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+            }
+            return $qid;
+        });
+        ActivityLog::record('question_bank_question.create', 'question_bank_questions', $qid, null, $data + ['options' => $opts]);
+
+        $count = DB::table('question_bank_questions')->where('question_bank_id', $topic->id)->count();
+        if ($request->input('next') === 'another') {
+            return redirect('/admin/add/question_bank_questions/' . $topic->id)->with('success', 'Question ' . $count . ' added. Add the next one.');
+        }
+        return redirect('/admin/question_bank_questions/' . $topic->id)->with('success', 'Question ' . $count . ' added.');
+    }
+
+    public function edit_questions($id)
+    {
+        $q = QuestionBankQuestion::findOrFail($id);
+        $topic = QuestionBank::find($q->question_bank_id) ?: (new QuestionBank())->forceFill(['id' => $q->question_bank_id, 'name' => 'Topic #' . $q->question_bank_id]);
+        return $this->questionForm($topic, $q, QuestionBankOption::where('question_id', $q->id)->orderBy('id')->get());
+    }
+
+    /** Save a question; options are updated in place, new ones added, blank ones removed. */
+    public function edit_submit_questions(Request $request, $id)
+    {
+        $q = QuestionBankQuestion::findOrFail($id);
+        list($data, $opts) = $this->questionData($request, $q);
+        $current = QuestionBankOption::where('question_id', $q->id)->get()->keyBy('id');
+        $remove = $current->keys()->diff(collect($opts)->pluck('id')->filter())->values()->all();
+        $now = Carbon::now()->toDateTimeString();
+        $before = array_intersect_key($q->getAttributes(), $data) + ['options' => $current->map(function ($o) { return ['id' => $o->id, 'text' => $o->option, 'correct' => (int) $o->correct_or_not]; })->values()->all()];
+
+        DB::transaction(function () use ($q, $data, $opts, $current, $remove, $now) {
+            DB::table('question_bank_questions')->where('id', $q->id)->update($data + ['updated_at' => $now]);
+            foreach ($opts as $o) {
+                if ($o['id'] && isset($current[$o['id']])) {
+                    DB::table('question_bank_options')->where('id', $o['id'])->update(['option' => $o['text'], 'correct_or_not' => $o['correct'], 'updated_at' => $now]);
+                } else {
+                    DB::table('question_bank_options')->insert(['question_id' => $q->id, 'question_bank_id' => $q->question_bank_id, 'option' => $o['text'], 'correct_or_not' => $o['correct'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now]);
+                }
+            }
+            if ($remove) {
+                DB::table('question_bank_options')->where('question_id', $q->id)->whereIn('id', $remove)->delete();
+            }
+        });
+        ActivityLog::record('question_bank_question.update', 'question_bank_questions', $q->id, $before, $data + ['options' => $opts, 'options_removed' => $remove]);
+
+        return redirect('/admin/question_bank_questions/' . $q->question_bank_id . '#q' . $q->id)->with('success', 'Question saved.');
+    }
+
+    /** Delete a question and its options; the full rows go to the activity log. */
+    public function delete_questions($id)
+    {
+        $q = QuestionBankQuestion::findOrFail($id);
+        $opts = DB::table('question_bank_options')->where('question_id', $q->id)->get();
+        DB::transaction(function () use ($q) {
+            DB::table('question_bank_options')->where('question_id', $q->id)->delete();
+            DB::table('question_bank_questions')->where('id', $q->id)->delete();
+        });
+        ActivityLog::record('question_bank_question.delete', 'question_bank_questions', $q->id, ['question' => $q->getAttributes(), 'options' => $opts->map(function ($o) { return (array) $o; })->all()], null);
+        return back()->with('success', 'Question deleted.');
+    }
+
+    private function questionForm(QuestionBank $topic, QuestionBankQuestion $q, $options)
+    {
+        $number = $q->exists ? DB::table('question_bank_questions')->where('question_bank_id', $topic->id)->where('id', '<=', $q->id)->count()
+                             : DB::table('question_bank_questions')->where('question_bank_id', $topic->id)->count() + 1;
+        $ctx = [
+            'back' => url('/admin/question_bank_questions/' . $topic->id),
+            'action' => $q->exists ? url('/admin/edit/question_bank_questions/' . $q->id) : url('/admin/add/question_bank_questions/' . $topic->id),
+            'free' => true,
+        ];
+        $exam = $topic;
+        $taken = false;
+        return view('admin.question.form', compact('exam', 'q', 'options', 'taken', 'number', 'ctx'));
+    }
+
+    /** Same rules as exam questions: MCQ any number of true options, SBA exactly one correct; at least two options. */
+    private function questionData(Request $request, $q)
+    {
+        $this->validate($request, [
+            'name'          => 'required|string|max:20000',
+            'detailss'      => 'nullable|string|max:20000',
+            'solve_link'    => 'nullable|string|max:255',
+            'option'        => 'required|array',
+            'option.*.text' => 'nullable|string|max:255',
+        ], ['name.required' => 'Please enter the question.', 'option.*.text.max' => 'An option can be at most 255 characters.']);
+
+        $multi = $request->input('is_multi') ? 1 : 0;
+        $existing = $q ? QuestionBankOption::where('question_id', $q->id)->pluck('id')->map(function ($v) { return (int) $v; })->all() : [];
+        $opts = [];
+        foreach ((array) $request->input('option') as $row) {
+            $text = trim((string) ($row['text'] ?? ''));
+            if ($text === '') {
+                continue;
+            }
+            $oid = isset($row['id']) && in_array((int) $row['id'], $existing, true) ? (int) $row['id'] : null;
+            $opts[] = ['id' => $oid, 'text' => $text, 'correct' => empty($row['correct']) ? 0 : 1];
+        }
+        if (count($opts) < 2) {
+            throw ValidationException::withMessages(['option' => 'Enter at least two options.']);
+        }
+        if (!$multi && collect($opts)->sum('correct') !== 1) {
+            throw ValidationException::withMessages(['option' => 'A single-best-answer question needs exactly one correct option.']);
+        }
+        $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
+        return [[
+            'question'   => trim($request->input('name')),
+            'detailss'   => $text('detailss'),
+            'solve_link' => $text('solve_link'),
+            'is_multi'   => $multi,
+            'is_free'    => $request->input('is_free') ? 1 : 0,
+        ], $opts];
+    }
 }

@@ -38,7 +38,6 @@
                             <td class="ad-col-actions">
                                 <a href="{{ url('/admin/question_bank_questions/' . $t->id) }}" class="btn btn-secondary btn-sm">Questions</a>
                                 <a href="{{ url('/admin/edit/question_bank_topic/' . $t->id) }}" class="btn btn-secondary btn-sm">Edit</a>
-                                <a href="{{ url('/admin/solve/question_bank_topic/' . $t->id) }}" class="btn btn-secondary btn-sm">Solve sheet</a>
                                 @if($show === 'hidden')
                                     <a data-post href="{{ url('/admin/visibility/question_bank_topic/' . $t->id) }}?visible=1" class="btn btn-secondary btn-sm">Show</a>
                                 @else
