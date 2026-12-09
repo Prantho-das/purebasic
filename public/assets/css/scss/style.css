@@ -1611,8 +1611,9 @@ header .sticky {
     padding-bottom: 50px;
 }
 
+/* height:auto lets Swiper's flex row stretch every card to the tallest one */
 .hsc-main .hsc-slider-parent .swiper .swiper-slide {
-    height: 100%;
+    height: auto;
 }
 
 .hsc-main .hsc-slider-parent .swiper .swiper-slide .single-slide {
@@ -1633,13 +1634,27 @@ header .sticky {
     z-index: 1;
 }
 
+/* Same 4:3 frame for every image, whatever its size (tall page screenshots, square photos...) */
 .hsc-main .hsc-slider-parent .swiper .swiper-slide .single-slide .image-box {
     margin-bottom: 15px;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 20px;
+    background-color: #fff;
 }
 
 .hsc-main .hsc-slider-parent .swiper .swiper-slide .single-slide .image-box img {
+    display: block;
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center; /* keep the top of screenshots (header) in view */
     border-radius: 20px;
+    transition: transform 0.5s;
+}
+
+.hsc-main .hsc-slider-parent .swiper .swiper-slide .single-slide:hover .image-box img {
+    transform: scale(1.03);
 }
 
 .hsc-main .hsc-slider-parent .swiper .swiper-slide .single-slide .title {

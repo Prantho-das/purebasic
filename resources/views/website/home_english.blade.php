@@ -724,12 +724,13 @@
                                         @if ($batchInfo)
                                             <div class="swiper-slide">
                                                 <div class="single-slide">
-                                                    <a href="{{ url('/batches/category/') . '/' . $batchInfo->id }}">
-
-                                                    </a>
+                                                    <a href="{{ url('/batches/category/') . '/' . $batchInfo->id }}" aria-label="{{ $batchInfo->plan }}"></a>
+                                                    @php
+                                                        $slideImage = !empty($batch->image) ? $batch->image : $batchInfo->image;
+                                                    @endphp
                                                     <div class="image-box">
-                                                        <img src="{{ asset('storage') . '/' . (isset($batch->image) ? $batch->image : $batchInfo->image) }}"
-                                                            alt="icon">
+                                                        <img src="{{ $slideImage ? asset('storage/' . $slideImage) : asset('assets/images/placeholder.svg') }}"
+                                                            alt="{{ $batchInfo->plan }}" loading="lazy">
                                                     </div>
                                                     <div class="title">{{ $batchInfo->plan }}</div>
                                                     <div class="see-more">

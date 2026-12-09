@@ -980,8 +980,9 @@ header {
             padding-bottom: 50px;
             $colors: #f1f9fc, #fdf7f3, #f0fbf8;
 
+            // height:auto lets Swiper's flex row stretch every card to the tallest one
             .swiper-slide {
-                height: 100%;
+                height: auto;
 
                 .single-slide {
                     border-radius: 20px;
@@ -998,12 +999,25 @@ header {
                         height: 100%;
                         z-index: 1;
                     }
+                    // Same 4:3 frame for every image, whatever its size (tall page screenshots, square photos...)
                     .image-box {
                         margin-bottom: 15px;
+                        aspect-ratio: 4 / 3;
+                        overflow: hidden;
+                        border-radius: 20px;
+                        background-color: #fff;
                         img {
+                            display: block;
                             width: 100%;
+                            height: 100%;
+                            object-fit: cover;
+                            object-position: top center; // keep the top of screenshots (header) in view
                             border-radius: 20px;
+                            transition: transform 0.5s;
                         }
+                    }
+                    &:hover .image-box img {
+                        transform: scale(1.03);
                     }
                     .title {
                         font-size: 18px;
