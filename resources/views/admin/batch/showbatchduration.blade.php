@@ -1,104 +1,67 @@
 @extends('layouts.admin')
+{{-- Durations & fees (batch_duration): what a student can buy for each batch. --}}
 @section('content')
+    @component('admin.components.page-header', [
+        'title' => 'Durations & fees',
+        'sub' => number_format($allBatchDuration->total()) . ' ' . str_plural('option', $allBatchDuration->total()),
+    ])
+        <a href="{{ route('add.duration') }}{{ request('batch') ? '?batch=' . (int) request('batch') : '' }}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>New duration</a>
+    @endcomponent
 
-    <div id="content-wrapper">
-        <div class="container-fluid">
-            <div class="card mb-3">
-                <div class="card-header">
-                    <div class="row">
-                        <div class="col-md-10">
-                            Batch Duration & Fees
-                        </div>
-                        <div class="col-md-2 align-right btn btn-primary">
-                            <i class="fas fa-plus"></i>
-                            <a href="{{route('add.duration')}}" style="color: #fff;">Add Batch Duration</a>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
+    @include('admin.inc.flash')
 
-                    @if(session()->has('success'))
-                        <script>
-                            Swal.fire({
-                                position: 'top-end',
-                                icon: 'success',
-                                title: 'Batch Duration Created',
-                                showConfirmButton: false,
-                                timer: 1500
-                            })
-                        </script>
-                    @endif
-
-                    @if(session()->has('update'))
-                        <script>
-                            Swal.fire({
-                                position: 'top-end',
-                                icon: 'success',
-                                title: 'Batch Duration Updateed',
-                                showConfirmButton: false,
-                                timer: 1500
-                            })
-                        </script>
-                    @endif
-
-                    <div class="row mb-3">
-                      <div class="col-md-4">
-                        <form method="GET" action="{{ route('show.duration') }}">
-                          <div class="input-group">
-                            <input type="text" name="search" class="form-control" placeholder="Search by batch name..." value="{{ request('search') }}">
-                            <div class="input-group-append">
-                              <button class="btn btn-primary" type="submit">Search</button>
-                              @if(request('search'))
-                                <a href="{{ route('show.duration') }}" class="btn btn-secondary">Clear</a>
-                              @endif
-                            </div>
-                          </div>
-                        </form>
-                      </div>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table table-bordered" style="width: 98%">
-                            <thead>
-                            <tr role="row">
-                                <th>ID</th>
-                                <th>Batch Name</th>
-                                <th>Batch Duration</th>
-                                <th>Fees</th>
-                                <th>Information</th>
-                                <th style="width:136px;">Manage</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            @foreach($allBatchDuration as $data)
-                                <tr>
-                                    <td>{{$data->bd_id}}</td>
-                                    <td>{{$data->plan}}</td>
-                                    <td>{{$data->bd_duration}} Days</td>
-                                    <td>{{$data->bd_fee}} Taka</td>
-                                    <td>{{$data->information}}</td>
-                                    <td align="center">
-                                        <a href="{{url('/admin/admission/editbatchduration/'.$data->bd_id)}}"
-                                           class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a>
-                                    <!--                                     <a href="{{url('/admin/addmition/batch/delete/'.$data->bd_id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>-->
-                                    </td>
-                                </tr>
-                            @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="mt-3">
-                        {{ $allBatchDuration->links() }}
-                    </div>
-
-                </div>
-                <div class="card-footer small text-muted">
-                    Showing {{ $allBatchDuration->firstItem() }}–{{ $allBatchDuration->lastItem() }} of {{ $allBatchDuration->total() }} records
-                </div>
+    <div class="ad-card">
+        <form class="ad-filters" method="get" action="{{ route('show.duration') }}">
+            <div class="ad-filters__field ad-filters__field--grow">
+                <label for="f-search">Batch name</label>
+                <input id="f-search" class="form-control" type="search" name="search" value="{{ request('search') }}" placeholder="Part of the name">
             </div>
-        </div>
-    </div>
-    </div>
+            <div class="ad-filters__actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                @if(request('search') || request('batch'))
+                    <a class="btn btn-secondary" href="{{ route('show.duration') }}">Clear</a>
+                @endif
+            </div>
+        </form>
 
+        @if($allBatchDuration->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-clock', 'title' => 'No durations match'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead>
+                    <tr>
+                        <th>Batch</th>
+                        <th class="num">Duration</th>
+                        <th class="num">Fee ৳</th>
+                        <th>Information</th>
+                        <th class="ad-col-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($allBatchDuration as $data)
+                        <tr>
+                            <td>
+                                <span class="ad-cell-main">{{ $data->plan ?: 'Batch #' . $data->bd_batch_id . ' (missing)' }}</span>
+                                <div class="ad-cell-sub">Option #{{ $data->bd_id }}</div>
+                            </td>
+                            <td class="num">{{ $data->bd_duration }} days</td>
+                            <td class="num">{{ number_format((float) $data->bd_fee) }}</td>
+                            <td class="ad-cell-sub">{{ \Illuminate\Support\Str::limit(strip_tags($data->information), 80) ?: '—' }}</td>
+                            <td class="ad-col-actions">
+                                <a href="{{ url('/admin/admission/editbatchduration/' . $data->bd_id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if($allBatchDuration->hasPages())
+                <div class="ad-pager">
+                    <span class="tabular">{{ number_format($allBatchDuration->firstItem()) }}–{{ number_format($allBatchDuration->lastItem()) }} of {{ number_format($allBatchDuration->total()) }}</span>
+                    {{ $allBatchDuration->links() }}
+                </div>
+            @endif
+        @endif
+    </div>
 @endsection
-
-

@@ -1,94 +1,84 @@
-
 @extends('layouts.admin')
+{{-- Course cards (batchpackages): what the website shows for each batch. --}}
+@php($categories = [1 => 'Medicine', 2 => 'Dentistry', 3 => 'BCS'])
 @section('content')
-<div id="content-wrapper">
+    @component('admin.components.page-header', [
+        'title' => 'Course cards',
+        'sub' => number_format($datas->total()) . ' ' . str_plural('card', $datas->total()) . ' · "Shown" cards appear on the website',
+    ])
+        <a href="{{ url('/admin/batchPackage/create') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>New course card</a>
+    @endcomponent
 
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                All Batch Package
-              </div>
-              <div class="col-md-2 align-right btn btn-primary">
-                <i class="fas fa-plus"></i>
-                <a href="{{url('/admin/batchPackage/create')}}" style="color: #fff;">Add Batch Package</a>
-              </div>
+    @include('admin.inc.flash')
+
+    <div class="ad-card">
+        <form class="ad-filters" method="get" action="{{ url('/admin/batchPackage') }}">
+            <div class="ad-filters__field ad-filters__field--grow">
+                <label for="f-search">Title</label>
+                <input id="f-search" class="form-control" type="search" name="search" value="{{ request('search') }}" placeholder="Part of the title">
             </div>
-          </div>
-          <div class="card-body">
-            <div class="row mb-3">
-              <div class="col-md-4">
-                <form method="GET" action="{{ url('/admin/batchPackage') }}">
-                  <div class="input-group">
-                    <input type="text" name="search" class="form-control" placeholder="Search by title..." value="{{ request('search') }}">
-                    <div class="input-group-append">
-                      <button class="btn btn-primary" type="submit">Search</button>
-                      @if(request('search'))
-                        <a href="{{ url('/admin/batchPackage') }}" class="btn btn-secondary">Clear</a>
-                      @endif
-                    </div>
-                  </div>
-                </form>
-              </div>
+            <div class="ad-filters__field">
+                <label for="f-shown">On the website</label>
+                <select id="f-shown" name="shown" class="form-control">
+                    <option value="">Any</option>
+                    <option value="1" @if(request('shown') === '1') selected @endif>Shown</option>
+                    <option value="0" @if(request('shown') === '0') selected @endif>Hidden</option>
+                </select>
             </div>
-            <div class="row">
-              <div class="col-md-12">
-                  @if(session()->has('success'))
-                  <script>
-                   swal({
-                      title: "Good job!",
-                      text: "Your User Created Success........",
-                      icon: "success",
-                      button: "Aww yiss!",
-                    });
-                  </script>
-                 @endif
-              <div class="table-responsive">
-                <table class="table table-bordered" width="100%">
+            <div class="ad-filters__actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                @if(request('search') || request('shown') !== null && request('shown') !== '')
+                    <a class="btn btn-secondary" href="{{ url('/admin/batchPackage') }}">Clear</a>
+                @endif
+            </div>
+        </form>
+
+        @if($datas->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-id-card', 'title' => 'No course cards match'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
                     <thead>
-                        <tr role="row">
-                            <th>Title</th>
-                            <th style="width:136px;">Manage</th>
-                        </tr>
+                    <tr>
+                        <th>Course card</th>
+                        <th>Category</th>
+                        <th>Website</th>
+                        <th class="ad-col-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
                     </thead>
                     <tbody>
-                      @foreach($datas as $data)
-                       <tr>
-                            <td>{{$data->title}}</td>
-                            <td>{{$data->showing_status==1?'Active':'Inactive'}}</td>
-                            <td>{{$data->batch_category==1?'Medicine':''}}</td>
-                            <td>{{$data->batch_category==2?'Dentistry':''}}</td>
-                            <td>{{$data->batch_category==3?'BCS':''}}</td>
+                    @foreach($datas as $data)
+                        <tr>
                             <td>
-                              <a href="{{url('/admin/batchPackage/edit/'.$data->id)}}" class="btn btn-success" title="view"><i class="fas fa-edit"></i></a>
-                              <a data-post data-confirm="Delete this batch package? This cannot be undone." href="{{url('/admin/batchPackage/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
+                                <div class="ad-person">
+                                    <img class="ad-thumb" alt="" loading="lazy"
+                                         src="{{ $data->coverUrl() ?: asset('assets/images/placeholder.svg') }}">
+                                    <div>
+                                        <a class="ad-cell-main" href="{{ url('/admin/batchPackage/edit/' . $data->id) }}">{{ $data->title }}</a>
+                                        <div class="ad-cell-sub">Batch #{{ $data->batch_id }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ $categories[$data->batch_category] ?? '—' }}</td>
+                            <td>@include('admin.components.chip', $data->showing_status == 1 ? ['tone' => 'success', 'label' => 'Shown'] : ['tone' => 'neutral', 'label' => 'Hidden'])</td>
+                            <td class="ad-col-actions">
+                                <a href="{{ url('/admin/batchPackage/edit/' . $data->id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                <a data-post data-confirm="Remove this course card from the list and the website? The record is kept." data-confirm-label="Remove"
+                                   href="{{ url('/admin/batchPackage/delete/' . $data->id) }}" class="btn btn-secondary btn-sm" title="Remove">
+                                    <i class="fas fa-archive" aria-hidden="true"></i><span class="sr-only">Remove</span>
+                                </a>
                             </td>
                         </tr>
-                        @endforeach
+                    @endforeach
                     </tbody>
                 </table>
-              </div>
-              </div>
             </div>
-
-            <div class="mt-3">{{ $datas->links() }}</div>
-          </div>
-          <div class="card-footer small text-muted">
-            Showing {{ $datas->firstItem() }}–{{ $datas->lastItem() }} of {{ $datas->total() }} packages
-          </div>
-        </div>
-
-      </div>
-
+            @if($datas->hasPages())
+                <div class="ad-pager">
+                    <span class="tabular">{{ number_format($datas->firstItem()) }}–{{ number_format($datas->lastItem()) }} of {{ number_format($datas->total()) }}</span>
+                    {{ $datas->links() }}
+                </div>
+            @endif
+        @endif
     </div>
-    <!-- /.content-wrapper -->
-
-  </div>
-  <!-- /#wrapper -->
-
-  <!-- Scroll to Top Button-->
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection

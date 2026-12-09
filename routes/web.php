@@ -508,6 +508,7 @@ Route::post('/admin/addmition/batch/add', 'MembershipController@submit')->name('
 Route::post('/admin/addmition/batch/update', 'MembershipController@update')->name('update.batch');
 Route::get('/admin/addmition/batch/edit/{id}', 'MembershipController@edit')->name('edit.batch');
 Route::post('/admin/addmition/batch/delete/{id}', 'MembershipController@delete')->name('delete.batch');
+Route::post('/admin/addmition/batch/restore/{id}', 'MembershipController@restore')->name('restore.batch');
 
 //bt modification start
 Route::get('admin/admission/showbatchduration', 'MembershipController@showDuration')->name('show.duration');

@@ -1,115 +1,115 @@
 @extends('layouts.admin')
+{{-- Batches (memberships): durations & fees, website card and active students per batch. --}}
 @section('content')
-<div id="content-wrapper">
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                Admission Batch
-              </div>
-              <div class="col-md-2 align-right btn btn-primary">
-                <i class="fas fa-plus"></i>
-                <a href="{{url('/admin/addmition/batch/add')}}" style="color: #fff;">Add Batch</a>
-              </div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="row mb-3">
-              <div class="col-md-4">
-                <form method="GET" action="{{ url('/admin/addmition/batch') }}">
-                  <div class="input-group">
-                    <input type="text" name="search" class="form-control" placeholder="Search by batch name..." value="{{ request('search') }}">
-                    <div class="input-group-append">
-                      <button class="btn btn-primary" type="submit">Search</button>
-                      @if(request('search'))
-                        <a href="{{ url('/admin/addmition/batch') }}" class="btn btn-secondary">Clear</a>
-                      @endif
-                    </div>
-                  </div>
-                </form>
-              </div>
-            </div>
-            @if(session()->has('success'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Batch Created',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
+    @component('admin.components.page-header', [
+        'title' => 'Batches',
+        'sub' => number_format($allbatch->total()) . ' ' . ($status === 'archived' ? 'archived' : 'current') . ' ' . str_plural('batch', $allbatch->total()),
+    ])
+        <a href="{{ url('/admin/addmition/batch/add') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>New batch</a>
+    @endcomponent
 
-               @if(session()->has('update'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Batch Updateed',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
+    @include('admin.inc.flash')
 
-              @if(session()->has('delete'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Batch Delete',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
+    <nav class="ad-tabs" aria-label="Batch status">
+        @foreach($tabs as $key => $tab)
+            <a href="{{ $tab['url'] }}" @if($status === $key) aria-current="page" @endif>
+                {{ $tab['label'] }} <span class="ad-tabs__n">{{ number_format($tab['count']) }}</span>
+            </a>
+        @endforeach
+    </nav>
 
-            <div class="table-responsive">
-              <table class="table table-bordered" width="100%">
-                  <thead>
-                      <tr role="row">
-                          <th>Name</th>
-                          <th>Type</th>
-						  <th>Graduation</th>
-						  <th>Duration</th>
-						  <th>Taka</th>
-                          <th>Time</th>
-                          <th style="width:136px;">Manage</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                    @foreach($allbatch as $data)
-                      <tr>
-
-                          <td>{{$data->plan}}</td>
-                          <td>{{$data->type}}</td>
-						  <td>{{$data->graduation}}</td>
-						  <td>{{$data->duration}}</td>
-						  <td>{{$data->ammount}}</td>
-                          <td>{{$data->created_at}}</td>
-                          <td>
-                            <a href="{{url('/admin/addmition/batch/edit/'.$data->id)}}" class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a>
-                           <!-- <a href="{{url('/admin/addmition/batch/delete/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>  -->
-                          </td>
-                      </tr>
-                      @endforeach
-                  </tbody>
-              </table>
+    <div class="ad-card">
+        <form class="ad-filters" method="get" action="{{ url('/admin/addmition/batch') }}">
+            @if($status === 'archived')<input type="hidden" name="status" value="archived">@endif
+            <div class="ad-filters__field ad-filters__field--grow">
+                <label for="f-search">Batch name</label>
+                <input id="f-search" class="form-control" type="search" name="search" value="{{ $search }}" placeholder="Part of the name">
             </div>
-            <div class="mt-3">
-                {{ $allbatch->links() }}
+            <div class="ad-filters__actions">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                @if($search !== '')
+                    <a class="btn btn-secondary" href="{{ url('/admin/addmition/batch') }}{{ $status === 'archived' ? '?status=archived' : '' }}">Clear</a>
+                @endif
             </div>
-          </div>
-          <div class="card-footer small text-muted">
-              Showing {{ $allbatch->firstItem() }}–{{ $allbatch->lastItem() }} of {{ $allbatch->total() }} batches
-          </div>
-        </div>
-      </div>
+        </form>
+
+        @if($allbatch->isEmpty())
+            @include('admin.components.empty-state', ['icon' => 'fa-layer-group', 'title' => $search !== '' ? 'No batches match "' . $search . '"' : 'No batches here'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead>
+                    <tr>
+                        <th>Batch</th>
+                        <th>Durations &amp; fees</th>
+                        <th>Website card</th>
+                        <th class="num">Active students</th>
+                        <th class="ad-col-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($allbatch as $b)
+                        @php($list = $durations[(string) $b->id] ?? collect())
+                        @php($card = $cards[$b->id] ?? null)
+                        <tr>
+                            <td>
+                                <span class="ad-cell-main">{{ $b->plan }}</span>
+                                <div class="ad-cell-sub">
+                                    #{{ $b->id }}{{ $b->type ? ' · ' . $b->type : '' }}{{ $b->graduation ? ' · ' . $b->graduation : '' }}
+                                </div>
+                            </td>
+                            <td>
+                                @forelse($list as $d)
+                                    <a class="ad-pill" href="{{ url('/admin/admission/editbatchduration/' . $d->bd_id) }}" title="Edit this duration">
+                                        {{ $d->bd_duration }} d · ৳{{ number_format((float) $d->bd_fee) }}
+                                    </a>
+                                @empty
+                                    <span title="Students cannot buy this batch until it has a duration and fee">
+                                        @include('admin.components.chip', ['tone' => 'warning', 'label' => 'None'])
+                                    </span>
+                                @endforelse
+                            </td>
+                            <td>
+                                @if($card)
+                                    <a href="{{ url('/admin/batchPackage/edit/' . $card->id) }}" class="ad-cell-sub">{{ \Illuminate\Support\Str::limit($card->title, 40) }}</a>
+                                    <div>@include('admin.components.chip', $card->showing_status == 1 ? ['tone' => 'success', 'label' => 'Shown'] : ['tone' => 'neutral', 'label' => 'Hidden'])</div>
+                                @else
+                                    <span class="ad-zero">—</span>
+                                @endif
+                            </td>
+                            <td class="num">
+                                @if($b->active_count)
+                                    <a href="{{ url('/admin/batch_student') }}?status=active&batch={{ $b->id }}">{{ number_format($b->active_count) }}</a>
+                                @else
+                                    <span class="ad-zero">0</span>
+                                @endif
+                            </td>
+                            <td class="ad-col-actions">
+                                @if($status === 'archived')
+                                    <a data-post data-confirm="Restore this batch to the current list?" data-confirm-label="Restore"
+                                       href="{{ route('restore.batch', $b->id) }}" class="btn btn-secondary btn-sm">Restore</a>
+                                @else
+                                    <a href="{{ url('/admin/addmition/batch/edit/' . $b->id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                    <a href="{{ route('add.duration') }}?batch={{ $b->id }}" class="btn btn-secondary btn-sm" title="Add a duration and fee">
+                                        <i class="fas fa-plus" aria-hidden="true"></i><span class="sr-only">Add duration</span>
+                                    </a>
+                                    <a data-post data-confirm="Archive this batch? It leaves this list and the batch pickers on lecture, exam and notice forms. Students keep their enrolments, and you can restore it." data-confirm-label="Archive"
+                                       href="{{ route('delete.batch', $b->id) }}" class="btn btn-secondary btn-sm" title="Archive">
+                                        <i class="fas fa-archive" aria-hidden="true"></i><span class="sr-only">Archive</span>
+                                    </a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if($allbatch->hasPages())
+                <div class="ad-pager">
+                    <span class="tabular">{{ number_format($allbatch->firstItem()) }}–{{ number_format($allbatch->lastItem()) }} of {{ number_format($allbatch->total()) }}</span>
+                    {{ $allbatch->links() }}
+                </div>
+            @endif
+        @endif
     </div>
-  </div>
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection

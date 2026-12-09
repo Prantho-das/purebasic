@@ -9,16 +9,60 @@ use Illuminate\Support\Facades\DB;
 
 class MembershipController extends Controller
 {
+    /**
+     * Batches: ?status=current|archived, ?search=. Each row carries its durations and fees, its
+     * website card and its active students, so a batch that cannot be bought is visible.
+     */
     public function all(Request $request)
     {
-        $allbatch = Membership::where('status', 1)
-            ->when($request->search, function ($q) use ($request) {
-                $q->where('plan', 'like', '%' . $request->search . '%');
-            })
+        $status = $request->query('status') === 'archived' ? 'archived' : 'current';
+        $search = trim((string) $request->query('search', ''));
+        $now = now();
+
+        $base = function ($status) use ($search) {
+            return Membership::where('status', $status === 'archived' ? 0 : 1)
+                ->when($search !== '', function ($q) use ($search) {
+                    $q->where('plan', 'like', '%' . addcslashes($search, '%_\\') . '%');
+                });
+        };
+
+        $allbatch = $base($status)
+            ->selectSub(function ($c) use ($now) {
+                $c->from('batch_students')->selectRaw('count(*)')->whereColumn('batch_students.batch_id', 'memberships.id')
+                    ->where('enroll_status', 1)->where('subscription_end', '>', $now);
+            }, 'active_count')
+            ->addSelect('memberships.*')
             ->orderBy('id', 'desc')
-            ->paginate(20)
-            ->appends(request()->query());
-        return view('admin.batch.all', compact('allbatch'));
+            ->paginate(25)
+            ->appends(array_filter(['status' => $status === 'archived' ? 'archived' : null, 'search' => $search]));
+
+        $ids = $allbatch->pluck('id')->all();
+        $durations = DB::table('batch_duration')->whereIn('bd_batch_id', $ids)->orderBy('bd_duration')
+            ->get(['bd_id', 'bd_batch_id', 'bd_duration', 'bd_fee'])->groupBy('bd_batch_id');
+        $cards = DB::table('batchpackages')->whereIn('batch_id', $ids)->where('status', 1)
+            ->get(['id', 'batch_id', 'title', 'showing_status'])->keyBy('batch_id');
+
+        $tabs = [
+            'current' => ['label' => 'Current', 'count' => $base('current')->count(), 'url' => url('/admin/addmition/batch') . ($search !== '' ? '?search=' . urlencode($search) : '')],
+            'archived' => ['label' => 'Archived', 'count' => $base('archived')->count(), 'url' => url('/admin/addmition/batch') . '?' . http_build_query(array_filter(['status' => 'archived', 'search' => $search]))],
+        ];
+
+        return view('admin.batch.all', compact('allbatch', 'durations', 'cards', 'tabs', 'status', 'search'));
+    }
+
+    /** Undo an archive (status back to 1), logged. */
+    public function restore($id)
+    {
+        $batch = Membership::find($id);
+        if (!$batch) {
+            return redirect('admin/addmition/batch?status=archived')->with('error', 'This batch no longer exists.');
+        }
+        $before = ['status' => $batch->status];
+        $batch->status = 1;
+        $batch->save();
+        \App\Services\Admin\ActivityLog::record('batch.restore', 'memberships', $batch->id, $before, ['status' => 1]);
+
+        return redirect('admin/addmition/batch?status=archived')->with('success', 'Batch restored.');
     }
 
     public function add()
@@ -114,8 +158,7 @@ class MembershipController extends Controller
         $batch->save();
         \App\Services\Admin\ActivityLog::record('batch.archive', 'memberships', $batch->id, $before, ['status' => 0]);
 
-        session()->flash('delete');
-        return redirect('admin/addmition/batch');
+        return redirect('admin/addmition/batch')->with('success', 'Batch archived. It is kept under "Archived" and can be restored.');
     }
 
     //bt modification add batch duration
@@ -127,7 +170,10 @@ class MembershipController extends Controller
             })
             ->select('bd_id', 'd.bd_batch_id', 'm.plan', 'm.id', 'd.bd_duration', 'd.bd_fee', 'd.information')
             ->when($request->search, function ($q) use ($request) {
-                $q->where('m.plan', 'like', '%' . $request->search . '%');
+                $q->where('m.plan', 'like', '%' . addcslashes($request->search, '%_\\') . '%');
+            })
+            ->when(ctype_digit((string) $request->batch), function ($q) use ($request) {
+                $q->where('d.bd_batch_id', $request->batch);
             })
             ->orderBy('bd_id', 'desc')
             ->paginate(20)
@@ -140,7 +186,8 @@ class MembershipController extends Controller
         $batch_list = DB::table('memberships')
             ->select('id', 'plan')->orderBy('id', 'desc')
             ->get();
-        return view('admin.batch.addduration', compact('batch_list'));
+        $selected = request()->query('batch');
+        return view('admin.batch.addduration', compact('batch_list', 'selected'));
     }
 
     public function storeBatchDuration(Request $request)
@@ -157,8 +204,7 @@ class MembershipController extends Controller
             ->insert($data);
 
         if ($store) {
-            session()->flash('success');
-            return redirect(route('show.duration'));
+            return redirect(route('show.duration'))->with('success', 'Duration and fee added.');
         } else {
             return back();
         }
@@ -191,8 +237,7 @@ class MembershipController extends Controller
             ->update($data);
 
         if ($store) {
-            session()->flash('update');
-            return redirect(route('show.duration'));
+            return redirect(route('show.duration'))->with('success', 'Duration and fee saved.');
         } else {
             return back();
         }

@@ -18,7 +18,10 @@ class BatchpackateController extends Controller
     {
         $datas = Batchpackage::where('status', 1)
             ->when($request->search, function ($q) use ($request) {
-                $q->where('title', 'like', '%' . $request->search . '%');
+                $q->where('title', 'like', '%' . addcslashes($request->search, '%_\\') . '%');
+            })
+            ->when(in_array($request->shown, ['1', '0'], true), function ($q) use ($request) {
+                $q->where('showing_status', (int) $request->shown);
             })
             ->orderBy('id', 'desc')
             ->paginate(20)
@@ -26,10 +29,19 @@ class BatchpackateController extends Controller
         return view('admin.batchpackage.all', compact('datas'));
     }
 
-	public function batch_delete($id)
+    /** "Delete" archives the card (status 0, logged): the list shows status 1 only. Nothing is deleted. */
+    public function batch_delete($id)
     {
-    	Batchpackage::where('id',$id)->delete();
-    	return redirect()->back();
+        $card = Batchpackage::find($id);
+        if (!$card) {
+            return redirect('admin/batchPackage')->with('error', 'This course card no longer exists.');
+        }
+        $before = ['status' => $card->status];
+        $card->status = 0;
+        $card->save();
+        \App\Services\Admin\ActivityLog::record('course_card.archive', 'batchpackages', $card->id, $before, ['status' => 0]);
+
+        return redirect('admin/batchPackage')->with('success', 'Course card removed from the list. The record is kept.');
     }
 
     public function create()

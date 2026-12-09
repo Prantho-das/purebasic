@@ -21,7 +21,7 @@
                             <select name="batch_id" class="form-control">
                                 <option value="">{{ 'Select Batch' }}</option>
                                 @foreach($batch_list as $item)
-                                    <option value="{{$item->id}}">{{$item->plan}}</option>
+                                    <option value="{{$item->id}}" @if(old('batch_id', $selected ?? null) == $item->id) selected @endif>{{$item->plan}}</option>
                                 @endforeach
                             </select>
                             @if ($errors->has('batch_id'))

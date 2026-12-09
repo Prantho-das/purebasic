@@ -237,6 +237,27 @@ No database change.
   * Tests: 60 tests, 288 assertions, all passing. New: `PaymentListTest` (tabs, no-enrolment rows, search, logged Remove, old form redirect) and `StudentListTest` (tabs, literal wildcards, subscription count equals the dashboard, old forms safe).
 * **Roll back:** revert the commit.
 
+## 2026-12-09: Phase 4, step 3 (Batches, Course cards, Durations & fees)
+
+No database structure change. One behaviour change, to protect data: removing a course card now archives it instead of deleting it.
+
+* **Batches** (`batch/all.blade.php`, `MembershipController@all`):
+  * Each batch shows its durations and fees (each opens its edit page), its website card (Shown or Hidden) and its active students (linking to Enrolments).
+  * A batch with no duration is marked "None": students cannot buy it. That is 33 of 88 in the local copy.
+  * Tabs for Current and Archived. Archive (it already archived since Phase 2) is now offered in the list behind the confirm dialog, and a new **Restore** (`POST /admin/addmition/batch/restore/{id}`) brings a batch back. Both are logged.
+  * The dialog says what archiving does: the batch leaves this list and the batch pickers on lecture, exam and notice forms; students keep their enrolments.
+  * "Add duration" opens the form with the batch already selected.
+* **Course cards** (`batchpackage/all.blade.php`):
+  * Thumbnail (placeholder when there is no cover; none of the 74 cards has one), category, Shown or Hidden, and a filter for website visibility.
+  * **Remove** used to delete the row permanently. It now sets `status = 0` (the list shows status 1 only), logs it as `course_card.archive`, and keeps the record.
+* **Durations & fees:** the same table style, plus a `?batch=` filter. The add and save messages now display; they used to flash an empty value.
+* Name searches on these pages match `%` and `_` literally.
+* **Checked:**
+  * Screenshots at 1440 px.
+  * All 82 admin GET pages: same result as before.
+  * Tests: 64 tests, 312 assertions, all passing. New `BatchScreensTest`: fees, card and active count per batch, the "None" marker, archive and restore are logged, removing a card keeps it, the batch is preselected.
+* **Roll back:** revert the commit. If a card was removed after this change, set its `status` back to 1.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.
