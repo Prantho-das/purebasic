@@ -38,13 +38,16 @@ class StudentSummaryTest extends TestCase
         DB::table('watch_count')->insert([
             ['lecture_id' => '1', 'user_id' => (string) $a, 'batch_id' => (string) $batch, 'count' => 2],
             ['lecture_id' => '2', 'user_id' => (string) $a, 'batch_id' => (string) $batch, 'count' => 1],
+            ['lecture_id' => '2', 'user_id' => (string) $a, 'batch_id' => (string) $batch, 'count' => 1],   // duplicate row: counted once
         ]);
 
         $this->get('/admin/report/summary')->assertOk()->assertSee('Choose a batch');
         $rows = $this->get('/admin/report/summary?batch=' . $batch)->assertOk()->assertSee('Zz Alpha')->viewData('rows');
         $this->assertSame([$b, $a], $rows->pluck('id')->map(function ($v) { return (int) $v; })->all());   // highest total first
         $alpha = $rows->firstWhere('id', $a);
-        $this->assertEquals([4, 10.5, 2, 16.5], [$alpha->quiz, $alpha->exam, $alpha->video, $alpha->total]);
+        $this->assertEquals([4, 10.5, 4, 18.5], [$alpha->quiz, $alpha->exam, $alpha->video, $alpha->total]);   // 2 lectures opened × 2
+        $this->assertSame(4, \App\Support\VideoMarks::forStudent($a, $batch));   // what the student sees
+        $this->assertSame(0, \App\Support\VideoMarks::forStudent($b, $batch));
 
         $this->post('/admin/report/summary/data', ['batch_id' => $batch])->assertRedirect('/admin/report/summary?batch=' . $batch);
     }

@@ -40,7 +40,7 @@
                         <th>Mobile</th>
                         <th class="num"><abbr title="Exams set as a lecture's quiz in this batch">Quiz</abbr></th>
                         <th class="num"><abbr title="Exams of this batch not tied to a lecture">Exam</abbr></th>
-                        <th class="num"><abbr title="2 marks per lecture of this batch watched at least twice">Video</abbr></th>
+                        <th class="num"><abbr title="2 marks per lecture of this batch the student opened">Video</abbr></th>
                         <th class="num">Total</th>
                     </tr>
                     </thead>

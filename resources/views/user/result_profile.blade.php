@@ -58,10 +58,7 @@
 
                         <div class="col-xl-2 col-lg-2 col-md-2 col-sm-2">
                             @php
-                                $videoMark = \Illuminate\Support\Facades\DB::table('watch_count')
-                                ->where('batch_id', $batch->membershipe_id)
-                                ->where('user_id', session()->get('id'))
-                                ->count('id')*2;
+                                $videoMark = \App\Support\VideoMarks::forStudent(session()->get('id'), $batch->membershipe_id);
                                 @endphp
                             Video Study Mark: {{number_format($videoMark, 2)}}<i style="font-size: 10px"><span class="text-danger">(out of {{$videoMark}})</span></i>
                         </div>

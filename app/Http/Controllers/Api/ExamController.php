@@ -560,10 +560,7 @@ class ExamController extends Controller
                         ->where('b.membershipe_id', $batch->membershipe_id)
                         ->sum('exam_in_minutes');
 
-                    $videoMark = DB::table('watch_count')
-                            ->where('batch_id', $batch->membershipe_id)
-                            ->where('user_id', $id)
-                            ->count('id') * 2;
+                    $videoMark = \App\Support\VideoMarks::forStudent($id, $batch->membershipe_id);
 
                     $profileMarks[] = array('plan' => $batch->plan, 'quiz' => $quizMark, 'quizout' => $quizOut, 'exam' => $lectureMark, 'examout' => $examOut, 'video' => $videoMark);
                 }

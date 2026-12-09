@@ -261,8 +261,8 @@ class MembershipController extends Controller
 
     /**
      * Student summary for one batch: quiz marks (exams linked to a lecture of the batch), exam marks
-     * (exams linked to the batch without a lecture), video marks (2 per lecture watched at least twice)
-     * and the total. Same rules as before; 4 grouped queries instead of 3 per student.
+     * (exams linked to the batch without a lecture), video marks (2 per lecture opened, see VideoMarks)
+     * and the total. 4 grouped queries instead of 3 per student.
      */
     public function summaryReport(Request $request)
     {
@@ -283,8 +283,7 @@ class MembershipController extends Controller
             };
             $quiz = $marks(true);
             $exam = $marks(false);
-            $video = DB::table('watch_count')->where('batch_id', $b)->where('count', '>=', 2)
-                ->groupBy('user_id')->selectRaw('user_id, count(id) * 2 as marks')->pluck('marks', 'user_id');
+            $video = \App\Support\VideoMarks::forBatch($b);
 
             $ids = $quiz->keys()->merge($exam->keys())->unique()->values();
             $students = DB::table('students')->whereIn('id', $ids)->select('id', 'student_id', 'name', 'mobile')->get()->keyBy('id');
