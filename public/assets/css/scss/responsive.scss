@@ -1864,3 +1864,47 @@
   position: relative;
   z-index: 2;
 }
+
+/* Hero course cards: one readable text size per screen size, centred, never spilling out of the card. */
+.home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course .text {
+  width: 100%;
+  padding: 0 10px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 1440px) {
+  .home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course .text {
+    font-size: 13px;
+  }
+}
+@media (max-width: 991px) {
+  .home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course {
+    height: auto;
+    min-height: 100px;
+    padding: 12px 0;
+  }
+  .home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course a {
+    gap: 8px;
+  }
+  .home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course .icon {
+    margin-bottom: 0;
+  }
+  .home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box .course-grid-parent .single-course .text {
+    font-size: 12px;
+    padding: 0 6px;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}
+
+/* Hero slide box grows with its content, so the bottom "See all" link always stays inside it. */
+.home-banner-main .banner-slider-wrapper .swiper .swiper-slide .banner-parent-box {
+  height: auto;
+  min-height: calc(100% - 100px);
+}
