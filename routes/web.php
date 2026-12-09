@@ -319,6 +319,7 @@ Route::post('/admin/update/lecture-sheet', 'LectureSheetController@sheetUpdate')
 Route::get('/admin/view/lecture-sheet/{id}', 'LectureSheetController@viewSheet')->name('sheet.view');
 Route::get('/admin/edit/lecture-sheet/{id}', 'LectureSheetController@editSheet')->name('sheet.edit');
 Route::post('/admin/delete/lecture-sheet/{id}', 'LectureSheetController@deleteSheet')->name('sheet.delete');
+Route::post('/admin/restore/lecture-sheet/{id}', 'LectureSheetController@restoreSheet')->name('sheet.restore');
 
 Route::get('/admin/edit/lecturesheetupdate', 'LectureSheetController@youtubevideoidupdate');
 Route::post('/admin/update/youtubevideoid', 'LectureSheetController@youtubevideoidsubmit');
@@ -455,6 +456,7 @@ Route::post('/admin/upload/subject', 'SubjectController@subjectUploads')->name('
 Route::get('/admin/view/subject/{id}', 'SubjectController@viewsubject')->name('subject.view');
 Route::get('/admin/edit/subject/{id}', 'SubjectController@editsubject')->name('subject.edit');
 Route::post('/admin/delete/subject/{id}', 'SubjectController@deletesubject')->name('subject.delete');
+Route::post('/admin/restore/subject/{id}', 'SubjectController@restoresubject')->name('subject.restore');
 Route::get('/admin/show/modeltests/{id}', 'SubjectController@showModelTests')->name('show.modeltests');
 Route::post('/admin/update/subject', 'SubjectController@subjectUpdate')->name('subject.Updated');
 
@@ -570,11 +572,12 @@ Route::post('/admin/banner/edit/{id}', 'BannerController@update')->name('');
 Route::post('/admin/banner/delete/{id}', 'BannerController@delete')->name('');
 
 
-Route::post('/admin/chapter/delete/{id}', 'BannerController@cp_delete');
-Route::get('/admin/chapter/create', 'BannerController@cp_create');
-Route::post('/admin/chapter/create', 'BannerController@cp_store');
-Route::get('/admin/chapter/edit/{id}', 'BannerController@cp_edit');
-Route::post('/admin/chapter/edit/{id}', 'BannerController@cp_update');
+Route::post('/admin/chapter/delete/{id}', 'Admin\ChapterController@archive')->name('admin.chapter.archive');
+Route::post('/admin/chapter/restore/{id}', 'Admin\ChapterController@restore')->name('admin.chapter.restore');
+Route::get('/admin/chapter/create', 'Admin\ChapterController@index')->name('admin.chapters');
+Route::post('/admin/chapter/create', 'Admin\ChapterController@store');
+Route::get('/admin/chapter/edit/{id}', 'Admin\ChapterController@edit');
+Route::post('/admin/chapter/edit/{id}', 'Admin\ChapterController@update');
 
 }); // end of legacy admin group
 

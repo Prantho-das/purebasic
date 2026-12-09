@@ -8,6 +8,8 @@ use App\LectureSheet;
 use App\Membership;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Services\Admin\ActivityLog;
 
 class LectureSheetController extends Controller
 {
@@ -16,45 +18,73 @@ class LectureSheetController extends Controller
         $this->middleware('auth');
     }
 
+    /**
+     * Lecture list: GET filters (title or ID, subject, chapter, batch, "in no batch") and
+     * current / archived tabs. A POST from an old bookmark or form is sent to the GET list.
+     */
     public function allsheet(Request $request)
     {
-
-        $selected_batch = $request->has('batch') ? $request->batch : '';
-        $selected_name = $request->has('batch') ? $request->name : '';
-        $selected_subject = $request->has('batch') ? $request->subject : '';
-        $allBatches = Membership::where('status', 1)->get(['id', 'plan']);
-        $subjects = LectureSheet::where('status', 1)->distinct('category')->get(['category']);
-        $batches = $allBatches->pluck('plan', 'id');
-        if ($selected_name == '' && $selected_subject == '' && $selected_batch == '') {
-          //  $allsheet = LectureSheet::with('batch')->where('status', 1)->orderBy('id', 'desc')->paginate(config('sys.perpage'));
-            $allsheet = LectureSheet::with('batch')->where('status', 1)->orderBy('id', 'desc')->paginate('1000');
-
-        } else {
-            $allsheet = LectureSheet::with('batch')->where('status', 1)->orderBy('id', 'desc');
-            $pageAppendArray = [];
-
-            if (!empty($selected_subject)) {
-                $allsheet = $allsheet->where('category', $selected_subject);
-                $pageAppendArray['subject'] = $selected_subject;
-            }
-
-            if (!empty($selected_name)) {
-                $allsheet = $allsheet->where('title', 'like', '%' . $selected_name . '%');
-                $pageAppendArray['name'] = $selected_name;
-            }
-
-            if (!empty($selected_batch)) {
-                $allLectureIds = LectureBatch::where('membershipe_id', $selected_batch)->pluck('lecture_id');
-                $allsheet = $allsheet->whereIn('id', $allLectureIds);
-                $pageAppendArray['batch'] = $selected_batch;
-            }
-
-            $allsheet = $allsheet->paginate(config('sys.perpage'));
-            $allsheet->appends($pageAppendArray);
+        if ($request->isMethod('post')) {
+            return redirect(url('/admin/lecture-sheet') . '?' . http_build_query(array_filter([
+                'q' => $request->input('name'), 'subject' => $request->input('subject'), 'batch' => $request->input('batch'),
+            ])));
         }
-        return view('admin.lecture.all', compact('allsheet', 'subjects', 'batches', 'selected_batch', 'selected_name', 'selected_subject'));
-    }
+        $tab = $request->query('tab') === 'archived' ? 'archived' : 'current';
+        $q = trim((string) $request->query('q', $request->query('name', '')));
+        $subject = mb_substr(trim((string) $request->query('subject', '')), 0, 100);
+        $batch = ctype_digit((string) $request->query('batch')) ? (int) $request->query('batch') : null;
+        $chapter = ctype_digit((string) $request->query('chapter')) ? (int) $request->query('chapter') : null;
+        $nobatch = $request->query('show') === 'nobatch';
 
+        $base = DB::table('lecture_sheets as l')
+            ->when($q !== '', function ($w) use ($q) {
+                $w->where(function ($x) use ($q) {
+                    $x->where('l.title', 'like', '%' . addcslashes($q, '%_\\') . '%');
+                    if (ctype_digit($q)) {
+                        $x->orWhere('l.id', (int) $q);
+                    }
+                });
+            })
+            ->when($subject !== '', function ($w) use ($subject) {
+                $w->where('l.category', $subject);
+            })
+            ->when($chapter, function ($w) use ($chapter) {
+                $w->where('l.cp_id', $chapter);
+            })
+            ->when($batch, function ($w) use ($batch) {
+                $w->whereExists(function ($x) use ($batch) {
+                    $x->select(DB::raw(1))->from('lecture_batches as lb')->whereColumn('lb.lecture_id', 'l.id')->where('lb.membershipe_id', $batch);
+                });
+            })
+            ->when($nobatch, function ($w) {
+                $w->whereNotExists(function ($x) {
+                    $x->select(DB::raw(1))->from('lecture_batches as lb')->whereColumn('lb.lecture_id', 'l.id');
+                });
+            });
+        $counts = (clone $base)->selectRaw('sum(l.status = 1) as current, sum(l.status = 0) as archived')->first();
+        $noBatchCount = DB::table('lecture_sheets as l')->where('l.status', 1)->whereNotExists(function ($x) {
+            $x->select(DB::raw(1))->from('lecture_batches as lb')->whereColumn('lb.lecture_id', 'l.id');
+        })->count();
+
+        $allsheet = $base->where('l.status', $tab === 'archived' ? 0 : 1)
+            ->leftJoin('chapters as ch', 'ch.id', '=', 'l.cp_id')
+            ->select('l.id', 'l.title', 'l.category', 'l.cp_id', 'l.member_type', 'l.date_time', 'l.youtube_video_id', 'l.pdf',
+                'l.v_link', 'l.created_at', 'ch.name as chapter_name')
+            ->orderBy('l.id', 'desc')
+            ->paginate(50);
+        $allsheet->appends(array_filter(['tab' => $tab === 'archived' ? 'archived' : null, 'q' => $q, 'subject' => $subject,
+            'batch' => $batch, 'chapter' => $chapter, 'show' => $nobatch ? 'nobatch' : null]));
+
+        $ids = $allsheet->pluck('id')->all();
+        $lectureBatches = $ids ? DB::table('lecture_batches')->whereIn('lecture_id', $ids)->get(['lecture_id', 'membershipe_id'])->groupBy('lecture_id') : collect();
+        $batches = DB::table('memberships')->pluck('plan', 'id');
+        $currentBatches = DB::table('memberships')->where('status', 1)->orderBy('id', 'desc')->get(['id', 'plan']);
+        $subjects = DB::table('categories')->where('status', 1)->orderBy('name')->pluck('name');
+        $chapterName = $chapter ? DB::table('chapters')->where('id', $chapter)->value('name') : null;
+
+        return view('admin.lecture.all', compact('allsheet', 'tab', 'q', 'subject', 'batch', 'chapter', 'nobatch', 'counts',
+            'noBatchCount', 'lectureBatches', 'batches', 'currentBatches', 'subjects', 'chapterName'));
+    }
 
     public function addSheet()
     {
@@ -236,16 +266,23 @@ class LectureSheetController extends Controller
     }
 
 
+    /** Archive (status 0) instead of delete: the student site shows only lectures with status 1. */
     public function deleteSheet($id)
     {
-        $deleteSheet = LectureSheet:: where('status', 1)->where('id', $id)->delete();
-        if ($deleteSheet) {
-            session()->flash('delete', 'value');
-            return back();
-        } else {
-            session()->flash('error', 'value');
-            return back();
-        }
+        $l = DB::table('lecture_sheets')->where('id', $id)->where('status', 1)->first();
+        abort_if(!$l, 404);
+        DB::table('lecture_sheets')->where('id', $id)->update(['status' => 0, 'updated_at' => Carbon::now()]);
+        ActivityLog::record('lecture.archive', 'lecture_sheets', (int) $id, ['status' => 1], ['status' => 0]);
+        return back()->with('success', 'Lecture archived: students no longer see it. You can restore it from the Archived tab.');
+    }
+
+    public function restoreSheet($id)
+    {
+        $l = DB::table('lecture_sheets')->where('id', $id)->where('status', 0)->first();
+        abort_if(!$l, 404);
+        DB::table('lecture_sheets')->where('id', $id)->update(['status' => 1, 'updated_at' => Carbon::now()]);
+        ActivityLog::record('lecture.restore', 'lecture_sheets', (int) $id, ['status' => 0], ['status' => 1]);
+        return back()->with('success', 'Lecture restored.');
     }
 
 

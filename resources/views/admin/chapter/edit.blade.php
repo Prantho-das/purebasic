@@ -1,51 +1,21 @@
-@extends('layouts.admin') @section('content')
-<div id="content-wrapper">
-    <div class="container-fluid">
-        <div class="card mb-3">
-            <div class="card-header">
-                <div class="row">
-                    <div class="col-md-10"></div>
-                </div>
-            </div>
-            <div class="card-body">
-                <form action="{{url('admin/chapter/edit/'.$data->id)}}" method="post" enctype="multipart/form-data">
-                    @csrf
-
-                    <div class="form-group">
-                        <label for="nf-email" class="form-control-label">Chapter Name</label>
-                        <input type="text" name="name" class="form-control" value="{{$data->name}}"/>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="nf-email" class="form-control-label">Literature</label>
-                        <input type="text" name="literature" class="form-control" value="{{$data->literature}}"/>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="nf-email" class="form-control-label">Chapter Serial</label>
-                        <input type="number" name="serial" class="form-control" value="{{$data->serial}}"/>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="nf-email" class="form-control-label">Question Bank Chapter Serial</label>
-                        <input type="number" name="qb_serial" class="form-control" value="{{$data->qb_serial}}"/>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="nf-email" class="form-control-label">Price</label>
-                        <input type="number" name="price" class="form-control" value="{{$data->price}}"/>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-dot-circle-o"></i> Submit</button>
-                </form>
-            </div>
-            
-    </div>
-	<div class="container-fluid">
-		<div class="row">
-			
-		</div>
-	</div>
-</div>
-
+@extends('layouts.admin')
+@section('content')
+    @component('admin.components.page-header', [
+        'title' => 'Edit chapter',
+        'sub' => ($data->subject_name ? str_replace('_', ' ', $data->subject_name) . ' · ' : '') . number_format($data->lectures) . ' ' . str_plural('lecture', $data->lectures),
+    ])
+        <a href="{{ $back }}" class="btn btn-secondary btn-sm">Back to chapters</a>
+    @endcomponent
+    @include('admin.inc.flash')
+    <section class="ad-card" style="max-width: 760px">
+        <div class="ad-card__body">
+            <form action="{{ url('/admin/chapter/edit/' . $data->id) }}" method="post" class="ad-form">
+                @csrf
+                <input type="hidden" name="back" value="{{ $back }}">
+                @include('admin.chapter._fields', ['data' => $data])
+                <button type="submit" class="btn btn-primary">Save chapter</button>
+                <a href="{{ $back }}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </section>
 @endsection

@@ -305,6 +305,35 @@ No database structure change. One behaviour change, to protect data: removing a 
   * First undo any bulks from the Settlements tab.
   * Then revert the commit.
 
+## 2026-12-09: Phase 4 step 4a: Subjects, Chapters, Lectures
+
+No migration. No row is deleted any more on these screens.
+
+* **Subjects** (`/admin/all/subject`):
+  * Current and Archived tabs, with counts of chapters and lectures per subject. The counts link to the filtered lists.
+  * **Delete became Archive** (status 0) with Restore. It is refused while chapters or lectures use the subject.
+  * **Renaming is refused while the subject is in use.** Lectures (`lecture_sheets.category`) and chapters store the subject's *name*, so a rename would hide those lectures from students. Order fields can still change.
+  * New subjects get `slug` = name, as all existing rows have; before, it was saved empty. Duplicate names are refused.
+  * Every change is written to the activity log.
+* **Chapters** (`/admin/chapter/create`, moved from `BannerController` to `Admin\ChapterController`, same URLs):
+  * List and add form side by side; filter by subject or name/ID; Current and Archived tabs.
+  * The subject comes from `cat_id`. Before, the subject column was blank for 171 of 174 chapters.
+  * Lecture counts link to the lecture list.
+  * **Delete became Archive** with Restore. The student site already lists only chapters with status 1, so archiving hides a chapter as deleting did. The confirmation says how many lectures become unreachable.
+  * Edit returns to the filtered list. Changes are logged.
+* **Lectures** (`/admin/lecture-sheet`):
+  * GET filters: title or ID, subject, batch, chapter, "in no batch". Pages of 50 instead of 1,000.
+  * The batch list comes from one query instead of one query per row.
+  * A notice links to the **144 lectures that are in no batch** (students can't see them).
+  * Rows show the chapter, flag the **9 lectures whose chapter no longer exists**, and show free/video/PDF markers.
+  * **Delete became Archive** (status 0; the lecture's batch links are kept) with Restore. Every student lecture page already requires status 1.
+  * The old POST search redirects to the GET list.
+* **Checked:**
+  * Tests: 87 tests, 473 assertions, all passing. New `LearningScreensTest` (8 tests): usage counts; in-use subject not archived or renamed; archive and restore keep rows; slug and duplicate checks; chapter filter, add, edit, archive and restore; lecture filters and POST redirect; lecture archive keeps batch links.
+  * Smoke: 78×200, 2×302, 2×500 (the 2 known missing local tables), unchanged.
+* **Note for the owner:** if every lecture of a subject in a batch is archived, the student site can still show that subject heading with an empty list, because its subject list is built without the status check. It's a student-side query, so it's left as it is.
+* **Roll back:** revert the commit. Archived rows keep status 0; restore them first if wanted.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

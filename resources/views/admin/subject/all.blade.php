@@ -1,84 +1,71 @@
 @extends('layouts.admin')
+{{-- Subjects. Lectures and chapters file under a subject by its name, so a subject in use can't be archived or renamed. --}}
 @section('content')
-<div id="content-wrapper">
-      <div class="container-fluid">
-        <div class="card mb-3">
-          <div class="card-header">
-            <div class="row">
-              <div class="col-md-10">
-                All subjects
-              </div>
-              <div class="col-md-2 align-right btn btn-primary">
-                <a href="{{url('/admin/add/subject')}}" style="color: #fff;">Add subject</a>
-              </div>
-            </div>
-          </div>
-          <div class="card-body">
-            <div class="row">
-              <div class="col-md-12">
-                  @if(session()->has('update'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Subject Updateed',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
+    @component('admin.components.page-header', [
+        'title' => 'Subjects',
+        'sub' => number_format($counts->current) . ' current · ' . number_format($counts->archived ?? 0) . ' archived',
+    ])
+        <a href="{{ url('/admin/add/subject') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Add subject</a>
+    @endcomponent
 
-              @if(session()->has('delete'))
-              <script>
-                Swal.fire({
-                  position: 'top-end',
-                  icon: 'success',
-                  title: 'Subject daleted',
-                  showConfirmButton: false,
-                  timer: 1500
-                    })
-              </script>
-              @endif
-              <div class="table-responsive">
-                <table class="table table-bordered dataTable"  width="100%">
+    @include('admin.inc.flash')
+
+    <nav class="ad-tabs" aria-label="Subjects">
+        <a href="{{ url('/admin/all/subject') }}" @if($tab === 'current') aria-current="page" @endif>Current <span class="ad-tabs__n">{{ number_format($counts->current) }}</span></a>
+        <a href="{{ url('/admin/all/subject') . '?tab=archived' }}" @if($tab === 'archived') aria-current="page" @endif>Archived <span class="ad-tabs__n">{{ number_format($counts->archived ?? 0) }}</span></a>
+    </nav>
+
+    <div class="ad-card">
+        @if($subject->isEmpty())
+            @include('admin.components.empty-state', $tab === 'archived'
+                ? ['icon' => 'fa-archive', 'title' => 'No archived subjects']
+                : ['icon' => 'fa-book', 'title' => 'No subjects yet'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
                     <thead>
-                        <tr role="row">
-                            <th>Subject</th>
-                            <th style="width:150px;">Serial</th>
-                            <th style="width:150px;">Question Bank Serial</th>
-                            <th style="width:150px;">Price</th>
-                            <th style="width:185px;">Manage</th>
-                        </tr>
+                    <tr>
+                        <th>Subject</th>
+                        <th class="num">Chapters</th>
+                        <th class="num">Lectures</th>
+                        <th class="num" title="Order on the website">Order</th>
+                        <th class="num" title="Order in the question bank">QB order</th>
+                        <th class="ad-col-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
                     </thead>
                     <tbody>
-                      @foreach($subject as $data)
+                    @foreach($subject as $s)
+                        @php($inUse = $s->chapters + $s->lectures > 0)
                         <tr>
-                            <td>{{$data->name}}</td>
-                            
-                            <td>{{$data->serial}}</td>
-                            <td>{{$data->qb_serial}}</td>
-                            <td>{{$data->price}}</td>
-
-                            <td>
-
-                            <a href="{{url('/admin/edit/subject/'.$data->id)}}" class="btn btn-info" title="edit"><i class="fas fa-pencil-alt"></i></a>
-                            <a data-post data-confirm="Delete this subject? This cannot be undone." href="{{url('/admin/delete/subject/'.$data->id)}}" class="btn btn-danger" title="trash"><i class="fas fa-trash"></i></a>
-                            
+                            <td><span class="ad-cell-main">{{ str_replace('_', ' ', $s->name) }}</span>
+                                @if($s->name !== str_replace('_', ' ', $s->name))<div class="ad-cell-sub">{{ $s->name }}</div>@endif</td>
+                            <td class="num">
+                                @if($s->chapters)<a href="{{ url('/admin/chapter/create') . '?subject=' . $s->id }}">{{ number_format($s->chapters) }}</a>
+                                @else<span class="ad-zero">0</span>@endif
                             </td>
+                            <td class="num">
+                                @if($s->lectures)<a href="{{ url('/admin/lecture-sheet') . '?' . http_build_query(['subject' => $s->name]) }}">{{ number_format($s->lectures) }}</a>
+                                @else<span class="ad-zero">0</span>@endif
+                            </td>
+                            <td class="num">{{ $s->serial !== null ? rtrim(rtrim(number_format($s->serial, 2), '0'), '.') : '—' }}</td>
+                            <td class="num">{{ $s->qb_serial !== null ? rtrim(rtrim(number_format($s->qb_serial, 2), '0'), '.') : '—' }}</td>
+                            <td class="ad-col-actions">
+                                
+                                    @if($tab === 'current')
+                                        <a href="{{ url('/admin/edit/subject/' . $s->id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                        @if(!$inUse)
+                                            <a data-post data-confirm="Archive “{{ $s->name }}”? It disappears from subject lists. You can restore it later." data-confirm-label="Archive"
+                                               href="{{ url('/admin/delete/subject/' . $s->id) }}" class="btn btn-secondary btn-sm">Archive</a>
+                                        @endif
+                                    @else
+                                        <a data-post href="{{ route('subject.restore', $s->id) }}" class="btn btn-secondary btn-sm">Restore</a>
+                                    @endif
+                                                            </td>
                         </tr>
-                        @endforeach
+                    @endforeach
                     </tbody>
                 </table>
-              </div>
-              </div>
             </div>
-          </div>
-          <div class="card-footer small text-muted"></div>
-        </div>
-      </div>
+        @endif
     </div>
-  </div>
-  <a class="scroll-to-top rounded" href="#page-top">
-    <i class="fas fa-angle-up"></i>
-  </a>
 @endsection
