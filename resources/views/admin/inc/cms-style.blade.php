@@ -5,29 +5,29 @@
 --}}
 <style>
     .cms-page {
-        --cms-bg: #f5f6f8;
-        --cms-surface: #ffffff;
-        --cms-subtle: #f9fafb;
-        --cms-border: #e4e7ec;
-        --cms-border-strong: #d0d5dd;
-        --cms-text: #101828;
-        --cms-text-2: #344054;
-        --cms-muted: #667085;
-        --cms-faint: #98a2b3;
-        --cms-primary: #3b5bdb;
-        --cms-primary-hover: #2f4ac0;
-        --cms-primary-soft: #eef2ff;
-        --cms-success: #067647;
-        --cms-success-soft: #ecfdf3;
-        --cms-warning: #b54708;
-        --cms-warning-soft: #fffaeb;
-        --cms-danger: #b42318;
-        --cms-danger-soft: #fef3f2;
-        --cms-ring: 0 0 0 3px rgba(59, 91, 219, .22);
-        --cms-shadow: 0 1px 2px rgba(16, 24, 40, .05);
-        --cms-shadow-lg: 0 12px 24px -6px rgba(16, 24, 40, .12), 0 4px 8px -4px rgba(16, 24, 40, .06);
-        --cms-radius: 10px;
-        --cms-radius-sm: 8px;
+        --cms-bg: var(--ad-bg, #f5f6f8);
+        --cms-surface: var(--ad-surface, #ffffff);
+        --cms-subtle: var(--ad-subtle, #f9fafb);
+        --cms-border: var(--ad-border, #e4e7ec);
+        --cms-border-strong: var(--ad-border-strong, #d0d5dd);
+        --cms-text: var(--ad-text, #101828);
+        --cms-text-2: var(--ad-text-2, #344054);
+        --cms-muted: var(--ad-muted, #667085);
+        --cms-faint: var(--ad-faint, #98a2b3);
+        --cms-primary: var(--ad-primary, #3b5bdb);
+        --cms-primary-hover: var(--ad-primary-hover, #2f4ac0);
+        --cms-primary-soft: var(--ad-primary-soft, #eef2ff);
+        --cms-success: var(--ad-success, #067647);
+        --cms-success-soft: var(--ad-success-soft, #ecfdf3);
+        --cms-warning: var(--ad-warning, #b54708);
+        --cms-warning-soft: var(--ad-warning-soft, #fffaeb);
+        --cms-danger: var(--ad-danger, #b42318);
+        --cms-danger-soft: var(--ad-danger-soft, #fef3f2);
+        --cms-ring: var(--ad-ring, 0 0 0 3px rgba(59, 91, 219, .22));
+        --cms-shadow: var(--ad-shadow, 0 1px 2px rgba(16, 24, 40, .05));
+        --cms-shadow-lg: var(--ad-shadow-lg, 0 12px 24px -6px rgba(16, 24, 40, .12), 0 4px 8px -4px rgba(16, 24, 40, .06));
+        --cms-radius: var(--ad-radius, 10px);
+        --cms-radius-sm: var(--ad-radius-sm, 8px);
 
         background: var(--cms-bg);
         color: var(--cms-text);

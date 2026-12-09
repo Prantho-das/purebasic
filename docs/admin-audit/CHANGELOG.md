@@ -136,6 +136,38 @@ Every page touched renders 200 against the local copy.
 * **Tests:** 39 tests, 124 assertions, all passing. The bKash ones use a fake gateway: full payment enrols, a 1-taka payment doesn't, a replay is recorded once, an unknown student is refused, and a logged-out start goes to login. The profile ones cover: another student's profile refused, own profile saved, a taken mobile refused, a PHP photo refused, an archived student can't log in.
 * **Noticed:** the local `.env` mail "from" address isn't a valid e-mail, so e-mailed login codes fail locally. Check production's `.env`.
 
+## 2026-12-09: Phase 3 (admin shell and design system)
+
+No database change. Every admin page gets the new frame; the content of each page is unchanged until Phase 4.
+
+* **Design system:** `public/contents/admin/css/admin.css`, loaded after `sb-admin.css`.
+  * Brand tokens (`--ad-*`): navy, text-safe cyan, teal for money, warm colours only for problems.
+  * Shell, components (page header, card, KPI, status chip, empty state, table, pager, confirm dialog, toasts).
+  * A restyle of the Bootstrap and DataTables markup the existing pages use, so they all look consistent now.
+  * The CMS pages keep their own stylesheet; their `--cms-*` colours now point at the same tokens.
+* **Layout:** `layouts/admin.blade.php`.
+  * Navy sidebar grouped by job (Students, Courses, Learning, Website, Reports, Settings), driven by one list in `app/Support/AdminNav.php` that also sets the page title and the highlighted item.
+  * Top bar: page title, student search, "View website", and a user menu with a working log-out (the old one pointed at a form that didn't exist).
+  * Below 992 px the sidebar becomes a slide-in menu.
+  * Skip link, visible keyboard focus, reduced-motion support.
+  * `sb-admin.min.js` and its absolutely positioned footer are no longer loaded.
+* **Confirm dialog:** `data-post` links now ask in a dialog instead of the browser's `confirm()`. Destructive wording gets a red button; a double click sends one request. The code moved to `public/contents/admin/js/admin.js`.
+* **Student search:** `GET /admin/find-student?q=` (admin only).
+  * An exact student ID opens the profile.
+  * Otherwise it matches name, e-mail, or at least 4 digits of the mobile number (a +880 prefix is ignored). Archived students are listed last and labelled.
+  * `%` and `_` in the query are matched literally.
+  * The old by-mobile and by-name pages, which pass the input to MySQL `REGEXP`, are left in place for now (Phase 5).
+* **Fixes found while checking:**
+  * Payments page: when no report was loaded, an `@if` left the table and card unclosed, so the footer was drawn inside the card. The `@if` now closes where the loop ends. An unused script that would have sent a GET to the delete route was removed.
+  * 29 legacy views emit one stray `</div>` (it used to close SB Admin's wrapper). The layout's `.ad-page` wrapper absorbs it so pages stay inside the main column; the views get cleaned up when each screen is rebuilt.
+  * Book list: the inline `confirm()` was replaced by the dialog, so it no longer asks twice.
+* **Checked:**
+  * All 83 admin GET pages rendered: 79 return 200 and 2 redirect. The other 2 fail because the local database copy lacks the `subjects` and `notics` tables; that is not caused by this change.
+  * Screenshots at 1440, 1024 and a true 390 px (iframe; headless Edge won't go below 492 px). The mobile menu was checked open.
+  * The dialog was tested in Edge: it shows the link's message, Continue sends one POST with the CSRF token.
+  * Tests: 45 tests, 199 assertions, all passing. New `AdminShellTest`: current page and title, every sidebar link is a real GET route that highlights itself, search by ID, name, e-mail and +880 mobile, literal wildcards, empty query.
+* **Roll back:** revert the commit. No data is involved.
+
 ## Pending approval
 
 * Phase 0–5 items in IMPLEMENTATION-ROADMAP.md.

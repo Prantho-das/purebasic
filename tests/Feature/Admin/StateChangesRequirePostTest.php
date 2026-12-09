@@ -56,8 +56,13 @@ class StateChangesRequirePostTest extends TestCase
 
     public function test_admin_layout_sends_marked_links_as_post_with_csrf()
     {
-        $html = file_get_contents(resource_path('views/layouts/admin.blade.php'));
-        $this->assertContains("a[data-post]", $html);
-        $this->assertContains("_token", $html);
+        // The layout loads admin.js, which turns data-post links into POST forms with the CSRF token.
+        $layout = file_get_contents(resource_path('views/layouts/admin.blade.php'));
+        $this->assertContains("contents/admin/js/admin.js", $layout);
+        $this->assertContains('name="csrf-token"', $layout);
+        $js = file_get_contents(public_path('contents/admin/js/admin.js'));
+        $this->assertContains("a[data-post]", $js);
+        $this->assertContains("_token", $js);
+        $this->assertContains("form.method = 'POST'", $js);
     }
 }

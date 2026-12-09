@@ -1,0 +1,77 @@
+/* Purebasic admin shell: sidebar toggle, confirm dialog for data-post links, toasts. */
+(function ($) {
+    'use strict';
+
+    // ---- mobile sidebar ----
+    function setNav(open) {
+        $('body').toggleClass('ad-nav-open', open);
+        $('[data-ad-nav-toggle]').attr('aria-expanded', open ? 'true' : 'false');
+    }
+    $(document).on('click', '[data-ad-nav-toggle]', function () { setNav(!$('body').hasClass('ad-nav-open')); });
+    $(document).on('click', '[data-ad-nav-close]', function () { setNav(false); });
+    $(document).on('keydown', function (e) { if (e.key === 'Escape') { setNav(false); } });
+
+    // ---- toasts: window.adToast('Saved', 'success'|'error') ----
+    window.adToast = function (message, type) {
+        type = type === 'error' ? 'error' : 'success';
+        var icon = type === 'error' ? 'fa-exclamation-circle' : 'fa-check-circle';
+        var $t = $('<div class="ad-toast" role="status"></div>').addClass('ad-toast--' + type);
+        $t.append($('<i class="fas" aria-hidden="true"></i>').addClass(icon));
+        $t.append($('<div></div>').text(message));
+        var $close = $('<button type="button" class="ad-toast__close" aria-label="Dismiss">&times;</button>');
+        $close.on('click', function () { $t.remove(); });
+        $t.append($close);
+        $('.ad-toasts').append($t);
+        if (type === 'success') { setTimeout(function () { $t.fadeOut(200, function () { $t.remove(); }); }, 5000); }
+    };
+
+    // ---- data-post links ----
+    // Links marked data-post change data, so they are sent as a POST form with the CSRF token
+    // (the server does not accept them as GET). data-confirm asks first in a dialog; links that
+    // already confirm with an inline onclick (and were cancelled) are respected.
+    function submitAsPost(href) {
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.action = href;
+        form.style.display = 'none';
+        var token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = '_token';
+        token.value = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    var pending = null;
+    $(document).on('click', 'a[data-post]', function (e) {
+        if (e.isDefaultPrevented()) { return; }
+        e.preventDefault();
+        var link = this;
+        var message = link.getAttribute('data-confirm');
+        if (!message) { submitAsPost(link.href); return; }
+
+        var $dlg = $('#ad-confirm');
+        if (!$dlg.length || !$.fn.modal) {           // no dialog on this page: fall back
+            if (window.confirm(message)) { submitAsPost(link.href); }
+            return;
+        }
+        pending = link;
+        var danger = /delete|remove|archive|reject|deactivate/i.test(message + ' ' + link.textContent + ' ' + (link.title || ''));
+        $dlg.find('.ad-dialog__icon').toggleClass('ad-dialog__icon--neutral', !danger)
+            .find('i').attr('class', danger ? 'fas fa-exclamation-triangle' : 'fas fa-question');
+        $dlg.find('[data-ad-confirm-text]').text(message);
+        $dlg.find('[data-ad-confirm-ok]')
+            .toggleClass('ad-btn-danger-solid', danger).toggleClass('btn-primary', !danger)
+            .text(link.getAttribute('data-confirm-label') || (danger ? 'Yes, continue' : 'Continue'))
+            .prop('disabled', false);
+        $dlg.modal('show');
+    });
+    $(document).on('click', '[data-ad-confirm-ok]', function () {
+        if (!pending) { return; }
+        $(this).prop('disabled', true);              // no double submits
+        submitAsPost(pending.href);
+    });
+    $(document).on('hidden.bs.modal', '#ad-confirm', function () { pending = null; });
+    $(document).on('shown.bs.modal', '#ad-confirm', function () { $(this).find('[data-ad-confirm-ok]').trigger('focus'); });
+})(jQuery);

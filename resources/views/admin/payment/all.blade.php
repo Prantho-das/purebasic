@@ -121,6 +121,7 @@
                                                 </tr>
                                             @endif
                                         @endforeach
+                                        @endif
                                         </tbody>
                                     </table>
                                 </div>
@@ -137,21 +138,6 @@
     <a class="scroll-to-top rounded" href="#page-top">
         <i class="fas fa-angle-up"></i>
     </a>
-    <script>
-        function showDeleteConfirm() {
-            var ask = confirm("Do you want to delete?");
-            if (ask) {
-                console.log('Click YES');
-                window.location.replace("{{route('payment.destroy',$data->id)}}");
-            } else {
-                console.log('Click NO');
-                window.location.replace("{{url('admin/payment')}}");
-
-            }
-
-        }
-    </script>
-    @endif
 @endsection
 
 @section('admin_js')

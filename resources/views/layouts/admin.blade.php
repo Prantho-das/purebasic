@@ -8,7 +8,9 @@
     <meta name="description" content="">
     <meta name="author" content="">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Pure Basic Admin</title>
+    @php($adNavGroups = \App\Support\AdminNav::groups())
+    @php($adNavCurrent = \App\Support\AdminNav::current(request()))
+    <title>{{ $adNavCurrent ? $adNavCurrent['title'].' · ' : '' }}Purebasic Admin</title>
 
     <!-- Favicon and Touch Icons -->
     <link href="{{asset('contents/website')}}/tak/images/favicon.png" rel="shortcut icon" type="image/png">
@@ -22,135 +24,99 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,slnt,wght@0,0,100..900;1,-15,100..900&display=swap"
         rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-    </style>
+    <link href="{{ asset('contents/admin/css/admin.css') }}?v={{ @filemtime(public_path('contents/admin/css/admin.css')) }}" rel="stylesheet">
 
     @livewireStyles
     @include('inc.img-fallback')
 </head>
 
-<body id="page-top">
-    <nav class="navbar navbar-expand navbar-dark bg-dark static-top">
-        <a class="navbar-brand mr-1" href="{{url('admin')}}">Purebasic.com</a>
+<body id="page-top" class="ad">
+    <a class="ad-skip" href="#ad-main">Skip to content</a>
+    <div class="ad-shell">
+        @include('admin.inc.ad-sidebar')
+        <div class="ad-backdrop" data-ad-nav-close></div>
 
-        <button class="btn btn-link btn-sm text-white order-1 order-sm-0" id="sidebarToggle" href="#">
-        </button>
+        <div class="ad-main">
+            <header class="ad-topbar">
+                <button type="button" class="ad-iconbtn ad-menu-toggle" aria-label="Open menu" aria-controls="ad-sidebar"
+                        aria-expanded="false" data-ad-nav-toggle>
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </button>
+                <p class="ad-topbar__title">{{ $adNavCurrent['title'] ?? 'Admin' }}</p>
+                <div class="ad-topbar__spacer"></div>
 
-        <!-- Navbar Search -->
-        <form class="d-md-inline-block form-inline ml-auto mr-0 mr-md-3 my-2 my-md-0" method="get"
-            action="{{url('admin/search')}}">
-            <div class="input-group">
-                {{-- <input type="text" name="search" class="form-control" placeholder="Search for..."
-                    aria-label="Search" aria-describedby="basic-addon2" />--}}
-                {{-- <div class="input-group-append">--}}
-                    {{-- <button class="btn btn-primary" type="submit">--}}
-                        {{-- --}}
-                        {{-- </button>--}}
-                    {{-- </div>--}}
-            </div>
-        </form>
+                <form class="ad-search" method="get" action="{{ route('admin.find-student') }}" role="search">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label for="ad-search-q" class="sr-only">Find a student</label>
+                    <input id="ad-search-q" type="search" name="q" value="{{ request()->is('admin/find-student') ? request('q') : '' }}"
+                           placeholder="Student ID, mobile or name" autocomplete="off">
+                </form>
 
-        <!-- Navbar -->
-        <ul class="navbar-nav ml-auto ml-md-0">
-            <li class="nav-item dropdown no-arrow">
-                <a class="nav-link dropdown-toggle" href="" id="userDropdown" role="button" data-toggle="dropdown"
-                    aria-haspopup="true" aria-expanded="false">
+                <a class="ad-iconbtn ad-hide-sm" href="{{ url('/') }}" target="_blank" rel="noopener"
+                   title="View website" aria-label="View website (opens in a new tab)">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i>
                 </a>
-                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
-                    <a class="dropdown-item"
-                        href="{{url('admin/view/user/'.Auth::user()->id)}}">{{Auth::user()->name}}</a>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="{{ route('logout') }}" onclick="event.preventDefault();
-                                                     document.getElementById('logout-form').submit();"
-                        data-toggle="modal" data-target="#logoutModal">
-                        Logout
-                    </a>
-                </div>
-            </li>
-        </ul>
-    </nav>
 
-    <div id="wrapper">
-        <!-- Sidebar -->
-        @include('admin.inc.sidebar')
-
-        @yield('content')
-        <!-- Sticky Footer -->
-        <footer class="sticky-footer">
-            <div class="container my-auto">
-                <div class="copyright text-center my-auto">
-                    <span>Copyright © Purebasic.com.bd
-                        <?php echo date('Y') ?>
-                    </span>
-                </div>
-            </div>
-        </footer>
-    </div>
-    <!-- /.content-wrapper -->
-
-    <!-- /#wrapper -->
-
-    <!-- Scroll to Top Button-->
-    <a class="scroll-to-top rounded" href="#page-top">
-    </a>
-
-    <!-- Logout Modal-->
-    <div class="modal fade" id="logoutModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="exampleModalLabel">Ready to Leave?</h5>
-                    <button class="close" type="button" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">×</span>
+                <div class="ad-user dropdown">
+                    <button type="button" class="ad-user__btn" id="ad-user-menu" data-toggle="dropdown"
+                            aria-haspopup="true" aria-expanded="false">
+                        <img class="ad-avatar" alt=""
+                             src="{{ Auth::user()->photo ? asset('uploads/user/'.Auth::user()->photo) : asset('assets/images/placeholder.svg') }}">
+                        <span class="ad-user__name">{{ Auth::user()->name }}</span>
+                        <i class="fas fa-chevron-down" style="font-size:11px;color:var(--ad-faint)" aria-hidden="true"></i>
                     </button>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="ad-user-menu">
+                        <div class="dropdown-header">{{ Auth::user()->email }}</div>
+                        <a class="dropdown-item" href="{{ url('admin/view/user/'.Auth::id()) }}">
+                            <i class="fas fa-user fa-fw mr-2" aria-hidden="true"></i>My account</a>
+                        <a class="dropdown-item" href="{{ url('/') }}" target="_blank" rel="noopener">
+                            <i class="fas fa-external-link-alt fa-fw mr-2" aria-hidden="true"></i>View website</a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{{ route('logout') }}"
+                           onclick="event.preventDefault(); document.getElementById('ad-logout-form').submit();">
+                            <i class="fas fa-sign-out-alt fa-fw mr-2" aria-hidden="true"></i>Log out</a>
+                    </div>
                 </div>
-                <div class="modal-body">Select "Logout" below if you are ready to end your current session.</div>
+                <form id="ad-logout-form" action="{{ route('logout') }}" method="POST" class="d-none">@csrf</form>
+            </header>
+
+            <main id="ad-main" class="ad-content" tabindex="-1">
+                {{-- .ad-page absorbs the one stray </div> that many legacy views still emit (it used to
+                     close SB Admin's #wrapper). It is deliberately left without a closing tag: </main>
+                     closes it either way, so a stray </div> can never reach the shell's own divs.
+                     Remove this once every view is rebuilt (Phase 5 clean-up). --}}
+                <div class="ad-page">
+                    @yield('content')
+            </main>
+
+            <footer class="ad-footer">© {{ date('Y') }} Purebasic.com.bd</footer>
+        </div>
+    </div>
+
+    {{-- Confirm dialog for data-post links (admin.js); replaces window.confirm. --}}
+    <div class="modal fade ad-dialog" id="ad-confirm" tabindex="-1" role="dialog" aria-labelledby="ad-confirm-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <div class="ad-dialog__icon" aria-hidden="true"><i class="fas fa-exclamation-triangle"></i></div>
+                    <h2 class="ad-dialog__title" id="ad-confirm-title">Are you sure?</h2>
+                    <p class="ad-dialog__text" data-ad-confirm-text></p>
+                </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
-                    <a class="btn btn-primary" href="login.html">Logout</a>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn ad-btn-danger-solid" data-ad-confirm-ok>Continue</button>
                 </div>
             </div>
         </div>
     </div>
-
+    <div class="ad-toasts" aria-live="polite" aria-atomic="false"></div>
 
     <script src="{{asset('contents/admin')}}/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
     <script src="{{asset('contents/admin')}}/vendor/jquery-easing/jquery.easing.min.js"></script>
     <script src="{{asset('contents/admin')}}/vendor/chart.js/Chart.min.js"></script>
-    <script src="{{asset('contents/admin')}}/js/sb-admin.min.js"></script>
     <script src="//cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js"></script>
     <script src="{{asset('contents/admin')}}/summernote/dist/summernote.min.js"></script>
-    <script>
-        // Links marked data-post change data, so they are sent as a POST form with the CSRF token
-        // (the server no longer accepts them as plain GET links). data-confirm asks first;
-        // links that already confirm with an inline onclick are respected.
-        jQuery(document).on('click', 'a[data-post]', function (e) {
-            if (e.isDefaultPrevented()) {
-                return;
-            }
-            e.preventDefault();
-            var link = this;
-            var message = link.getAttribute('data-confirm');
-            if (message && !window.confirm(message)) {
-                return;
-            }
-            var form = document.createElement('form');
-            form.method = 'POST';
-            form.action = link.href;
-            form.style.display = 'none';
-            var token = document.createElement('input');
-            token.type = 'hidden';
-            token.name = '_token';
-            token.value = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-            form.appendChild(token);
-            document.body.appendChild(form);
-            form.submit();
-        });
-    </script>
+    <script src="{{ asset('contents/admin/js/admin.js') }}?v={{ @filemtime(public_path('contents/admin/js/admin.js')) }}"></script>
     @yield('admin_js')
     <script>
         jQuery(document).ready(function () {

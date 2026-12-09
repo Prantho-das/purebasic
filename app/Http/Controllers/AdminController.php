@@ -474,6 +474,39 @@ class AdminController extends Controller
     }
     
     
+    /**
+     * Top-bar student search. An exact student ID goes straight to the profile; otherwise
+     * mobile number or name, as a plain substring (LIKE wildcards in the query are escaped).
+     */
+    public function findStudent(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return redirect('/admin/student_info');
+        }
+
+        if (ctype_digit($q) && Student::where('id', $q)->exists()) {
+            return redirect('/admin/student_info/' . $q);
+        }
+
+        $like = '%' . addcslashes($q, '%_\\') . '%';
+        // Digits only, without a Bangladesh +880 prefix: numbers are stored as 01XXXXXXXXX.
+        $digits = preg_replace('/^880?(?=1)/', '', preg_replace('/\D+/', '', $q));
+
+        $items = Student::where(function ($w) use ($like, $digits) {
+                $w->where('name', 'like', $like)->orWhere('email', 'like', $like);
+                if (strlen($digits) >= 4) {
+                    $w->orWhere('mobile', 'like', '%' . $digits . '%');
+                }
+            })
+            ->orderByRaw("status = '0'")
+            ->orderBy('name')
+            ->paginate(50)
+            ->appends(['q' => $q]);
+
+        return view('admin.student_info.find', compact('items', 'q'));
+    }
+
     public function studentById()
     
     {

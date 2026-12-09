@@ -269,6 +269,8 @@ Route::get('/admin/mobile_info/', 'AdminController@mobileList');
 Route::get('/admin/whatsapp_info/', 'AdminController@whatsappList');
 
 
+// Top-bar search: an exact student ID opens the profile, anything else lists matches.
+Route::get('/admin/find-student', 'AdminController@findStudent')->name('admin.find-student');
 Route::get('/admin/student_info_by_id/', 'AdminController@studentById');
 Route::post('/admin/findUserById/', 'AdminController@findUserById');
 
