@@ -92,7 +92,8 @@
         
 
 
-    </head>
+        @include('inc.img-fallback')
+</head>
     
     <body>
 

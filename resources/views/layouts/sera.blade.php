@@ -27,6 +27,7 @@
     <script src="{{asset('contents/website')}}/js/vendor/modernizr-2.8.3.min.js"></script>
     <script src="{{asset('contents/admin')}}/js/sweetalert.min.js"></script>
     
+    @include('inc.img-fallback')
 </head>
 <body>
 <div id="main-wrapper">

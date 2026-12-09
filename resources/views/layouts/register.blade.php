@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/scss/') }}/style.css">
     <link rel="stylesheet" href="{{ asset('assets/css/scss/') }}/responsive.css">
 
+    @include('inc.img-fallback')
 </head>
 
 <body>

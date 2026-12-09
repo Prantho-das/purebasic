@@ -47,6 +47,7 @@
     </div>
 
     @stack('css')
+    @include('inc.img-fallback')
 </head>
 <style>
     .video iframe {

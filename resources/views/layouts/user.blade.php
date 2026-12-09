@@ -30,6 +30,7 @@ License: You must have a valid license purchased only from themeforest(the above
 {{--    <link rel="shortcut icon" href="{{asset('mt7/assets/media/logos/favicon.ico')}}" />--}}
     <link href="{{asset('contents/website')}}/tak/images/favicon.png" rel="shortcut icon" type="image/png">
     @stack('css')
+    @include('inc.img-fallback')
 </head>
 <!--end::Head-->
 <!--begin::Body-->

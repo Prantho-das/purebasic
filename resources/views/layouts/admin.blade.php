@@ -29,6 +29,7 @@
     </style>
 
     @livewireStyles
+    @include('inc.img-fallback')
 </head>
 
 <body id="page-top">

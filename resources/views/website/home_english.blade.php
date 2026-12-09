@@ -22,9 +22,11 @@
                                     {{ $section->subtitle }}
                                 </p>
                                 <div class="banner-btn">
+                                    @if (!empty($section->primary_link))
                                     <a href="{{ $section->primary_link }}">find courses
                                         <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
                                     </a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -558,16 +560,18 @@
                                         <div class="singlecard-parent">
                                             <a href="#">
                                                 <div class="image-box">
-                                                    @if (isset($book->image))
-                                                        <img src="{{ asset('storage') . '/' . $book->image }}"
-                                                            alt="skill">
+                                                    {{-- Section image first, then the book's own photo (uploads/book), then the placeholder --}}
+                                                    @if (!empty($book->image))
+                                                        <img src="{{ asset('storage/' . $book->image) }}" alt="{{ $book->book_name }}">
+                                                    @elseif ($bookInfo && $bookInfo->name)
+                                                        <img src="{{ asset('uploads/book/' . $bookInfo->name) }}" alt="{{ $book->book_name }}">
                                                     @else
-                                                        <img src="" alt="skill">
+                                                        <img src="{{ asset('assets/images/placeholder.svg') }}" alt="{{ $book->book_name }}">
                                                     @endif
                                                 </div>
                                                 <div class="content-box">
                                                     <div class="tags">{{ $book->book_name }}</div>
-                                                    <div class="title">{{ $bookInfo->name }}</div>
+                                                    <div class="title">{{ $bookInfo->name ?? '' }}</div>
                                                     <div class="desc">Access to 1,000+ Practice Materials</div>
                                                 </div>
                                                 <div class="icon">
@@ -587,9 +591,11 @@
                                     <a href="#">Book a Free Class
                                         <i class="fa-classic fa-regular fa-arrow-right"></i>
                                     </a>
+                                    @if (!empty($section->primary_link))
                                     <a href="{{ $section->primary_link }}">see details
                                         <i class="fa-classic fa-regular fa-arrow-right"></i>
                                     </a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -631,20 +637,22 @@
                             $mentor = (object) $mentor;
                             $mentorInfo = App\Mentor::find($mentor->mentor_id ?? $mentor->name);
                         @endphp
+                        @continue(!$mentorInfo)
                         <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6">
                             <div class="course-design-thumb">
-                                <img src="{{ asset('storage') . '/' . (isset($mentor->image) ? $mentor->image : $mentorInfo->image) }}"
-                                    alt="offer-video.png">
+                                {{-- Photo uploaded in the section editor lives in storage/; the mentor's own photo lives in uploads/mentor/ --}}
+                                <img src="{{ !empty($mentor->image) ? asset('storage/' . $mentor->image) : asset('uploads/mentor/' . $mentorInfo->image) }}"
+                                    alt="{{ $mentorInfo->name }}">
+                                @if (!empty($mentor->youtube_url))
                                 <div class="course-video-icon">
-
-                                    <a class="popup-youtube" href="{{ $mentor->youtube_url ?? '' }}">
+                                    <a class="popup-youtube" href="{{ $mentor->youtube_url }}">
                                         <i class="fa-solid fa-play"></i>
                                     </a>
-
                                 </div>
+                                @endif
                                 <div class="contents">
                                     <h4> {{ $mentorInfo->name }} </h4>
-                                    <p>{{ $mentor->bio }}</p>
+                                    <p>{{ !empty($mentor->bio) ? $mentor->bio : $mentorInfo->designation }}</p>
                                 </div>
                             </div>
                         </div>
@@ -654,9 +662,11 @@
                 <div class="row">
                     <div class="col-12">
                         <div class="select-course-btn">
+                            @if (!empty($section->primary_link))
                             <a href="{{ $section->primary_link }}" class="common-btn-design">Select Your Class
                                 <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
                             </a>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -886,9 +896,11 @@
                 <div class="row">
                     <div class="col-12">
                         <div class="show-all-courese">
+                            @if (!empty($section->primary_link))
                             <a href="{{ $section->primary_link }}" class="common-btn-design">See all Courses
                                 <span class="icon"><i class="fa-classic fa-regular fa-arrow-right"></i></span>
                             </a>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -972,7 +984,9 @@
                         <div class="right-box">
                             <div class="right-box-inner">
                                 <h2>{{ $section->subtitle }}</h2>
+                                @if (!empty($section->primary_link))
                                 <a class="" href="{{ $section->primary_link }}">Explore More</a>
+                                @endif
                             </div>
                         </div>
                     </div>

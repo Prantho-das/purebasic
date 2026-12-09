@@ -37,6 +37,7 @@
             background-color: #fff;
         }
     </style>
+    @include('inc.img-fallback')
 </head>
 
 <body>

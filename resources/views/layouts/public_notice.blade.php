@@ -18,7 +18,8 @@
         
 
 
-    </head>
+        @include('inc.img-fallback')
+</head>
     
    
 @include('website.success_error')

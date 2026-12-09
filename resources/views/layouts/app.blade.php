@@ -19,6 +19,7 @@
 
     <!-- Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    @include('inc.img-fallback')
 </head>
 <body>
     <div id="app">
