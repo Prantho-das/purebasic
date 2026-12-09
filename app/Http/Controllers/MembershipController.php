@@ -259,42 +259,55 @@ class MembershipController extends Controller
         return $data;
     }
 
-    public function summaryReport()
+    /**
+     * Student summary for one batch: quiz marks (exams linked to a lecture of the batch), exam marks
+     * (exams linked to the batch without a lecture), video marks (2 per lecture watched at least twice)
+     * and the total. Same rules as before; 4 grouped queries instead of 3 per student.
+     */
+    public function summaryReport(Request $request)
     {
-        $showReport = 0;
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('plan', 'asc')
-            ->get();
+        $batches = DB::table('memberships')->select('id', 'plan')->orderBy('plan')->get();
+        $batch = $request->filled('batch') ? $batches->firstWhere('id', (int) $request->query('batch')) : null;
+        $rows = collect();
 
-        return view('admin.report.student_summary', compact('showReport', 'batchData'));
+        if ($batch) {
+            $b = (int) $batch->id;
+            $marks = function ($withLecture) use ($b) {
+                return DB::table('modeltest_answers as a')
+                    ->join('modeltest_batches as b', 'a.modeltest_id', '=', 'b.modeltest_id')
+                    ->where('b.membershipe_id', $b)
+                    ->{$withLecture ? 'whereNotNull' : 'whereNull'}('b.lecture_id')
+                    ->groupBy('a.student_id')
+                    ->selectRaw('a.student_id, sum(a.point) as marks')
+                    ->pluck('marks', 'a.student_id');
+            };
+            $quiz = $marks(true);
+            $exam = $marks(false);
+            $video = DB::table('watch_count')->where('batch_id', $b)->where('count', '>=', 2)
+                ->groupBy('user_id')->selectRaw('user_id, count(id) * 2 as marks')->pluck('marks', 'user_id');
+
+            $ids = $quiz->keys()->merge($exam->keys())->unique()->values();
+            $students = DB::table('students')->whereIn('id', $ids)->select('id', 'student_id', 'name', 'mobile')->get()->keyBy('id');
+
+            $rows = $ids->map(function ($id) use ($quiz, $exam, $video, $students) {
+                $s = $students->get($id);
+                $q = (float) $quiz->get($id, 0);
+                $e = (float) $exam->get($id, 0);
+                $v = (float) $video->get((string) $id, 0);
+                return (object) ['id' => $id, 'code' => $s->student_id ?? null, 'name' => $s->name ?? null, 'mobile' => $s->mobile ?? null,
+                    'quiz' => $q, 'exam' => $e, 'video' => $v, 'total' => $q + $e + $v];
+            })->sort(function ($x, $y) {
+                return $y->total <=> $x->total ?: $x->id <=> $y->id;
+            })->values();
+        }
+
+        return view('admin.report.student_summary', compact('batches', 'batch', 'rows'));
     }
 
+    /** The old form posted here; the report now takes ?batch= so it can be linked and refreshed. */
     public function summaryReportDataload(Request $request)
     {
-        $showReport = 1;
-
-        $batchData = DB::table('memberships')
-            ->select('id', 'plan')
-            ->orderBy('plan', 'asc')
-            ->get();
-
-//        $reportDataCount = DB::table('sub_summary_info')
-//            ->where('membershipe_id', $request->batch_id)
-//           ->select('student_id', 'name', 'mobile', 'plan', 'exam_type', 'membershipe_id', DB::raw('SUM(point) as point'))
-//            ->groupBy('student_id', 'name', 'mobile', 'plan', 'exam_type', 'membershipe_id')
-//            ->get();
-
-        $batchResult = DB::table('modeltest_answers as a')
-            ->leftJoin('modeltest_batches as b', 'a.modeltest_id', '=', 'b.modeltest_id')
-            ->leftJoin('memberships as m', 'b.membershipe_id', '=', 'm.id')
-            ->leftJoin('students as s', 'a.student_id', '=', 's.id')
-            ->where('b.membershipe_id', $request->batch_id)
-            ->distinct()
-            ->select('b.membershipe_id', 'm.plan', 'a.student_id', 's.name', 's.mobile', 'm.plan')
-            ->get();
-
-        return view('admin.report.student_summary', compact('showReport', 'batchData', 'batchResult'));
+        return redirect()->route('report.summary', $request->filled('batch_id') ? ['batch' => (int) $request->input('batch_id')] : []);
     }
 
 

@@ -38,7 +38,7 @@ class HomeSection extends Model
         'mentor'         => ['label' => 'Mentors',            'icon' => 'fa-chalkboard-teacher',  'item' => 'mentor',   'hint' => 'Mentor cards with photo, short bio and an optional YouTube video.'],
         'testimonial'    => ['label' => 'Student Reviews',    'icon' => 'fa-comment-dots',        'item' => 'review',   'hint' => 'Reviews picked from the reviews students submitted.'],
         'notice'         => ['label' => 'Notices',            'icon' => 'fa-bullhorn',            'item' => 'notice',   'hint' => 'Selected notices, each with an optional image.'],
-        'locations'      => ['label' => 'Branch Locations',   'icon' => 'fa-map-marker-alt',      'item' => 'location', 'hint' => 'List of branches. Each one links to Google Maps.'],
+        'locations'      => ['label' => 'Branch Locations',   'icon' => 'fa-map-marker-alt',      'item' => 'location', 'hint' => 'Branches from Website → Locations (Active and shown on homepage), each linking to Google Maps.'],
         'static_design'  => ['label' => 'Stats Counter',      'icon' => 'fa-sort-numeric-up',     'item' => 'counter',  'hint' => 'Up to 3 big numbers such as "5000+ Students", plus a call-to-action box.'],
     ];
 
@@ -50,7 +50,45 @@ class HomeSection extends Model
 
     public function getItemCountAttribute()
     {
+        if ($this->section_type === 'locations') {
+            return count($this->location_list);
+        }
         return is_array($this->dynamic_data) ? count($this->dynamic_data) : 0;
+    }
+
+    /** Entries typed into this section's own content (for every type). */
+    public function getStoredItemCountAttribute()
+    {
+        return is_array($this->dynamic_data) ? count($this->dynamic_data) : 0;
+    }
+
+    /**
+     * Branches shown by a "locations" section: first every location from Admin → Locations that is
+     * Active and ticked "Show on homepage", then any branch typed into the section itself (older
+     * entries), skipping names already listed. Each is ['name' => ..., 'url' => http(s) link or null].
+     */
+    public function getLocationListAttribute()
+    {
+        $list = [];
+        $seen = [];
+        $add = function ($name, $url) use (&$list, &$seen) {
+            $name = trim((string) $name);
+            $key = mb_strtolower($name);
+            if ($name === '' || isset($seen[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            $url = trim((string) $url);
+            $list[] = ['name' => $name, 'url' => preg_match('#^https?://#i', $url) ? $url : null];
+        };
+        foreach (Location::where('status', 'active')->where('is_homepage', 1)->orderBy('id')->get() as $loc) {
+            $add($loc->name, $loc->map_link);
+        }
+        foreach (is_array($this->dynamic_data) ? $this->dynamic_data : [] as $item) {
+            $item = (array) $item;
+            $add($item['name'] ?? '', $item['map_location'] ?? '');
+        }
+        return $list;
     }
 
     public function banners()

@@ -102,6 +102,20 @@
             </datalist>
         @endif
 
+        @if ($type === 'locations')
+            @php $fromList = \App\Location::where('status', 'active')->where('is_homepage', 1)->orderBy('id')->pluck('name'); @endphp
+            <div class="cms-alert cms-alert-info">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                <div>
+                    @if ($fromList->isEmpty())
+                        No branch from <a href="{{ route('admin.locations.index') }}"><strong>Website → Locations</strong></a> is shown yet: tick <em>Homepage</em> on an active location to list it here.
+                    @else
+                        Listed first, from <a href="{{ route('admin.locations.index') }}"><strong>Website → Locations</strong></a>: {{ $fromList->implode(', ') }}.
+                    @endif
+                    The branches below are extra entries kept in this section; a name already in Locations is shown once.
+                </div>
+            </div>
+        @endif
         <div class="cms-help"><i class="fas fa-info-circle"></i>{{ $tips[$type] ?? $info['hint'] }} Use <i class="fas fa-arrow-up mx-0"></i><i class="fas fa-arrow-down"></i> to change the order.</div>
 
         <form id="content-form" action="{{ route('admin.sections.save-data', $section->id) }}" method="POST" enctype="multipart/form-data">

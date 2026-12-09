@@ -19,3 +19,4 @@ yarn-error.log
 # Full database dumps contain student data: never commit them
 /database/*.sql
 !/database/testing-schema.sql
+/public/__*.html

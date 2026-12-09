@@ -12,7 +12,7 @@
         ['url' => route('admin.social-media.index'),  'icon' => 'fa-share-alt',          'title' => 'Social Media',      'text' => 'Profile links shown in the site header.'],
         ['url' => route('admin.site-settings.index'), 'icon' => 'fa-cog',                'title' => 'Site Settings',     'text' => 'Logo, description, phone and email.'],
         ['url' => route('admin.subscribers.index'),   'icon' => 'fa-envelope-open-text', 'title' => 'Subscribers',       'text' => 'Newsletter sign-ups. Search and export.'],
-        ['url' => route('admin.locations.index'),     'icon' => 'fa-map-marker-alt',     'title' => 'Locations',         'text' => 'Branch list (not yet shown on the website).'],
+        ['url' => route('admin.locations.index'),     'icon' => 'fa-map-marker-alt',     'title' => 'Locations',         'text' => 'Branches listed in the homepage locations section.'],
     ];
 @endphp
 <div class="cms-page">

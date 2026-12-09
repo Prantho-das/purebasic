@@ -10,11 +10,13 @@
     <div class="cms-alert cms-alert-info">
         <i class="fas fa-info-circle" aria-hidden="true"></i>
         <div>
-            This list isn’t displayed on the website yet. The branches visitors see on the homepage are edited in the
+            Locations that are <strong>Active</strong> with <strong>Homepage</strong> ticked are listed in the
             @if ($homeSection)
-                <a href="{{ route('admin.sections.data-input', $homeSection->id) }}"><strong>{{ $homeSection->title }}</strong> homepage section</a>.
+                <a href="{{ route('admin.sections.edit', $homeSection->id) }}"><strong>{{ $homeSection->title }}</strong> homepage section</a>
+                @unless ($homeSection->is_active)<span class="cms-badge cms-badge-hidden">section hidden</span>@endunless
+                (its title and order are set there).
             @else
-                <a href="{{ route('admin.sections.create', ['type' => 'locations']) }}">Branch Locations homepage section</a> (not created yet).
+                homepage’s Branch Locations section, which <a href="{{ route('admin.sections.create', ['type' => 'locations']) }}">isn’t created yet</a>.
             @endif
         </div>
     </div>
@@ -47,7 +49,7 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <select form="{{ $fid }}" name="status" class="form-control form-control-sm" aria-label="Status">
+                                            <select form="{{ $fid }}" name="status" class="form-control form-control-sm" style="min-width: 104px" aria-label="Status">
                                                 <option value="active" {{ $loc->status === 'active' ? 'selected' : '' }}>Active</option>
                                                 <option value="inactive" {{ $loc->status === 'inactive' ? 'selected' : '' }}>Inactive</option>
                                             </select>
@@ -96,21 +98,11 @@
                             <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
                         </select>
                     </div>
-                    <label class="cms-check mb-3"><input type="checkbox" name="is_homepage" value="1" {{ old('is_homepage') ? 'checked' : '' }}><span>Mark for homepage</span></label>
+                    <label class="cms-check mb-3"><input type="checkbox" name="is_homepage" value="1" {{ old('is_homepage') ? 'checked' : '' }}><span>Show on homepage</span></label>
                     <button type="submit" class="btn btn-primary btn-block"><i class="fas fa-plus"></i> Add location</button>
                 </form>
             </div>
 
-            <div class="cms-card">
-                <h2 class="cms-card-title"><i class="fas fa-heading"></i> Section title</h2>
-                <form method="POST" action="{{ route('admin.locations.section-title-update') }}">
-                    @csrf @method('PUT')
-                    <div class="cms-field">
-                        <input type="text" name="section_title" value="{{ old('section_title', $sectionTitle) }}" class="form-control" required aria-label="Section title">
-                    </div>
-                    <button type="submit" class="btn btn-light btn-block">Save title</button>
-                </form>
-            </div>
         </div>
     </div>
 </div>

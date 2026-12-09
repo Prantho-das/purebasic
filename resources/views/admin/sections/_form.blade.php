@@ -11,7 +11,7 @@
             @unless ($isNew)
                 <div class="cms-alert cms-alert-warning">
                     <i class="fas fa-exclamation-triangle" aria-hidden="true"></i><div>
-                    Changing the type <strong>removes the current content</strong> of this section ({{ $section->item_count }} {{ \Illuminate\Support\Str::plural($section->type_info['item'], $section->item_count) }}), because each type stores different information.</div>
+                    Changing the type <strong>removes the current content</strong> of this section ({{ $section->stored_item_count }} {{ \Illuminate\Support\Str::plural($section->type_info['item'], $section->stored_item_count) }}), because each type stores different information.</div>
                 </div>
             @endunless
             <div class="cms-tiles" id="type-picker" data-original="{{ $section->section_type }}">

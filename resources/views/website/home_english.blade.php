@@ -551,23 +551,16 @@
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="branch-locations">
 
-                                    @php
-                                        // [{"name": "uttra", "map_location": "uttra"}, {"name": "panthopath", "map_location": "uttra"}]
-                                        $loctionaData = $section->dynamic_data;
-                                    @endphp
+                                    {{-- Admin → Locations (Active, shown on homepage), then branches typed into this section --}}
                                     <ul>
-                                        @foreach ($loctionaData as $location)
-                                            @php
-                                                $location = (object) $location;
-                                            @endphp
+                                        @foreach ($section->location_list as $location)
                                             <li>
-                                                <a href="{{ $location->map_location }}" target="_blank">
+                                                <a @if ($location['url']) href="{{ $location['url'] }}" target="_blank" rel="noopener" @endif>
                                                     <span class="icon"><i class="fa-regular fa-location-dot"></i></span>
-                                                    <span class="text">{{ $location->name }}</span>
+                                                    <span class="text">{{ $location['name'] }}</span>
                                                 </a>
                                             </li>
                                         @endforeach
-
                                     </ul>
                                 </div>
                             </div>
