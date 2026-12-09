@@ -223,24 +223,22 @@ class WebsiteController extends Controller
 
     public function active_batches()
     {
-        $batchpackages = Batchpackage::where('showing_status', 1)->latest('updated_at')->get();
-
-        // The shared view needs this too (same as active_batches_by_category); without it the page crashed.
-        if (session::get('id')) {
-            $enrolledBatches = DB::table('batch_students')->where('student_id', '=', session::get('id'))->where('enroll_status', 1)->where('subscription_end', '>=', NOW())->pluck('batch_id')->toArray();
-        } else {
-            $enrolledBatches = array();
-        }
-
-        return view('website.active_batch_by_category', compact('batchpackages', 'enrolledBatches'));
+        return $this->coursesPage(null);
     }
-
-
 
     public function active_batches_by_category($id)
     {
+        return $this->coursesPage($id);
+    }
 
-        $batchpackages = Batchpackage::where('showing_status', 1)->where('batch_category', $id)->latest('updated_at')->get();
+    // The courses page (/batches and /batches/category/{id}): visible packages, newest first.
+    private function coursesPage($categoryId)
+    {
+        $query = Batchpackage::where('showing_status', 1);
+        if ($categoryId !== null) {
+            $query->where('batch_category', $categoryId);
+        }
+        $batchpackages = $query->latest('updated_at')->get();
 
         if (session::get('id')) {
             $enrolledBatches = DB::table('batch_students')->where('student_id', '=', session::get('id'))->where('enroll_status', 1)->where('subscription_end', '>=', NOW())->pluck('batch_id')->toArray();
@@ -248,7 +246,12 @@ class WebsiteController extends Controller
             $enrolledBatches = array();
         }
 
-        return view('website.active_batch_by_category', compact('batchpackages', 'enrolledBatches'));
+        // Category links, only for categories that have courses on the website
+        $visibleIds = Batchpackage::where('showing_status', 1)->pluck('batch_category')->unique()->filter()->all();
+        $categories = \App\BatchCategory::whereIn('id', $visibleIds)->orderBy('name')->get(['id', 'name']);
+        $category = $categoryId !== null ? \App\BatchCategory::find($categoryId) : null;
+
+        return view('website.active_batch_by_category', compact('batchpackages', 'enrolledBatches', 'categories', 'category', 'categoryId'));
     }
 
 
