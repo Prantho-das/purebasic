@@ -15,7 +15,16 @@ Branch: `cms-redesign`
 |---|---|---|---|
 | `2026_12_09_000001_add_batch_enroll_index_to_batch_students_table` | `batch_students` | Adds a composite index `batch_students_batch_id_enroll_status_index` on (`batch_id`, `enroll_status`) | Run locally (batch 20). **Not yet run on the server.** |
 | `2026_12_09_000002_add_title_to_books_table` | `books` | Adds a nullable `title` column (string, after `id`) | Run locally (batch 21). **Not yet run on the server.** |
-| `2026_12_09_000003_create_site_pages_table` | `site_pages` (new) | New table: `id`, `slug` (unique), `content` (JSON text), timestamps | **Not yet run locally or on the server.** |
+| `2026_12_09_000003_create_site_pages_table` | `site_pages` (new) | New table: `id`, `slug` (unique), `content` (JSON text), timestamps | Run locally. **Not yet run on the server.** |
+| `2026_12_09_000004_fix_contactuses_table_for_contact_form` | `contactuses` | Restores `AUTO_INCREMENT` on `id`; changes `message` from `VARCHAR(255)` to `TEXT` | **Not yet run locally or on the server.** |
+
+**`fix_contactuses_table_for_contact_form`, why:** the redesigned Contact page has a message form that saves to `contactuses` (read in **Admin → CMS → Messages**). The table had two problems:
+- `id` is the primary key but had no `AUTO_INCREMENT` (probably lost in a database dump), so every new row got id 0 and the second message would fail.
+- `message` was `VARCHAR(255)`, too short for a message.
+
+Until it runs, the form still works: the controller gives each message the next id itself and limits messages to 255 characters (with a clear error). After it runs, messages can be up to 2,000 characters.
+- Uses raw `ALTER TABLE` statements, so `doctrine/dbal` is not needed.
+- `down()` makes `message` `VARCHAR(255)` again, cutting longer messages to 255 characters. It keeps `AUTO_INCREMENT` on `id`, because removing it would break the form again.
 
 **`create_site_pages_table`, why:** stores what the admin edits in **Admin → CMS → Pages** (first page: About us). One row per page; `content` holds each section's text, photo path and on/off switch.
 - The sections and fields of each page, and their default text, are defined in `config/site_pages.php`.

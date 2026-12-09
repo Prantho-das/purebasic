@@ -5,7 +5,8 @@
     $links = [
         ['url' => route('admin.sections.index'),      'icon' => 'fa-columns',            'title' => 'Homepage Sections', 'text' => 'What appears on the homepage, in which order.'],
         ['url' => route('admin.menus.index'),         'icon' => 'fa-bars',               'title' => 'Menu',              'text' => 'Header and footer navigation links.'],
-        ['url' => route('admin.pages.index'),         'icon' => 'fa-file-alt',           'title' => 'Pages',             'text' => 'Text, photos and sections of pages like About us.'],
+        ['url' => route('admin.pages.index'),         'icon' => 'fa-file-alt',           'title' => 'Pages',             'text' => 'Text, photos and sections of About us, Books, Notices and Contact.'],
+        ['url' => route('admin.messages.index'),      'icon' => 'fa-inbox',              'title' => 'Messages',          'text' => 'Messages sent with the Contact page form.'],
         ['url' => url('/admin/all/mentors'),          'icon' => 'fa-chalkboard-teacher', 'title' => 'Mentors',           'text' => 'Mentor profiles used by homepage sections.'],
         ['url' => url('/admin/all/review'),           'icon' => 'fa-comment-dots',       'title' => 'Reviews',           'text' => 'Student reviews shown as testimonials.'],
         ['url' => route('admin.social-media.index'),  'icon' => 'fa-share-alt',          'title' => 'Social Media',      'text' => 'Profile links shown in the site header.'],

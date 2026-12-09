@@ -171,8 +171,9 @@ class WebsiteController extends Controller
         $batch_lecture_ids = $batch_lecture->pluck('lecture_id');
         $lecture_with_chapter = DB::table('lecture_sheets as ls')
             ->leftJoin('chapters as cp', 'cp.id', '=', 'ls.cp_id')
-            ->select('ls.*', 'cp.name as chapter_name')
+            ->select('ls.id', 'ls.title', 'ls.category', 'ls.member_type', 'cp.name as chapter_name')
             ->whereIn('ls.id', $batch_lecture_ids)
+            ->orderBy('ls.id')
             ->get();
 
 
@@ -206,19 +207,20 @@ class WebsiteController extends Controller
             ->get();
 
 
-        $enrolled = false;
-
+        // The student's active courses (this one decides the enrol button; the rest mark the related cards)
+        $enrolledBatchIds = [];
         if (session::get('id')) {
-
-            $enrolledBatches = DB::table('batch_students')->where('student_id', '=', session::get('id'))->where('batch_id', $batch_id)->where('enroll_status', 1)->where('subscription_end', '>=', NOW())->first();
-
-            if ($enrolledBatches) {
-                $enrolled = true;
-            }
+            $enrolledBatchIds = DB::table('batch_students')->where('student_id', '=', session::get('id'))->where('enroll_status', 1)->where('subscription_end', '>=', NOW())->pluck('batch_id')->toArray();
         }
+        $enrolled = in_array($batch_id, $enrolledBatchIds);
 
+        // Up to 3 other courses on the website, same kind (course or workshop) first
+        list($sameKind, $otherKind) = Batchpackage::where('showing_status', 1)->where('batch_id', '!=', $batch_id)->latest('updated_at')->get()
+            ->partition(function ($b) use ($batchpackage) { return $b->isWorkshop() === $batchpackage->isWorkshop(); });
+        $related = $sameKind->concat($otherKind)->take(3)
+            ->map(function ($b) use ($enrolledBatchIds) { return $b->card($enrolledBatchIds); });
 
-        return view('website.batch_details', compact('batchpackage', 'lecture_group', 'totalEnrolled', 'totalLectures', 'helpData', 'getLectureStatus', 'enrolled',));
+        return view('website.batch_details', compact('batchpackage', 'lecture_group', 'totalEnrolled', 'totalLectures', 'helpData', 'getLectureStatus', 'enrolled', 'related'));
     }
 
     public function active_batches()
@@ -2204,26 +2206,35 @@ class WebsiteController extends Controller
     }
 
 
+    // Free book library (Admin → Books stores them in the visitors table). Text: Admin → CMS → Pages → Books.
     public function books()
     {
-        $books = Visitor::where('status', 1)->orderBy('id', 'desc')->get()->chunk(3);
-        //return view('user.books', 'books'));
+        $page = \App\SitePage::contentFor('books');
+        $books = Visitor::where('status', 1)->orderByRaw('CAST(sl AS UNSIGNED)')->orderBy('id')->get();
+
+        return view('website.books', compact('page', 'books'));
     }
 
+    // The logged-in student's course notices. Text: Admin → CMS → Pages → Notices.
     public function notices()
     {
+        $page = \App\SitePage::contentFor('notices');
+        $loggedIn = (bool) Session::get('id');
+        $all = collect();
+        $read = [];
 
-        $all = DB::table('batch_students as a')
-            ->join('notices as b', function ($joinOne) {
-                $joinOne->on('a.batch_id', '=', 'b.batch_id');
-            })->where('a.student_id', Session::get('id'))->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('b.id', 'b.batch_name', 'b.notice', 'b.link', 'b.updated_at')->latest('b.updated_at')
-            ->get();
+        if ($loggedIn) {
+            $all = DB::table('batch_students as a')
+                ->join('notices as b', function ($joinOne) {
+                    $joinOne->on('a.batch_id', '=', 'b.batch_id');
+                })->where('a.student_id', Session::get('id'))->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('b.id', 'b.batch_name', 'b.name', 'b.notice', 'b.link', 'b.updated_at')->latest('b.updated_at')
+                ->get()->unique('id')->values();
 
-        $read = DB::table('notification_history')
-            ->where('user_id', Session::get('id'))->pluck('notice_id')->toArray();
+            $read = DB::table('notification_history')
+                ->where('user_id', Session::get('id'))->pluck('notice_id')->toArray();
+        }
 
-
-        return view('user.notice_by_user', compact('all', 'read'));
+        return view('website.notices', compact('page', 'loggedIn', 'all', 'read'));
     }
 
 
@@ -2258,10 +2269,63 @@ class WebsiteController extends Controller
 
 
 
+    // Text, numbers and map: Admin → CMS → Pages → Contact.
     public function contact()
     {
+        $page = \App\SitePage::contentFor('contact');
+        if (trim((string) $page['details']['email']) === '') {
+            $page['details']['email'] = (string) get_business_setting('site_email');
+        }
 
-        return view('website.contact');
+        return view('website.contact', compact('page'));
+    }
+
+    // The contact form. Saved to contactuses and read in Admin → CMS → Messages.
+    public function contactSend(Request $request)
+    {
+        $page = \App\SitePage::contentFor('contact');
+        abort_unless($page['form']['_visible'], 404);
+
+        // Hidden field that people never see; bots that fill it get a quiet "thank you".
+        if (trim((string) $request->input('website')) !== '') {
+            return redirect()->route('contact')->with('contact_sent', $page['form']['success']);
+        }
+
+        // Until migration 2026_12_09_000004 runs, `message` holds only 255 characters and `id` has no AUTO_INCREMENT.
+        $columns = collect(DB::select('SHOW COLUMNS FROM contactuses'))->keyBy('Field');
+        $messageMax = stripos(optional($columns->get('message'))->Type ?? '', 'text') !== false ? 2000 : 255;
+        $autoId = stripos(optional($columns->get('id'))->Extra ?? '', 'auto_increment') !== false;
+
+        $data = $request->validate([
+            'name'    => 'required|string|max:80',
+            'phone'   => 'nullable|required_without:email|string|max:30',
+            'email'   => 'nullable|required_without:phone|email|max:120',
+            'subject' => 'nullable|string|max:120',
+            'message' => 'required|string|min:5|max:' . $messageMax,
+        ], [
+            'name.required'          => 'Please enter your name.',
+            'phone.required_without' => 'Please enter a phone number or an email so we can reply.',
+            'email.required_without' => 'Please enter a phone number or an email so we can reply.',
+            'email.email'            => 'Please enter a valid email address.',
+            'message.required'       => 'Please write your message.',
+            'message.min'            => 'Your message is a little short. Please add a few more words.',
+            'message.max'            => 'Please keep your message under ' . $messageMax . ' characters.',
+        ]);
+
+        $message = new \App\Contactus;
+        if (!$autoId) {
+            $message->id = (int) DB::table('contactuses')->max('id') + 1;
+        }
+        $message->name = trim($data['name']);
+        // These columns are NOT NULL, so an empty answer is stored as ''
+        $message->phone = trim((string) ($data['phone'] ?? ''));
+        $message->email = trim((string) ($data['email'] ?? ''));
+        $message->subject = trim((string) ($data['subject'] ?? ''));
+        $message->message = trim($data['message']);
+        $message->status = \App\Contactus::STATUS_NEW;
+        $message->save();
+
+        return redirect(route('contact') . '#contact-form')->with('contact_sent', $page['form']['success']);
     }
 
     public function aboutUs()

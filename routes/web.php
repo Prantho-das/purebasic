@@ -31,6 +31,7 @@ Route::get('/student/free_lecture', 'WebsiteController@free_lecture')->name('fre
 Route::get('/student/free_exam', 'WebsiteController@free_exam')->name('free_exam');
 
 Route::get('/contact', 'WebsiteController@contact')->name('contact');
+Route::post('/contact', 'WebsiteController@contactSend')->middleware('throttle:5,10')->name('contact.send');
 Route::get('/about_us', 'WebsiteController@aboutUs')->name('aboutUs');
 Route::get('/news', 'WebsiteController@news')->name('news');
 Route::get('/mentors', 'WebsiteController@mentors')->name('mentors');
@@ -599,6 +600,11 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth'], 'as' => 'admin.'], 
     Route::get('pages', 'Admin\PageController@index')->name('pages.index');
     Route::get('pages/{slug}/edit', 'Admin\PageController@edit')->name('pages.edit');
     Route::post('pages/{slug}', 'Admin\PageController@update')->name('pages.update');
+
+    Route::get('messages', 'Admin\MessageController@index')->name('messages.index');
+    Route::get('messages/{message}', 'Admin\MessageController@show')->name('messages.show');
+    Route::post('messages/{message}/unread', 'Admin\MessageController@markUnread')->name('messages.unread');
+    Route::delete('messages/{message}', 'Admin\MessageController@destroy')->name('messages.destroy');
 
     Route::get('/subscribers', 'SubscriberController@index')->name('subscribers.index');
     Route::get('/subscribers/export', 'SubscriberController@export')->name('subscribers.export');

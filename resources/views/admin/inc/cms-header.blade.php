@@ -10,6 +10,7 @@
         ['Homepage Sections', 'fa-columns',             route('admin.sections.index'),       ['admin/sections*']],
         ['Menu',              'fa-bars',                route('admin.menus.index'),          ['admin/menus*']],
         ['Pages',             'fa-file-alt',            route('admin.pages.index'),          ['admin/pages*']],
+        ['Messages',          'fa-inbox',               route('admin.messages.index'),       ['admin/messages*']],
         ['Mentors',           'fa-chalkboard-teacher',  url('/admin/all/mentors'),           ['admin/all/mentors', 'admin/*/mentor*']],
         ['Reviews',           'fa-comment-dots',        url('/admin/all/review'),            ['admin/all/review', 'admin/*/review*']],
         ['Locations',         'fa-map-marker-alt',      route('admin.locations.index'),      ['admin/locations*']],

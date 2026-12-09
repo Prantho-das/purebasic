@@ -15,6 +15,7 @@ $menuItems = [
 ['title' => 'Homepage Sections', 'url' => url('/admin/sections')],
 ['title' => 'Menu', 'url' => url('/admin/menus')],
 ['title' => 'Pages', 'url' => url('/admin/pages')],
+['title' => 'Messages', 'url' => route('admin.messages.index')],
 ['title' => 'Mentors', 'url' => url('/admin/all/mentors')],
 ['title' => 'Reviews', 'url' => url('/admin/all/review')],
 ['title' => 'Locations', 'url' => url('/admin/locations')],
