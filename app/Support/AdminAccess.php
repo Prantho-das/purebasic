@@ -83,7 +83,7 @@ class AdminAccess
             $mods = [];
             foreach ($group['items'] as $item) {
                 if (!empty($item['perm']) && $item['perm'] !== 'super') {
-                    $mods[$item['perm']] = $item['title'];
+                    $mods[$item['perm']] = $mods[$item['perm']] ?? $item['title'];   // pages sharing a permission keep the first page's name
                 }
             }
             if ($mods) {

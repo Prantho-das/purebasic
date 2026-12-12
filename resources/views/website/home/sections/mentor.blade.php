@@ -22,7 +22,7 @@
                     <img src="{{ $photoUrl }}" alt="{{ $info->name }}" loading="lazy" width="112" height="132">
                     <div>
                         <h3>{{ $info->name }}</h3>
-                        @if ($info->designation)<p class="pbh-mentor-role">{{ $info->designation }}</p>@endif
+                        @if ($info->designation)<div class="pbh-mentor-role pb-rich">{!! \App\Support\RichText::show($info->designation) !!}</div>@endif
                         @if (!empty($item['bio']))<p class="pbh-mentor-bio">{{ $item['bio'] }}</p>@endif
                         @if (!empty($item['youtube_url']))
                             <a class="pbh-mentor-video popup-youtube" href="{{ $item['youtube_url'] }}">{!! \App\Support\HomeIcons::svg('play', 14) !!} Watch video</a>

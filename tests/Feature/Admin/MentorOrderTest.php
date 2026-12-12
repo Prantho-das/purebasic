@@ -60,4 +60,30 @@ class MentorOrderTest extends TestCase
         $this->post('/admin/mentors/order', ['serial' => [$a => '1']]);
         $this->assertSame(4, (int) $this->row('mentors', $a)->serial);
     }
+
+    public function test_designation_is_cleaned_rich_text()
+    {
+        $this->actingAs($this->admin());
+        $id = $this->mentor('Rich');
+        $long = str_repeat('<p>FCPS Part II, Oral &amp; Maxillofacial Surgery</p>', 8);   // longer than 255
+        $this->post('/admin/update/mentor/' . $id, ['name' => 'Rich', 'designation' => '<p><strong>BDS</strong></p><script>alert(1)</script><p onclick="x()">FCPS</p>' . $long])
+            ->assertRedirect('/admin/all/mentors');
+        $html = $this->row('mentors', $id)->designation;
+        $this->assertStringStartsWith('<p><strong>BDS</strong></p><p>FCPS</p>', $html);
+        $this->assertNotContains('script', $html);
+        $this->assertNotContains('onclick', $html);
+
+        $this->post('/admin/update/mentor/' . $id, ['name' => 'Rich', 'designation' => '<p><br></p>'])->assertSessionHasErrors('designation');
+    }
+
+    public function test_admission_forms_list_shows_every_form()
+    {
+        $this->actingAs($this->admin());
+        $before = DB::table('admission')->count();
+        DB::table('admission')->insert(['pb_id' => 99999999, 'batch_id' => 0, 'sub_id' => 0, 'name' => 'Gone Student', 'phone_number' => '017',
+            'email' => '', 'bmdc' => 'B-4242', 'session' => '', 'college' => '', 'address' => '', 'enrolled_batch' => 0, 'payment_method' => 'bkash', 'transaction_id' => 'TRXQ']);
+        $res = $this->get('/admin/admission-forms')->assertOk();
+        $this->assertSame($before + 1, $res->viewData('forms')->total());
+        $this->get('/admin/admission-forms?q=B-4242')->assertOk()->assertSee('Gone Student')->assertSee('no longer exists');
+    }
 }

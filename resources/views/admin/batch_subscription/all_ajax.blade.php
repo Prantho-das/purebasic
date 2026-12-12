@@ -88,19 +88,9 @@
                                         <label for="year">Filter by Year:</label>
                                         <select id="yearSelector" name="year" class="col-md-3 form-control-sm" required>
                                             <option value="">{{ 'select' }}</option>
-                                            <option value="2023">2023</option>
-                                            <option value="2024">2024</option>
-                                            <option value="2025">2025</option>
-                                            <option value="2026">2026</option>
-                                            <option value="2027">2027</option>
-                                            <option value="2028">2028</option>
-                                            <option value="2029">2029</option>
-                                            <option value="2030">2030</option>
-                                            <option value="2031">2031</option>
-                                            <option value="2032">2032</option>
-                                            <option value="2033">2033</option>
-                                            <option value="2034">2034</option>
-                                            <option value="2035">2035</option>
+                                            @foreach ($years as $y)
+                                                <option value="{{ $y }}" {{ (string) request('year') === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
+                                            @endforeach
                                         </select>
                                        
                                       </div>

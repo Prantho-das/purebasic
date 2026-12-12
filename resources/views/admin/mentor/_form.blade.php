@@ -12,7 +12,8 @@
             </div>
             <div class="cms-field{{ \App\Mentor::hasSerial() ? '' : ' mb-0' }}">
                 <label for="designation">Designation <span class="cms-req">*</span></label>
-                <input type="text" id="designation" name="designation" class="form-control {{ $errors->has('designation') ? 'is-invalid' : '' }}" value="{{ old('designation', $data->designation) }}" placeholder="e.g. English Instructor, Dhaka University" required maxlength="255">
+                <textarea id="designation" name="designation" rows="3" data-rich-text="140" class="form-control {{ $errors->has('designation') ? 'is-invalid' : '' }}" placeholder="e.g. BDS, FCPS Part II, Oral &amp; Maxillofacial Surgery">{{ old('designation', \App\Support\RichText::show($data->designation)) }}</textarea>
+                <div class="cms-hint">Bold, italic, lists and links are kept. Use a new line for each degree or post.</div>
                 @if ($errors->has('designation'))<div class="cms-error">{{ $errors->first('designation') }}</div>@endif
             </div>
             @if (\App\Mentor::hasSerial())

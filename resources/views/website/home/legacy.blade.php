@@ -670,7 +670,7 @@
                                 @endif
                                 <div class="contents">
                                     <h4> {{ $mentorInfo->name }} </h4>
-                                    <p>{{ !empty($mentor->bio) ? $mentor->bio : $mentorInfo->designation }}</p>
+                                    @if (!empty($mentor->bio))<p>{{ $mentor->bio }}</p>@else<div class="pb-rich">{!! \App\Support\RichText::show($mentorInfo->designation) !!}</div>@endif
                                 </div>
                             </div>
                         </div>

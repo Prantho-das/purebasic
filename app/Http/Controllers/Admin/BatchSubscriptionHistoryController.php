@@ -29,7 +29,8 @@ class BatchSubscriptionHistoryController extends Controller
             ->get();
 
        // $items  = BatchStudent::where('status',1)->orderByRaw('FIELD(enroll_status,0) desc')->orderBy('id', 'desc')->get();
-        return view('admin.batch_subscription.all_ajax', compact('batchData', 'showReport'));
+        $years = $this->years();
+        return view('admin.batch_subscription.all_ajax', compact('batchData', 'showReport', 'years'));
     }
 
 
@@ -112,7 +113,22 @@ class BatchSubscriptionHistoryController extends Controller
         $totalDiscount = array_sum($discounts);
         $enrolments = $this->enrolmentsFor($items);
 
-        return view('admin.batch_subscription.all_ajax', compact('items', 'batchData', 'dateInfo', 'totalEnrolled', 'totalPayment', 'discounts', 'totalDiscount', 'enrolments'));
+        $years = $this->years();
+        return view('admin.batch_subscription.all_ajax', compact('items', 'batchData', 'dateInfo', 'totalEnrolled', 'totalPayment', 'discounts', 'totalDiscount', 'enrolments', 'years'));
+    }
+
+    /**
+     * Every year that has renewal payments, newest first, plus this year. The list used to start
+     * at 2023, so payments from 2021 and 2022 could not be opened.
+     */
+    private function years()
+    {
+        $years = DB::table('batch_subscription_history')->whereNotNull('created_at')
+            ->selectRaw('DISTINCT YEAR(created_at) AS y')->pluck('y')->map(function ($y) { return (int) $y; })->all();
+        $years[] = (int) date('Y');
+        $years = array_unique(array_filter($years));
+        rsort($years);
+        return $years;
     }
 
     /**

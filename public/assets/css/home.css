@@ -212,3 +212,8 @@ html { scroll-behavior: smooth; }
     .pbh-cards { grid-template-columns: 1fr; }
     .pbh-contact-info, .pbh .pbh-map { flex-basis: 100%; }
 }
+
+/* Rich-text mentor designation (Admin → Mentors) */
+.pb-rich > p, .pb-rich > ul, .pb-rich > ol { margin: 0 0 .3em; }
+.pb-rich > :last-child { margin-bottom: 0; }
+.pb-rich ul, .pb-rich ol { padding-left: 1.2em; }

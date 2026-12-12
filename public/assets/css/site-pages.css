@@ -826,3 +826,8 @@ a.sp-lesson__title:hover { color: var(--sp-cyan-text); }
 .sp-lesson.is-locked .sp-lesson__title { color: #5c6875; }
 .sp-lock { flex: 0 0 44px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #f1f5f9; color: #8a96a3; }
 .sp-lock svg { width: 20px; height: 20px; }
+
+/* Rich-text mentor designation (Admin → Mentors) */
+.pb-rich > p, .pb-rich > ul, .pb-rich > ol { margin: 0 0 .3em; }
+.pb-rich > :last-child { margin-bottom: 0; }
+.pb-rich ul, .pb-rich ol { padding-left: 1.2em; }

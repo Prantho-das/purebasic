@@ -14,6 +14,17 @@ class Mentor extends Model
         return $has ?? ($has = Schema::hasColumn('mentors', 'serial'));
     }
 
+    /** Longest stored designation (HTML) the column takes: 255 until the widening migration has run. */
+    public static function designationMax()
+    {
+        static $max = null;
+        if ($max === null) {
+            $type = \Illuminate\Support\Facades\DB::selectOne("SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mentors' AND COLUMN_NAME = 'designation'");
+            $max = $type && strtolower($type->t) === 'text' ? 60000 : 255;
+        }
+        return $max;
+    }
+
     /**
      * Website and admin order: the admin's serial (1 first), then mentors without one,
      * newest edit first, as before.

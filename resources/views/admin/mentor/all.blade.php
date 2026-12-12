@@ -56,7 +56,7 @@
                                         </span>
                                         <span style="min-width:0">
                                             <span class="strong d-block">{{ $m->name }}</span>
-                                            <span class="muted d-block">{{ $m->designation }}</span>
+                                            <span class="muted d-block">{{ \App\Support\RichText::plain($m->designation, 160) }}</span>
                                         </span>
                                     </a>
                                 </td>

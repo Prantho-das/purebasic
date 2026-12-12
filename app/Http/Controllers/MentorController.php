@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\RichText;
 use App\Support\SafeUpload;
 use App\HomeSection;
 use App\Mentor;
@@ -30,10 +31,11 @@ class MentorController extends Controller
 	public function store(Request $request)
 	{
 		$this->validate($request, $this->rules(true), $this->messages());
+		$designation = $this->designation($request);
 
 		$mentor = new Mentor();
 		$mentor->name = $request->name;
-		$mentor->designation = $request->designation;
+		$mentor->designation = $designation;
 		$mentor->image = $this->storeImage($request);
 		$this->setSerial($mentor, $request);
 		$mentor->save();
@@ -58,9 +60,10 @@ class MentorController extends Controller
 	{
 		$mentor = Mentor::findOrFail($id);
 		$this->validate($request, $this->rules(false), $this->messages());
+		$designation = $this->designation($request);
 
 		$mentor->name = $request->name;
-		$mentor->designation = $request->designation;
+		$mentor->designation = $designation;
 		if ($request->hasFile('image')) {
 			$this->deleteImage($mentor->image);
 			$mentor->image = $this->storeImage($request);
@@ -116,6 +119,24 @@ class MentorController extends Controller
 		return redirect('/admin/all/mentors')->with('success', $changed ? 'Mentor order saved.' : 'Nothing to change: the order was already like this.');
 	}
 
+	/** Cleaned rich text (see RichText::clean); fails validation when empty or too long for the column. */
+	private function designation(Request $request)
+	{
+		$html = RichText::clean($request->input('designation'));
+		$errors = null;
+		if ($html === null) {
+			$errors = 'Please write the designation.';
+		} elseif (mb_strlen($html) > Mentor::designationMax()) {
+			$errors = Mentor::designationMax() === 255
+				? 'The designation is too long. Keep it short, or run the latest database update (php artisan migrate) to allow longer text.'
+				: 'The designation is too long.';
+		}
+		if ($errors) {
+			throw \Illuminate\Validation\ValidationException::withMessages(['designation' => $errors]);
+		}
+		return $html;
+	}
+
 	private function setSerial(Mentor $mentor, Request $request)
 	{
 		if (Mentor::hasSerial()) {
@@ -143,7 +164,7 @@ class MentorController extends Controller
 	{
 		return [
 			'name'        => 'required|string|max:255',
-			'designation' => 'required|string|max:255',
+			'designation' => 'required|string|max:65000',
 			'image'       => ($creating ? 'required' : 'nullable') . '|image|max:2048',
 			'serial'      => 'nullable|integer|min:1|max:9999',
 		];

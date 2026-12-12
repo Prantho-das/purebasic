@@ -49,7 +49,7 @@
                                 <a class="ad-cell-main" href="{{ url('/admin/student_info/' . $r->student_id) }}">{{ $r->student_name ?: 'Student #' . $r->student_id }}</a>
                                 <div class="ad-cell-sub tabular">#{{ $r->student_id }}@if($r->student_code) · {{ $r->student_code }}@endif</div>
                             </td>
-                            <td><a href="{{ route('admin.point_lint', $r->modeltest_id) }}">{{ $r->exam_name }}</a></td>
+                            <td>@if ($r->exam_name !== null)<a href="{{ route('admin.point_lint', $r->modeltest_id) }}">{{ $r->exam_name }}</a>@else<span class="ad-cell-sub" title="This exam was deleted; the result is kept.">Deleted exam #{{ $r->modeltest_id }}</span>@endif</td>
                             <td class="tabular ad-nowrap">{{ \Carbon\Carbon::parse($r->created_at)->format('j M Y') }}<div class="ad-cell-sub">{{ \Carbon\Carbon::parse($r->created_at)->format('H:i') }}</div></td>
                             <td class="num">@include('admin.result._score', ['r' => $r, 'marks' => $r->marks])</td>
                         </tr>

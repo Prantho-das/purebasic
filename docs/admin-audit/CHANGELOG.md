@@ -648,3 +648,25 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 * Saving the order writes only the new `serial` column; the mentors' dates are not changed.
 * Migration `2026_12_18_000001_add_serial_to_mentors` adds a nullable `mentors.serial` (additive). Before it runs, the pages keep the old order and the Order controls are hidden.
 * Test: `MentorOrderTest`.
+
+## 2026-12-12: Data check, admission forms, rich-text mentor designation
+
+Every admin list was compared with its table on a restored copy of the live database (read-only).
+
+| List | Table rows | Shown | Result |
+|---|---|---|---|
+| Students | 5 183 | 5 183 (Active) | ok |
+| Enrolments | 5 975 | 5 975 (All) | ok, including 62 whose student account no longer exists |
+| Payments | 3 760 | 3 281 (All) + 479 (Removed) | ok |
+| Outstanding dues | 364 approved with a due | 364 | ok |
+| Batches / course cards / durations | 88 / 74 / 78 | 88 / 74 / 78 | ok |
+| Subjects / chapters / lectures / exams | 21 / 174 / 4 752 / 485 | same | ok |
+| Notices / banners / books / admin users | 71 / 4 / 4 / 2 | same | ok |
+| Phone lists | 5 183 | 5 183 | ok |
+| **Results** | 18 898 | 18 864 | **fixed**: 34 results of deleted exams were dropped; they now show as "Deleted exam #N" (also on the student page) |
+| **Renewal history** | 2 785 (2021–2026) | years 2023+ only | **fixed**: the year list started at 2023, so 1 469 payments from 2021–2022 could not be opened; the list now holds every year that has payments |
+| **Admission forms** | 734 | no page | **added**: read-only Students → Admission forms (BMDC no., session, college, address, batch, payment method, transaction ID), searchable |
+
+* `orders` holds 11 rows, all ৳50 on 21 Sep 2023 with no status (payment-gateway tests); no page added.
+* **Mentor designation** is edited with the rich-text editor (bold, italic, lists, links), cleaned on save like notices, and shown as formatted text on the website. Older plain designations show as before. Migration `2026_12_18_000002_widen_mentor_designation` widens the column from varchar(255) to TEXT (no value changes); until it runs, a designation is limited to 255 characters of HTML.
+* Tests: `NoMissingDataTest`, `MentorOrderTest` (designation, admission forms).

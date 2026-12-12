@@ -281,6 +281,7 @@ Route::post('/admin/findUserByMobile/', 'AdminController@legacyFind');
 Route::redirect('/admin/student_info_by_name', '/admin/student_info');
 Route::post('/admin/findUserByName/', 'AdminController@legacyFind');
 
+Route::get('/admin/admission-forms', 'Admin\AdmissionFormController@index')->name('admin.admission_forms');
 Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');

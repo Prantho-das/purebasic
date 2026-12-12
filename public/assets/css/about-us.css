@@ -435,3 +435,8 @@
     .about-feature, .about-mentor { transition: none; }
     .about-feature:hover, .about-mentor:hover { transform: none; }
 }
+
+/* Rich-text mentor designation (Admin → Mentors) */
+.pb-rich > p, .pb-rich > ul, .pb-rich > ol { margin: 0 0 .3em; }
+.pb-rich > :last-child { margin-bottom: 0; }
+.pb-rich ul, .pb-rich ol { padding-left: 1.2em; }
