@@ -31,14 +31,15 @@ html { scroll-behavior: smooth; }
 .pbh #pbh-main [id] { scroll-margin-top: 84px; }
 .pbh a { color: var(--teal); }
 .pbh a:hover { color: var(--teal-dark); }
-.pbh h1, .pbh h2, .pbh h3 { font-family: var(--head); color: inherit; margin: 0; }
+.pbh h1, .pbh h2, .pbh h3 { font-family: var(--head); color: inherit; margin: 0; font-weight: 700; }
+.pbh h1, .pbh .pbh-h2 { font-weight: 800; }
 .pbh p { margin: 0; }
 .pbh img { max-width: 100%; }
 .pbh :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
 .pbh-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pbh-skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--gold); color: var(--navy) !important; padding: 10px 14px; border-radius: 8px; font-weight: 700; text-decoration: none; }
 .pbh-skip:focus { top: 12px; }
-.pbh-wrap { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.pbh-wrap { max-width: 1248px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 
 /* Buttons */
 .pbh .pbh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 11px 18px; border-radius: 10px; font-weight: 600; font-size: 15px; line-height: 1.2; text-decoration: none; border: 1px solid transparent; transition: background-color .15s, border-color .15s, color .15s; }
@@ -95,7 +96,7 @@ html { scroll-behavior: smooth; }
 .pbh-hero-text { margin-top: 22px !important; font-size: 19px; line-height: 1.6; color: var(--soft-text); max-width: 560px; }
 .pbh-hero .pbh-actions { margin-top: 32px; }
 .pbh-stats { display: flex; flex-wrap: wrap; gap: 32px; margin: 44px 0 0; }
-.pbh-stats > div { display: flex; flex-direction: column-reverse; }
+.pbh-stats > div { display: flex; flex-direction: column; }
 .pbh-stats dd { margin: 0; font-family: var(--head); font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pbh-stats dt { color: var(--faint-text); font-size: 14px; font-weight: 400; }
 
