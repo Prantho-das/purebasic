@@ -739,3 +739,49 @@ body.ad .ad-field-warn { color: var(--ad-warning); }
     .ad-login *, .ad-login *::before, .ad-login *::after { animation: none !important; transition: none !important; }
     .ad-login__tooth path { stroke-dashoffset: 0; }
 }
+
+/* Segmented radio group: <div class="ad-seg"><label><input type="radio"><span>A</span></label>…</div> */
+.ad-seg label { position: relative; margin: 0; cursor: pointer; }
+.ad-seg label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ad-seg label span { display: block; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--ad-muted); }
+.ad-seg label input:checked + span { background: var(--ad-surface); color: var(--ad-text); box-shadow: var(--ad-shadow); }
+.ad-seg label input:focus-visible + span { outline: 2px solid var(--ad-primary); outline-offset: 1px; }
+
+/* Searchable dropdown (admin.js → adCombo) */
+.ad-combo { position: relative; }
+.ad-combo__native { position: absolute !important; left: 0; bottom: 0; width: 100% !important; height: 1px !important; opacity: 0; pointer-events: none; padding: 0 !important; border: 0 !important; }
+body.ad .ad-combo__input { padding-right: 30px; text-overflow: ellipsis; cursor: text;
+    background: var(--ad-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
+.ad-combo__list { position: absolute; z-index: 1060; left: 0; right: 0; min-width: 220px; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none;
+    max-height: 300px; overflow: auto; background: var(--ad-surface); border: 1px solid var(--ad-border); border-radius: 8px; box-shadow: 0 8px 24px rgba(16, 24, 40, .14); }
+.ad-combo__opt { padding: 7px 10px; border-radius: 6px; font-size: 14px; line-height: 1.35; cursor: pointer; color: var(--ad-text); }
+.ad-combo__opt.is-active { background: var(--ad-primary-soft); }
+.ad-combo__opt.is-selected { font-weight: 600; color: var(--ad-primary); }
+.ad-combo__opt.is-disabled { color: var(--ad-muted); cursor: default; }
+.ad-combo__group { padding: 8px 10px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ad-muted); }
+.ad-combo__none { padding: 8px 10px; font-size: 14px; color: var(--ad-muted); }
+
+/* Date & time picker (admin.js → adPickers) */
+.ad-picker { position: relative; }
+body.ad .ad-picker > .form-control { padding-right: 40px; }
+.ad-picker__btn { position: absolute; top: 0; right: 0; height: 100%; width: 38px; border: 0; background: none; color: var(--ad-muted); display: flex; align-items: center; justify-content: center; border-radius: 0 6px 6px 0; }
+.ad-picker__btn:hover { color: var(--ad-primary); }
+.ad-picker__pop { position: absolute; z-index: 1060; top: 100%; left: 0; margin-top: 4px; width: 288px; padding: 12px; background: var(--ad-surface); border: 1px solid var(--ad-border); border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .16); }
+.ad-picker__head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ad-picker__nav { width: 30px; height: 30px; flex: none; border: 1px solid var(--ad-border); background: var(--ad-surface); border-radius: 6px; font-size: 18px; line-height: 1; color: var(--ad-text); }
+.ad-picker__nav:hover { background: var(--ad-primary-soft); }
+body.ad .ad-picker__sel { height: 30px; padding: 0 6px; font-size: 13px; border: 1px solid var(--ad-border); border-radius: 6px; background: var(--ad-surface); color: var(--ad-text); min-width: 0; flex: 1; }
+.ad-picker__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.ad-picker__dow { font-size: 11px; font-weight: 600; color: var(--ad-muted); padding: 4px 0; }
+.ad-picker__day { height: 34px; border: 0; background: none; border-radius: 6px; font-size: 13px; color: var(--ad-text); font-variant-numeric: tabular-nums; }
+.ad-picker__day:hover { background: var(--ad-primary-soft); }
+.ad-picker__day.is-today { box-shadow: inset 0 0 0 1px var(--ad-primary); }
+.ad-picker__day.is-picked { background: var(--ad-primary); color: #fff; font-weight: 600; }
+.ad-picker__time { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ad-border); }
+.ad-picker__check { display: flex; align-items: center; gap: 4px; margin: 0 4px 0 0; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.ad-picker__sel:disabled { opacity: .5; }
+.ad-picker__foot { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.ad-picker__foot .btn { margin-left: auto; }
+.ad-picker__link { border: 0; background: none; padding: 4px 6px; font-size: 13px; color: var(--ad-primary); border-radius: 4px; }
+.ad-picker__link:hover { background: var(--ad-primary-soft); }
+body.ad input[type="date"], body.ad input[type="time"], body.ad input[type="datetime-local"] { cursor: pointer; }

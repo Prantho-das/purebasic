@@ -116,6 +116,7 @@
                             <td class="ad-col-actions">
                                 @if($available)
                                     <a href="{{ route('admin.dues.show', $e->id) }}" class="btn btn-secondary btn-sm">Settle</a>
+                                    <a href="{{ route('admin.dues.show', $e->id) }}?kind=discount" class="btn btn-secondary btn-sm">Discount</a>
                                 @endif
                             </td>
                         </tr>
@@ -146,7 +147,7 @@
                             <td><a class="ad-cell-main" href="{{ route('admin.dues.show', $s->batch_student_id) }}">{{ $s->name ?: 'Student #' . $s->student_id }}</a></td>
                             <td>{{ $s->plan ?: '—' }}</td>
                             <td>
-                                @include('admin.components.chip', $s->kind === 'paid' ? ['tone' => 'success', 'label' => 'Paid earlier'] : ['tone' => 'info', 'label' => 'Waived'])
+                                @include('admin.components.chip', \App\Services\Admin\SettlementService::chip($s->kind))
                                 @if($s->undone_at)<div>@include('admin.components.chip', ['tone' => 'neutral', 'label' => 'Undone'])</div>@endif
                                 @if(!empty($s->bulk_id) && !$bulkId)<div><a class="ad-cell-sub" href="{{ url('/admin/dues') . '?tab=settled&bulk=' . $s->bulk_id }}">Bulk</a></div>@endif
                             </td>

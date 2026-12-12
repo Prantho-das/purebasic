@@ -629,3 +629,14 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 * Older section types still render below, unchanged (`website/home/legacy`). The Mentors section uses the new card style.
 * Migration `2026_12_16_000001_add_new_design_home_sections` adds the new sections with the design's text, moves the existing sections down (order + 20) and the first Mentors section to position 5. Nothing is deleted or hidden. Tracks: Medicine gets category 1 and Dentistry category 2 when courses use them.
 * Test: `NewHomeDesignTest`.
+
+## 2026-12-12: Discounts, searchable dropdowns, date pickers
+
+* **Discount** is a third settlement kind beside "Paid earlier" and "Waived". It lowers the enrolment's price (`batch_students.payable`), like a waiver, but needs no reason. It is given as an amount or as a percentage of the price; the server works out the percentage (rounded to whole taka) and records it as the reference, e.g. "12.5% of ৳4,000". It can never be more than what is due, and it can be undone like every settlement.
+  * Outstanding dues: a Discount button beside Settle on each row.
+  * Renewal history: a Discount column and a Discount button on each payment while the student still owes on that batch. The discount is linked to that payment.
+  * Bulk settlement does not offer discounts.
+  * Migration `2026_12_17_000001_add_history_id_to_enrolment_settlements` adds a nullable `history_id` column (additive). Until it runs, discounts still work but are not linked to a payment.
+* **Searchable dropdowns:** every single-choice dropdown with 10 or more options (or `data-searchable`) gets a text box that filters the options as you type. The real `<select>` stays in the form, so what is submitted does not change. Opt out with `data-no-search`.
+* **Date picker:** the lecture's "Class date and time" field has a calendar with an optional time row. The students' "Date of birth" fields have a calendar too. Values are written as `18/04/2021` or `18/04/2021, 9:00 PM`, the style most saved records use. The fields stay text: old values are not changed until a day is picked. Fields that were already date fields open the browser calendar on a click anywhere in the box.
+* Test: `DiscountTest`.

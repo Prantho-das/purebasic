@@ -76,7 +76,7 @@ class DuesController extends Controller
         return view('admin.dues.index', compact('tab', 'items', 'summary', 'batch', 'q', 'sub', 'sort', 'batchData', 'available', 'bulkId', 'isSuperAdmin'));
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $e = DB::table('batch_students as bs')
             ->leftJoin('students as st', 'st.id', '=', 'bs.student_id')
@@ -91,42 +91,78 @@ class DuesController extends Controller
                 ->where('s.batch_student_id', $id)->orderBy('s.id', 'desc')->select('s.*', 'u.name as admin_name')->get()
             : collect();
 
+        // Opened from Renewal history: the payment the discount is given on.
+        $renewal = null;
+        if (ctype_digit((string) $request->query('renewal'))) {
+            $renewal = DB::table('batch_subscription_history')->where('id', $request->query('renewal'))
+                ->where('student_id', $e->student_id)->where('batch_id', $e->batch_id)->first();
+        }
+
         return view('admin.dues.settle', [
+            'kind' => $renewal ? 'discount' : (isset(SettlementService::KINDS[$request->query('kind')]) ? $request->query('kind') : 'paid'),
+            'renewal' => $renewal,
             'e' => $e,
             'due' => SettlementService::due($e),
             'settlements' => $settlements,
             'available' => SettlementService::available(),
-            'back' => $this->listUrl('admin/dues'),
+            'back' => $renewal ? $this->listUrl('admin/payment_history') : $this->listUrl('admin/dues'),
         ]);
     }
 
     public function store(Request $request, $id, SettlementService $settlements)
     {
         $data = $request->validate([
-            'kind' => 'required|in:paid,waived',
-            'amount' => 'required|numeric|min:1|max:10000000',
+            'kind' => 'required|in:paid,waived,discount',
+            'discount_type' => 'nullable|in:amount,percent',
+            'percent' => 'nullable|required_if:discount_type,percent|numeric|min:0.01|max:100',
+            'renewal' => 'nullable|integer',
+            'amount' => 'required_unless:discount_type,percent|nullable|numeric|min:1|max:10000000',
             'received_on' => 'nullable|required_if:kind,paid|date|before_or_equal:today',
             'reference' => 'nullable|string|max:255',
             'note' => 'nullable|required_if:kind,waived|string|max:1000',
         ], [
             'received_on.required_if' => 'Enter the date the money was received.',
             'note.required_if' => 'Write why the due is waived.',
+            'percent.required_if' => 'Enter the discount percentage.',
+            'amount.required_unless' => 'Enter the amount.',
         ]);
+
+        $reference = $data['reference'] ?? null;
+        if ($data['kind'] === 'discount') {
+            $e = DB::table('batch_students')->where('id', $id)->first();
+            abort_if(!$e, 404);
+            if (($data['discount_type'] ?? 'amount') === 'percent') {
+                // Percent of the enrolment's price; the server works it out, rounded to whole taka.
+                $data['amount'] = round((float) $e->payable * (float) $data['percent'] / 100);
+                $reference = rtrim(rtrim(number_format((float) $data['percent'], 2, '.', ''), '0'), '.') . '% of ৳' . number_format((float) $e->payable);
+                if ($data['amount'] < 1) {
+                    return back()->withInput()->with('error', 'That percentage is less than ৳1.');
+                }
+            }
+        }
 
         try {
             $settlements->settle($id, $data['kind'], $data['amount'], $data['received_on'] ?? null,
-                $data['reference'] ?? null, $data['note'] ?? null);
+                $reference, $data['note'] ?? null, null, $data['kind'] === 'discount' ? ($data['renewal'] ?? null) : null);
         } catch (AdminActionException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
         $back = $request->input('back');
-        $list = url('admin/dues');
-        $target = is_string($back) && ($back === $list || strpos($back, $list . '?') === 0) ? $back : 'admin/dues';
+        $allowed = [url('admin/dues'), url('admin/payment_history')];
+        $target = 'admin/dues';
+        foreach ($allowed as $list) {
+            if (is_string($back) && ($back === $list || strpos($back, $list . '?') === 0)) {
+                $target = $back;
+            }
+        }
 
-        return redirect($target)->with('success', $data['kind'] === 'paid'
-            ? 'Recorded ৳' . number_format($data['amount']) . ' as paid. The due is reduced.'
-            : 'Waived ৳' . number_format($data['amount']) . '. The due is reduced.');
+        $messages = [
+            'paid' => 'Recorded ৳' . number_format($data['amount']) . ' as paid. The due is reduced.',
+            'waived' => 'Waived ৳' . number_format($data['amount']) . '. The due is reduced.',
+            'discount' => 'Gave a ৳' . number_format($data['amount']) . ' discount. The due is reduced.',
+        ];
+        return redirect($target)->with('success', $messages[$data['kind']]);
     }
 
     public function undo($id, SettlementService $settlements)

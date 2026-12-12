@@ -56,7 +56,7 @@
                                 
                                 <div class="form-group">
                                     <label for="phone">Date of Birth<span class="text-danger">*</span></label>
-                                    <input type="text" required="" class="form-control" name="birth" value="{{$data->students->birth}}" />
+                                    <input type="text" required="" class="form-control" name="birth" value="{{$data->students->birth}}" placeholder="dd/mm/yyyy" data-picker="date" />
                                 </div>
                                 
                                 <div class="form-group">

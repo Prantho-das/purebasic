@@ -128,6 +128,7 @@
                     <div>{{isset($dateInfo) ? $dateInfo : ''}}</div>
                     <div>{{isset($totalEnrolled) ? 'Enrolled : ' . $totalEnrolled : ''}}</div>
                     <div>{{isset($totalPayment) ? 'Payment Received : ' . $totalPayment . ' taka' : ''}}</div>
+                    @if(!empty($totalDiscount))<div>Discounts given on these payments : {{ number_format($totalDiscount) }} taka</div>@endif
 
                     <div class="table-responsive">
                         <table class="table table-bordered yajra-datatable" width="100%">
@@ -137,8 +138,10 @@
                                 <th>Name</th>
                                 <th>Batch</th>
                                 <th>Paid</th>
+                                <th>Discount</th>
                                 <th>Reference</th>
                                 <th>Enrolled At</th>
+                                <th><span class="sr-only">Actions</span></th>
 
                             </tr>
                             </thead>
@@ -156,8 +159,16 @@
                                                         <td>{{$value->student->name}}</td>
                                                         <td>{{isset($value->course) ? $value->course->plan : 'Clinical Case ' . $value->case_id}}</td>
                                                         <td>{{$value->paid}}</td>
+                                                        <td class="tabular">{{ !empty($discounts[$value->id]) ? number_format($discounts[$value->id]) : '—' }}</td>
                                                         <td>{{$value->reference_id}}</td>
                                                         <td>{{$value->created_at ? date('d F, Y h:i A', strtotime($value->created_at)) : ''}}</td>
+                                                        <td class="ad-nowrap">
+                                                            @php($enr = $enrolments[$value->student_id . '-' . $value->batch_id] ?? null)
+                                                            @if($enr && $enr['due'] > 0 && \App\Services\Admin\SettlementService::available() && \App\Support\AdminAccess::can(Auth::user(), 'dues.manage'))
+                                                                <a href="{{ route('admin.dues.show', $enr['id']) }}?renewal={{ $value->id }}" class="btn btn-secondary btn-sm"
+                                                                   title="Due on this enrolment: ৳{{ number_format($enr['due']) }}">Discount</a>
+                                                            @endif
+                                                        </td>
 
 
                                                       </tr>

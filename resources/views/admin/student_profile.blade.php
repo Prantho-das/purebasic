@@ -106,7 +106,7 @@
                             </div>
                             <div class="form-group col-md-4">
                                 <label for="p-birth">Date of birth</label>
-                                <input id="p-birth" name="birth" type="text" maxlength="255" class="form-control" value="{{ $v('birth') }}" placeholder="e.g. 12 Mar 1996">
+                                <input id="p-birth" name="birth" type="text" maxlength="255" class="form-control" value="{{ $v('birth') }}" placeholder="dd/mm/yyyy" data-picker="date">
                             </div>
                             <div class="form-group col-md-4">
                                 <label for="p-country">Country</label>

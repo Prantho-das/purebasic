@@ -129,3 +129,7 @@ php artisan db:seed --class=HeroSectionSeeder --force
 # Safe to re-run: only items whose slug is missing are added. Run after MenuSeeder if you use it.
 php artisan db:seed --class=MenuPagesSeeder --force
 ```
+
+## 2026_12_17_000001_add_history_id_to_enrolment_settlements
+
+Adds a nullable, indexed `enrolment_settlements.history_id`: the Renewal history payment a discount was given from. Additive only; no existing row changes. Rollback drops only this column.
