@@ -40,7 +40,46 @@ class HomeSection extends Model
         'notice'         => ['label' => 'Notices',            'icon' => 'fa-bullhorn',            'item' => 'notice',   'hint' => 'Selected notices, each with an optional image.'],
         'locations'      => ['label' => 'Branch Locations',   'icon' => 'fa-map-marker-alt',      'item' => 'location', 'hint' => 'Branches from Website → Locations (Active and shown on homepage), each linking to Google Maps.'],
         'static_design'  => ['label' => 'Stats Counter',      'icon' => 'fa-sort-numeric-up',     'item' => 'counter',  'hint' => 'Up to 3 big numbers such as "5000+ Students", plus a call-to-action box.'],
+        // New homepage design (2026). Each keeps its settings and its list in dynamic_data: ['settings' => [...], 'items' => [...]].
+        'hero_intro'     => ['label' => 'Hero (new design)',   'icon' => 'fa-star',                'item' => 'number',   'hint' => 'Dark top banner: badge, two-line headline, text, two buttons, up to 3 numbers and a "What are you preparing for?" card listing the tracks from the Batch finder.'],
+        'batch_finder'   => ['label' => 'Batch finder',        'icon' => 'fa-filter',              'item' => 'track',    'hint' => 'Website courses as cards with track tabs (e.g. Medicine, Dentistry, BCS) and category chips. Each track groups course categories.'],
+        'features'       => ['label' => 'Features grid',       'icon' => 'fa-th',                  'item' => 'feature',  'hint' => 'Grid of small cards, each with an icon, a name and one line of text.'],
+        'cta_band'       => ['label' => 'Call-to-action band', 'icon' => 'fa-bullhorn',            'item' => 'button',   'hint' => 'Coloured band with a heading, a short text and up to 2 buttons (e.g. free lecture, free exam).'],
+        'steps'          => ['label' => 'Numbered steps',      'icon' => 'fa-list-ol',             'item' => 'step',     'hint' => 'Numbered steps such as "Pick a batch → Pay online → Start".'],
+        'contact'        => ['label' => 'Contact',             'icon' => 'fa-address-card',        'item' => 'row',      'hint' => 'Contact details (office, phone, email, hours) beside a "Open in Google Maps" card.'],
     ];
+
+    /** Types that store ['settings' => [...], 'items' => [...]] instead of a plain list. */
+    const STRUCTURED = ['hero_intro', 'batch_finder', 'features', 'cta_band', 'steps', 'contact'];
+
+    public function isStructured()
+    {
+        return in_array($this->section_type, self::STRUCTURED, true);
+    }
+
+    /** One-off fields of a structured section (empty array for the others). */
+    public function getSettingsAttribute()
+    {
+        $data = is_array($this->dynamic_data) ? $this->dynamic_data : [];
+        return $this->isStructured() && isset($data['settings']) && is_array($data['settings']) ? $data['settings'] : [];
+    }
+
+    /** The repeatable entries of a section, for every type. */
+    public function getItemsAttribute()
+    {
+        $data = is_array($this->dynamic_data) ? $this->dynamic_data : [];
+        if ($this->isStructured()) {
+            return isset($data['items']) && is_array($data['items']) ? array_values($data['items']) : [];
+        }
+        return array_values($data);
+    }
+
+    /** A setting of a structured section, or $default when it is empty. */
+    public function setting($key, $default = '')
+    {
+        $value = $this->settings[$key] ?? null;
+        return ($value === null || $value === '') ? $default : $value;
+    }
 
     public function getTypeInfoAttribute()
     {
@@ -53,13 +92,13 @@ class HomeSection extends Model
         if ($this->section_type === 'locations') {
             return count($this->location_list);
         }
-        return is_array($this->dynamic_data) ? count($this->dynamic_data) : 0;
+        return count($this->items);
     }
 
     /** Entries typed into this section's own content (for every type). */
     public function getStoredItemCountAttribute()
     {
-        return is_array($this->dynamic_data) ? count($this->dynamic_data) : 0;
+        return count($this->items);
     }
 
     /**
@@ -84,7 +123,7 @@ class HomeSection extends Model
         foreach (Location::where('status', 'active')->where('is_homepage', 1)->orderBy('id')->get() as $loc) {
             $add($loc->name, $loc->map_link);
         }
-        foreach (is_array($this->dynamic_data) ? $this->dynamic_data : [] as $item) {
+        foreach ($this->items as $item) {
             $item = (array) $item;
             $add($item['name'] ?? '', $item['map_location'] ?? '');
         }

@@ -201,6 +201,7 @@
     .cms-check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin: 0; font-weight: 500; color: var(--cms-text-2); }
     .cms-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--cms-primary); cursor: pointer; }
     .cms-check small { display: block; color: var(--cms-muted); font-weight: 400; }
+    .cms-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--cms-border); border-radius: 10px; }
     .cms-segmented { display: inline-flex; border: 1px solid var(--cms-border-strong); border-radius: var(--cms-radius-sm); overflow: hidden; box-shadow: var(--cms-shadow); }
     .cms-segmented label { margin: 0; cursor: pointer; }
     .cms-segmented input { position: absolute; opacity: 0; pointer-events: none; }

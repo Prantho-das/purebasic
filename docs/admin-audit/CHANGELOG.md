@@ -618,3 +618,14 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 |---|---|---|---|
 | Homepage "Course Categories" section | The live database has no course categories (`batch_categories` is empty), so the section's category picker was an empty list with no explanation. The page now says so and links to Categories with a "Create a category" button. | none | revert commit |
 | Categories page | Lists category numbers that course cards point to but that don't exist (live: no. 2 with 73 cards, no. 1 with 1 card), with example card titles and a **Create it** button. The form says which cards will be in it; the new category keeps that exact number, so those cards are in it straight away. A number that isn't missing, or that no card uses, is ignored and the category gets a normal new number. | inserts only the category the admin creates | revert commit |
+
+## 2026-12-12: New homepage design
+
+* Backup branch `backup/before-home-redesign-2026-12-12` points at the code before this change.
+* Homepage rebuilt to the new design (dark hero with track card, batch finder, features, free-trial band, mentors, three steps, contact). New layout `layouts/home`, header and footer in `website/home/`, styles in `public/assets/css/home.css`, script in `public/assets/js/home.js`.
+* Every block is a Homepage section edited in Admin → Homepage sections. New section types: Hero (new design), Batch finder, Features grid, Call-to-action band, Numbered steps, Contact. Each saves its one-off fields and its list together; the heading is edited on the same page.
+* Batch finder cards are the website courses (Courses → Website). A track groups course categories; categories with a name become filter chips. Prices are read from the fee text only when it names the currency (tk, Taka, BDT, ৳); otherwise the text is shown as written.
+* Hero numbers can be typed or counted (courses on the website, registered students).
+* Older section types still render below, unchanged (`website/home/legacy`). The Mentors section uses the new card style.
+* Migration `2026_12_16_000001_add_new_design_home_sections` adds the new sections with the design's text, moves the existing sections down (order + 20) and the first Mentors section to position 5. Nothing is deleted or hidden. Tracks: Medicine gets category 1 and Dentistry category 2 when courses use them.
+* Test: `NewHomeDesignTest`.
