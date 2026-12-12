@@ -701,3 +701,12 @@ Every admin list was compared with its table on a restored copy of the live data
 * On the live copy: 35 approved twice (28 with amounts, ৳121,599; 7 without a recorded amount), 37 shared, 48 other, 178 not linked, 34 overpaid.
 * Migration `2026_12_19_000001_create_payment_reviews_table` (new table only). Without it the page still lists everything; the buttons ask for the update.
 * Test: `PaymentChecksTest`.
+
+## 2026-12-12: Results by group
+
+* Results (`/admin/student/result`) has tabs: All attempts, By exam, By discipline, By candidate type, By exam type, By batch. Each group shows attempts, students, average and best score (as a share of each exam's marks, so groups mixing exams compare fairly) and passed/failed where the exam records it. A group opens its attempts; an exam also opens its ranked list.
+* New filters on both views: batch, discipline, candidate type (Private/Government), exam type, plus the existing student and dates. "Not given" finds attempts without a discipline or candidate type.
+* An exam's ranked list has discipline tabs and a Private/Government switch. Inside a discipline it ranks by the discipline mark (`point_1`), as the students' discipline list does.
+* By batch, an attempt counts in every batch its exam is given to (shown on the page).
+* Found while checking: 50 attempts in 7 exams scored above the exam's total marks (the exam's marks are probably set lower than its questions are worth).
+* Test: `ResultGroupsTest`.
