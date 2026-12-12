@@ -686,3 +686,18 @@ Every admin list was compared with its table on a restored copy of the live data
 * Totals of the listed forms: payments approved, payments pending, enrolment price and paid, total due and how many students owe. An enrolment shared by two forms is counted once.
 * New filters: payment (approved, pending, rejected, removed, not found) and due (owes, fully paid, no enrolment).
 * On the live copy: 734 forms; a payment is found for 703, an enrolment for 635; ৳1,082,594 is due on 252 enrolments.
+
+## 2026-12-12: Payment checks
+
+* New page Payments → Payment checks (`/admin/payment-checks`) to review the payments found in the data check, in five tabs:
+  * **Approved twice**: one real transaction ID approved more than once for the same student and amount. Most money first.
+  * **Shared by students**: one transaction ID on payments of different students.
+  * **Other repeats**: a transaction ID repeated in another way (different amounts, one copy pending or without an amount).
+  * **Not linked to an enrolment**: approved payments for a student and batch with no enrolment, with a hint when the student has other enrolments.
+  * **Paid more than price**: enrolments whose paid is above the price, with their payments.
+* Each item shows the payments, the students, and the enrolment's price, paid and due (linked to Settle).
+* "Looks fine" (with a note) moves an item to "Checked". "Remove copy" (Approved twice only) gives the extra copy the existing "removed" status and can also take its amount off the enrolment's paid. It is refused when no other approved copy exists. Both can be undone, and every step is in the activity log.
+* Staff names, "offline", "0" and other words typed as transaction IDs are left out: they repeat by design (cash payments).
+* On the live copy: 35 approved twice (28 with amounts, ৳121,599; 7 without a recorded amount), 37 shared, 48 other, 178 not linked, 34 overpaid.
+* Migration `2026_12_19_000001_create_payment_reviews_table` (new table only). Without it the page still lists everything; the buttons ask for the update.
+* Test: `PaymentChecksTest`.

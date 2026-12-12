@@ -496,6 +496,10 @@ Route::post('/admin/enroll/deactivate/{id}', 'Admin\BatchStudentController@deact
 Route::post('/admin/enroll/activate/{id}', 'Admin\BatchStudentController@activate')->name('batch_student_activate');
 
 ##Admin Payment Controller
+Route::get('/admin/payment-checks', 'Admin\PaymentCheckController@index')->name('admin.payment_checks');
+Route::post('/admin/payment-checks/ok', 'Admin\PaymentCheckController@ok')->name('admin.payment_checks.ok');
+Route::post('/admin/payment-checks/remove/{id}', 'Admin\PaymentCheckController@removeCopy')->where('id', '[0-9]+')->name('admin.payment_checks.remove');
+Route::post('/admin/payment-checks/undo/{id}', 'Admin\PaymentCheckController@undo')->where('id', '[0-9]+')->name('admin.payment_checks.undo');
 Route::resource('/admin/payment', 'Admin\PaymentController');
 Route::post('/admin/payment/report', 'Admin\PaymentController@PaymentDataLoad')->name('payment_data_load');
 Route::post('/admin/payment/approval/{id}', 'Admin\PaymentController@approval')->name('payment_approval');

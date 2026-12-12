@@ -7,6 +7,7 @@
         'title' => 'Payments',
         'sub' => number_format($items->total()) . ' manual ' . str_plural('submission', $items->total()) . ' (bKash checkout payments are under Renewal history)',
     ])
+        <a href="{{ route('admin.payment_checks') }}" class="btn btn-secondary"><i class="fas fa-search-dollar" aria-hidden="true"></i> Payment checks</a>
     @endcomponent
 
     @include('admin.inc.flash')

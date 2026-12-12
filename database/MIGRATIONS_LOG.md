@@ -141,3 +141,7 @@ Adds a nullable, indexed `mentors.serial` (display order set in Admin → Mentor
 ## 2026_12_18_000002_widen_mentor_designation
 
 `ALTER TABLE mentors MODIFY designation TEXT NOT NULL` (was varchar(255)); widening only, every value is kept as is. `down()` does nothing on purpose: narrowing back could cut longer values.
+
+## 2026_12_19_000001_create_payment_reviews_table
+
+New table `payment_reviews` (decisions made in Payments → Payment checks). No existing table or row is touched. Rollback drops only this table.
