@@ -198,15 +198,7 @@ class AdminController extends Controller
         return view('admin.student_info.all', compact('items', 'tabs', 'status', 'q', 'withSubscription'));
     }
 
-    function mobileList() {
-        $items = Student::orderBy('id', 'asc')->pluck('mobile');
-        return view('admin.student_info.mobile', compact('items'));
-    }
-    
-    function whatsappList() {
-        $items = Student::where('whatsapp_number', '!=', 'null')->orderBy('id', 'asc')->pluck('whatsapp_number');
-        return view('admin.student_info.whatsapp', compact('items'));
-    }
+    // Phone lists moved to Admin\PhoneListController.
     
     
 

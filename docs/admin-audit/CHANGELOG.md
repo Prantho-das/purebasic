@@ -670,3 +670,12 @@ Every admin list was compared with its table on a restored copy of the live data
 * `orders` holds 11 rows, all ৳50 on 21 Sep 2023 with no status (payment-gateway tests); no page added.
 * **Mentor designation** is edited with the rich-text editor (bold, italic, lists, links), cleaned on save like notices, and shown as formatted text on the website. Older plain designations show as before. Migration `2026_12_18_000002_widen_mentor_designation` widens the column from varchar(255) to TEXT (no value changes); until it runs, a designation is limited to 255 characters of HTML.
 * Tests: `NoMissingDataTest`, `MentorOrderTest` (designation, admission forms).
+
+## 2026-12-12: Phone lists rebuilt
+
+* `/admin/mobile_info` was a bare column of numbers. It now lists each student with name, student ID, e-mail, mobile, WhatsApp, approved batches and join date, 100 per page.
+* Filters: which number (mobile, WhatsApp or both), who (all, enrolled, subscription running, ending in 7 days, ended, pending, owes money, never enrolled), batch, join dates, search, and "Bangladesh mobiles only".
+* Reuse: copy every number of the filtered list (one per line or comma-separated), download a CSV (opens in Excel; Bangla kept) or a .txt of numbers for SMS tools, and Call / WhatsApp / Copy on each number. Numbers can be written as 01712345678 or +8801712345678.
+* Numbers are cleaned for the lists (spaces, dashes, +88/0088 prefixes) and each is listed once. The stored numbers are not changed. Numbers that are not Bangladesh mobiles are marked "Check".
+* Downloads are recorded in the activity log (`phone_list.export`). The old `/admin/whatsapp_info` opens the same page with WhatsApp numbers. Old views `student_info/mobile` and `student_info/whatsapp` removed.
+* Test: `PhoneListTest`.

@@ -266,8 +266,8 @@ Route::get('/adminOtp', 'WebsiteController@adminOtp');
 
 Route::get('/admin/student_info/', 'AdminController@studentsList');
 Route::get('/admin/student_info/otps', 'AdminController@studentOtps')->name('admin.students.otps');
-Route::get('/admin/mobile_info/', 'AdminController@mobileList');
-Route::get('/admin/whatsapp_info/', 'AdminController@whatsappList');
+Route::get('/admin/mobile_info/', 'Admin\PhoneListController@index')->name('admin.phone_lists');
+Route::get('/admin/whatsapp_info/', 'Admin\PhoneListController@whatsapp');
 
 
 // Top-bar search: an exact student ID opens the profile, anything else lists matches.
