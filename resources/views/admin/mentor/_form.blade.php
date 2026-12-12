@@ -10,11 +10,20 @@
                 <input type="text" id="name" name="name" class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" value="{{ old('name', $data->name) }}" placeholder="e.g. Dr. Ayesha Rahman" required maxlength="255" autofocus>
                 @if ($errors->has('name'))<div class="cms-error">{{ $errors->first('name') }}</div>@endif
             </div>
-            <div class="cms-field mb-0">
+            <div class="cms-field{{ \App\Mentor::hasSerial() ? '' : ' mb-0' }}">
                 <label for="designation">Designation <span class="cms-req">*</span></label>
                 <input type="text" id="designation" name="designation" class="form-control {{ $errors->has('designation') ? 'is-invalid' : '' }}" value="{{ old('designation', $data->designation) }}" placeholder="e.g. English Instructor, Dhaka University" required maxlength="255">
                 @if ($errors->has('designation'))<div class="cms-error">{{ $errors->first('designation') }}</div>@endif
             </div>
+            @if (\App\Mentor::hasSerial())
+                <div class="cms-field mb-0 mt-3">
+                    <label for="serial">Order <span class="muted">(optional)</span></label>
+                    <input type="number" id="serial" name="serial" min="1" max="9999" step="1" inputmode="numeric" style="max-width:140px"
+                        class="form-control {{ $errors->has('serial') ? 'is-invalid' : '' }}" value="{{ old('serial', $data->serial) }}" aria-describedby="serial-hint">
+                    <div class="cms-hint" id="serial-hint">1 is shown first on the website. Mentors without a number come after the numbered ones.</div>
+                    @if ($errors->has('serial'))<div class="cms-error">{{ $errors->first('serial') }}</div>@endif
+                </div>
+            @endif
         </div>
     </div>
     <div class="col-lg-4">

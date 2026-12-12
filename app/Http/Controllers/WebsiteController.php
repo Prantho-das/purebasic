@@ -2387,7 +2387,7 @@ class WebsiteController extends Controller
         $page = \App\SitePage::contentFor('about-us');
 
         $review = Problem::where('status', 1)->orderBy('id', 'desc')->take(max(1, (int) $page['reviews']['count']))->get();
-        $mentors = Mentor::orderBy('updated_at', 'desc')->get();
+        $mentors = Mentor::ordered()->get();
 
         // Live numbers for the "at a glance" card; each is rounded down so the "+" is always true.
         $roundDown = function ($n) {
@@ -2427,7 +2427,7 @@ class WebsiteController extends Controller
         // Mentors: Admin → Mentors. Page text: Admin → CMS → Pages → Mentors. Founder: About us page.
         $page = \App\SitePage::contentFor('mentors');
         $founder = \App\SitePage::contentFor('about-us')['founder'];
-        $mentors = Mentor::orderBy('updated_at', 'desc')->get();
+        $mentors = Mentor::ordered()->get();
 
         return view('website.mentors', compact('page', 'founder', 'mentors'));
     }

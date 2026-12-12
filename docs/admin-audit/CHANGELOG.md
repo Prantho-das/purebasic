@@ -640,3 +640,11 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 * **Searchable dropdowns:** every single-choice dropdown with 10 or more options (or `data-searchable`) gets a text box that filters the options as you type. The real `<select>` stays in the form, so what is submitted does not change. Opt out with `data-no-search`.
 * **Date picker:** the lecture's "Class date and time" field has a calendar with an optional time row. The students' "Date of birth" fields have a calendar too. Values are written as `18/04/2021` or `18/04/2021, 9:00 PM`, the style most saved records use. The fields stay text: old values are not changed until a day is picked. Fields that were already date fields open the browser calendar on a click anywhere in the box.
 * Test: `DiscountTest`.
+
+## 2026-12-12: Mentor order
+
+* Admin → Mentors has an Order column: type a number (1 is shown first) or use the up/down arrows, then "Save order". The add/edit form has the same Order field.
+* The Mentors page, the About us page and the homepage Mentors section follow this order. Mentors without a number come after the numbered ones, in the old order (latest edit first; on the homepage, the section's own order).
+* Saving the order writes only the new `serial` column; the mentors' dates are not changed.
+* Migration `2026_12_18_000001_add_serial_to_mentors` adds a nullable `mentors.serial` (additive). Before it runs, the pages keep the old order and the Order controls are hidden.
+* Test: `MentorOrderTest`.

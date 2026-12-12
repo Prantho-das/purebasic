@@ -358,6 +358,7 @@ Route::post('/admin/delete/book/{id}', 'BookController@delete')->name('book.dele
 
 //Mentors//
 Route::get('/admin/all/mentors', 'MentorController@index')->name('all.mentors');
+Route::post('/admin/mentors/order', 'MentorController@saveOrder')->name('mentors.order');
 Route::get('/admin/add/mentor', 'MentorController@create')->name('add.mentor');
 Route::post('/admin/add/mentor', 'MentorController@store')->name('store.mentor');
 Route::get('/admin/view/mentor/{id}', 'MentorController@view')->name('mentor.view');

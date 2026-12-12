@@ -1,12 +1,17 @@
 {{-- Mentors (new design). Uses the existing Mentors section content: mentor, photo, bio. --}}
 @php
     $mentors = \App\Mentor::whereIn('id', collect($section->items)->map(function ($m) { return $m['mentor_id'] ?? $m['name'] ?? null; })->filter()->all())->get()->keyBy('id');
+    // Mentors with an order number (Admin → Mentors) come first, 1 before 2; the rest keep the section's order.
+    $mentorItems = collect($section->items)->values()->map(function ($item, $i) use ($mentors) {
+        $m = $mentors->get($item['mentor_id'] ?? $item['name'] ?? null);
+        return ['item' => $item, 'key' => [$m && $m->serial !== null ? 0 : 1, $m && $m->serial !== null ? (int) $m->serial : 0, $i]];
+    })->sort(function ($a, $b) { return $a['key'] <=> $b['key']; })->pluck('item');
 @endphp
 <section class="pbh-section {{ $afterBand ?? false ? 'pbh-pt0' : '' }}" @if ($anchor) id="{{ $anchor }}" @endif>
     <div class="pbh-wrap">
         <h2 class="pbh-h2">{{ $section->title }}</h2>
         <div class="pbh-mentors">
-            @foreach ($section->items as $item)
+            @foreach ($mentorItems as $item)
                 @php
                     $info = $mentors->get($item['mentor_id'] ?? $item['name'] ?? null);
                     if (!$info) continue;
