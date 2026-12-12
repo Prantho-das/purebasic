@@ -22,7 +22,7 @@ class AdminNav
                 ['title' => 'Students', 'perm' => 'students', 'icon' => 'fa-user-graduate', 'url' => url('/admin/student_info'),
                     'match' => ['admin/student_info*', 'admin/find-student*', 'admin/profile/user/*', 'admin/updateProfile/*', 'admin/payment/user/*', 'admin/lecture/user/*', 'admin/live_class/user/*', 'admin/discussion/user/*', 'admin/exam/user/*', 'admin/modeltest/user/*', 'admin/all/student', 'admin/search*']],
                 ['title' => 'Enrolments', 'perm' => 'enrolments', 'icon' => 'fa-user-check', 'url' => url('/admin/batch_student'), 'match' => ['admin/batch_student*', 'admin/get_batch_student*', 'admin/updateSubscription/*', 'admin/updateInformation/*']],
-                ['title' => 'Payments', 'perm' => 'payments', 'icon' => 'fa-receipt', 'url' => url('/admin/payment'), 'match' => ['admin/payment', 'admin/payment/report*', 'admin/paid/member*', 'admin/due/member*']],
+                ['title' => 'Payments', 'perm' => 'payments', 'icon' => 'fa-receipt', 'url' => url('/admin/payment'), 'match' => ['admin/payment', 'admin/payment/report*', 'admin/paid/member*', 'admin/due/member*', 'admin/payment-checks*']],
                 ['title' => 'Outstanding dues', 'perm' => 'dues', 'icon' => 'fa-hand-holding-usd', 'url' => url('/admin/dues'), 'match' => ['admin/dues*']],
                 ['title' => 'Renewal history', 'perm' => 'renewals', 'icon' => 'fa-history', 'url' => url('/admin/payment_history'), 'match' => ['admin/payment_history*']],
                 ['title' => 'Admission forms', 'perm' => 'students', 'icon' => 'fa-file-signature', 'url' => url('/admin/admission-forms'), 'match' => ['admin/admission-forms*']],
