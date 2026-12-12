@@ -86,4 +86,22 @@ class MentorOrderTest extends TestCase
         $this->assertSame($before + 1, $res->viewData('forms')->total());
         $this->get('/admin/admission-forms?q=B-4242')->assertOk()->assertSee('Gone Student')->assertSee('no longer exists');
     }
+
+    public function test_admission_form_shows_its_payment_and_due()
+    {
+        $this->actingAs($this->admin());
+        $student = $this->student(['name' => 'Form Payer']);
+        $batch = $this->batch();
+        $enrol = $this->enrolment($student, $batch, ['enroll_status' => 1, 'payable' => 5000, 'paid' => 2000]);
+        $this->payment($student, $batch, ['amount' => 2000, 'transaction' => 'TRX-FORM-1', 'is_approve' => 1]);
+        DB::table('admission')->insert(['pb_id' => $student, 'batch_id' => $batch, 'sub_id' => 0, 'name' => 'Form Payer', 'phone_number' => '017',
+            'email' => '', 'bmdc' => '', 'session' => '', 'college' => '', 'address' => '', 'enrolled_batch' => $batch, 'payment_method' => 'bkash', 'transaction_id' => 'TRX-FORM-1']);
+
+        $res = $this->get('/admin/admission-forms?q=TRX-FORM-1&due=owes&pay=approved')->assertOk();
+        $this->assertSame(1, $res->viewData('forms')->total());
+        $this->assertSame(2000.0, (float) $res->viewData('totals')['approved']);
+        $this->assertSame(3000.0, (float) $res->viewData('totals')['due']);
+        $res->assertSee(route('admin.dues.show', $enrol));
+        $this->assertSame(0, $this->get('/admin/admission-forms?q=TRX-FORM-1&pay=none')->viewData('forms')->total());
+    }
 }

@@ -679,3 +679,10 @@ Every admin list was compared with its table on a restored copy of the live data
 * Numbers are cleaned for the lists (spaces, dashes, +88/0088 prefixes) and each is listed once. The stored numbers are not changed. Numbers that are not Bangladesh mobiles are marked "Check".
 * Downloads are recorded in the activity log (`phone_list.export`). The old `/admin/whatsapp_info` opens the same page with WhatsApp numbers. Old views `student_info/mobile` and `student_info/whatsapp` removed.
 * Test: `PhoneListTest`.
+
+## 2026-12-12: Admission forms with payment and due
+
+* Each form shows its payment (the payment with the form's transaction ID: amount, status, link to it in Payments) and its enrolment in that batch (state, price, paid, due; the due links to Settle, where a discount can also be given).
+* Totals of the listed forms: payments approved, payments pending, enrolment price and paid, total due and how many students owe. An enrolment shared by two forms is counted once.
+* New filters: payment (approved, pending, rejected, removed, not found) and due (owes, fully paid, no enrolment).
+* On the live copy: 734 forms; a payment is found for 703, an enrolment for 635; ৳1,082,594 is due on 252 enrolments.
