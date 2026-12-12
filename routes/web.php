@@ -616,6 +616,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin']], function 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'admin.'], function () {
     Route::get('cms', 'Admin\CmsController@index')->name('cms.index');
     Route::get('home-page-edit', function () { return redirect()->route('admin.cms.index'); });
+    Route::post('sections/hide-older', 'Admin\SectionController@hideOlder')->name('sections.hide-older');
     Route::post('sections/{section}/toggle', 'Admin\SectionController@toggle')->name('sections.toggle');
     Route::post('sections/{section}/move', 'Admin\SectionController@move')->name('sections.move');
     Route::resource('sections', 'Admin\SectionController');

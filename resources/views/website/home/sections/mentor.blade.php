@@ -9,6 +9,7 @@
 @endphp
 <section class="pbh-section {{ $afterBand ?? false ? 'pbh-pt0' : '' }}" @if ($anchor) id="{{ $anchor }}" @endif>
     <div class="pbh-wrap">
+        <p class="pbh-eyebrow">Mentors</p>
         <h2 class="pbh-h2">{{ $section->title }}</h2>
         <div class="pbh-mentors">
             @foreach ($mentorItems as $item)

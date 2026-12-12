@@ -10,6 +10,21 @@
         @endslot
     @endcomponent
 
+    @if ($newVisible > 0 && $older->count() > 0)
+        <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap" style="gap:12px">
+            <div>
+                <strong>{{ $older->count() }} older {{ \Illuminate\Support\Str::plural('section', $older->count()) }} still showing</strong>
+                below the new design: {{ $older->pluck('title')->implode(', ') }}.
+            </div>
+            <form method="POST" action="{{ route('admin.sections.hide-older') }}"
+                data-confirm-title="Hide the older sections?"
+                data-confirm="These {{ $older->count() }} sections will be hidden from the homepage: {{ $older->pluck('title')->implode(', ') }}.&#10;&#10;Nothing is deleted. Each one can be shown again with its Visible/Hidden switch.">
+                @csrf
+                <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-eye-slash"></i> Hide older sections</button>
+            </form>
+        </div>
+    @endif
+
     <div class="cms-card flush">
         @forelse ($sections as $section)
             @php $info = $section->type_info; @endphp
