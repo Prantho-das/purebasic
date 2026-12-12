@@ -10,6 +10,7 @@ use App\HomeSection;
 use App\Membership;
 use App\Mentor;
 use App\Problem;
+use App\Services\Admin\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,49 @@ class SectionController extends Controller
     public function index()
     {
         $sections = HomeSection::orderBy('order_num')->orderBy('id')->get();
-        return view('admin.sections.index', compact('sections'));
+        $older = self::olderVisible($sections);
+        $newVisible = $sections->filter(function ($s) { return $s->is_active && self::isNewDesign($s); })->count();
+        return view('admin.sections.index', compact('sections', 'older', 'newVisible'));
+    }
+
+    /** New-design section types have their own partial; the rest are drawn by the old homepage code. */
+    public static function isNewDesign(HomeSection $section)
+    {
+        return view()->exists('website.home.sections.' . $section->section_type);
+    }
+
+    /** Visible sections of the older design. */
+    public static function olderVisible($sections)
+    {
+        return $sections->filter(function ($s) { return $s->is_active && !self::isNewDesign($s); })->values();
+    }
+
+    /**
+     * Hide every visible older-design section in one step, once the new design is showing.
+     * Only is_active changes; content is kept, and each section can be shown again with its switch.
+     */
+    public function hideOlder()
+    {
+        $sections = HomeSection::orderBy('order_num')->orderBy('id')->get();
+        $older = self::olderVisible($sections);
+        $newVisible = $sections->filter(function ($s) { return $s->is_active && self::isNewDesign($s); })->count();
+
+        if ($newVisible === 0) {
+            return back()->with('error', 'No new-design section is visible, so the older sections were left as they are.');
+        }
+        if ($older->isEmpty()) {
+            return back()->with('success', 'No older section is visible.');
+        }
+
+        $ids = $older->pluck('id')->all();
+        DB::transaction(function () use ($ids) {
+            HomeSection::whereIn('id', $ids)->where('is_active', 1)->update(['is_active' => 0, 'updated_at' => now()]);
+        });
+        ActivityLog::record('home_sections.hide_older', 'home_sections', null,
+            ['visible' => $ids], ['hidden' => $ids, 'titles' => $older->pluck('title')->all()]);
+
+        return back()->with('success', count($ids) . ' older ' . (count($ids) === 1 ? 'section is' : 'sections are')
+            . ' now hidden from the homepage. Their content is kept; use a section\'s switch to show it again.');
     }
 
     public function create()
