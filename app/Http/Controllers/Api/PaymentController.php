@@ -7,6 +7,7 @@ use App\Membership;
 use App\Otp\Otp;
 use App\Paidmember;
 use App\Student;
+use App\Support\TransactionId;
 use App\Traits\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -29,7 +30,7 @@ class PaymentController extends Controller
             'sub_id' => ['required'],
             'amount' => ['required'],
             'mar' => ['required'],
-            'transaction' => ['required'],
+            'transaction' => ['required', TransactionId::rule()],
         ]);
 
         if($validator->fails())
@@ -40,7 +41,7 @@ class PaymentController extends Controller
         $subs_id = $request->sub_id;
         $amount = $request->amount;
         $mar = $request->mar;
-        $transaction = $request->transaction;
+        $transaction = TransactionId::clean($request->transaction);
 
         /**
          * enrol for batch and store payment data

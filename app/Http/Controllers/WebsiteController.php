@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\StudentPassword;
+use App\Support\TransactionId;
 use App\AttentModeltest;
 use App\Banner;
 use App\BatchPromotion;
@@ -1569,7 +1570,10 @@ class WebsiteController extends Controller
             'batch_id' => 'required',
             'mar' => 'required',
             'taka' => 'required',
-            'transaction' => 'required',
+            'transaction' => ['required', TransactionId::rule([
+                'student_id' => $request->id,
+                'batch_id' => $request->batch_id,
+            ])],
 
         ], [
             'transaction.required' => 'plase enter your transaction',
@@ -1633,7 +1637,7 @@ class WebsiteController extends Controller
         $data['module_id'] = $request->module_id;
         $data['module_subcategory_id'] = $request->module_subcategory_id;
         $data['sub_id'] = $request->batch_duration_id;
-        $data['transaction'] = $request->transaction;
+        $data['transaction'] = TransactionId::clean($request->transaction);
         $data['mar'] = $request->mar;
         $data['amount'] = $request->taka;
         $data['reference_id'] = $has_enrolled->id;
@@ -1800,7 +1804,7 @@ class WebsiteController extends Controller
 
 
         $this->validate($request, [
-            'transaction' => 'required',
+            'transaction' => ['required', TransactionId::rule()],
 
         ], [
             'transaction.required' => 'plase enter your transaction',

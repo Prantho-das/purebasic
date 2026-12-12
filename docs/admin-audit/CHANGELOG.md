@@ -710,3 +710,16 @@ Every admin list was compared with its table on a restored copy of the live data
 * By batch, an attempt counts in every batch its exam is given to (shown on the page).
 * Found while checking: 50 attempts in 7 exams scored above the exam's total marks (the exam's marks are probably set lower than its questions are worth).
 * Test: `ResultGroupsTest`.
+
+## 2026-12-12: Transaction ID must be unique (student payment forms)
+
+* New `App\Support\TransactionId`: `taken()`, `rule()` and `clean()`.
+  * A new payment is refused if a live payment already holds the same transaction ID. The comparison ignores case and surrounding spaces.
+  * Payments an admin removed (status 2) or rejected (is_approve 2) don't count, so a student can resend an ID after a rejection.
+* Applied to:
+  * the website payment form (`/student/paidmember`). The student's own row for the same batch, which this form overwrites, is not a clash.
+  * the due-payment form (`/student/duePay`).
+  * the API `PaymentController@makePayment`. Its routes are commented out in `routes/api.php`, so it isn't live; the check is ready if it returns.
+* Saved IDs are trimmed.
+* **No unique index and no data change:** older rows already repeat IDs. They are reviewed at `/admin/payment-checks`.
+* Test: `tests/Feature/Payments/TransactionIdUniqueTest.php`.
