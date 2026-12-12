@@ -29,7 +29,7 @@ class BulkSettlementService
     public static function criteria(array $in)
     {
         $c = [
-            'kind' => isset($in['kind']) && isset(SettlementService::KINDS[$in['kind']]) ? $in['kind'] : null,
+            'kind' => isset($in['kind']) && in_array($in['kind'], SettlementService::BULK_KINDS, true) ? $in['kind'] : null,
             'batch' => !empty($in['batch']) && ctype_digit((string) $in['batch']) ? (int) $in['batch'] : null,
             'sub' => isset($in['sub']) && in_array($in['sub'], ['over', 'running', 'any'], true) ? $in['sub'] : 'over',
             'before' => !empty($in['before']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $in['before']) ? $in['before'] : null,

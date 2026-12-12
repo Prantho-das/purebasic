@@ -266,8 +266,8 @@ Route::get('/adminOtp', 'WebsiteController@adminOtp');
 
 Route::get('/admin/student_info/', 'AdminController@studentsList');
 Route::get('/admin/student_info/otps', 'AdminController@studentOtps')->name('admin.students.otps');
-Route::get('/admin/mobile_info/', 'AdminController@mobileList');
-Route::get('/admin/whatsapp_info/', 'AdminController@whatsappList');
+Route::get('/admin/mobile_info/', 'Admin\PhoneListController@index')->name('admin.phone_lists');
+Route::get('/admin/whatsapp_info/', 'Admin\PhoneListController@whatsapp');
 
 
 // Top-bar search: an exact student ID opens the profile, anything else lists matches.
@@ -281,6 +281,7 @@ Route::post('/admin/findUserByMobile/', 'AdminController@legacyFind');
 Route::redirect('/admin/student_info_by_name', '/admin/student_info');
 Route::post('/admin/findUserByName/', 'AdminController@legacyFind');
 
+Route::get('/admin/admission-forms', 'Admin\AdmissionFormController@index')->name('admin.admission_forms');
 Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');
@@ -358,6 +359,7 @@ Route::post('/admin/delete/book/{id}', 'BookController@delete')->name('book.dele
 
 //Mentors//
 Route::get('/admin/all/mentors', 'MentorController@index')->name('all.mentors');
+Route::post('/admin/mentors/order', 'MentorController@saveOrder')->name('mentors.order');
 Route::get('/admin/add/mentor', 'MentorController@create')->name('add.mentor');
 Route::post('/admin/add/mentor', 'MentorController@store')->name('store.mentor');
 Route::get('/admin/view/mentor/{id}', 'MentorController@view')->name('mentor.view');

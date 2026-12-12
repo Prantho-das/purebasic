@@ -88,19 +88,9 @@
                                         <label for="year">Filter by Year:</label>
                                         <select id="yearSelector" name="year" class="col-md-3 form-control-sm" required>
                                             <option value="">{{ 'select' }}</option>
-                                            <option value="2023">2023</option>
-                                            <option value="2024">2024</option>
-                                            <option value="2025">2025</option>
-                                            <option value="2026">2026</option>
-                                            <option value="2027">2027</option>
-                                            <option value="2028">2028</option>
-                                            <option value="2029">2029</option>
-                                            <option value="2030">2030</option>
-                                            <option value="2031">2031</option>
-                                            <option value="2032">2032</option>
-                                            <option value="2033">2033</option>
-                                            <option value="2034">2034</option>
-                                            <option value="2035">2035</option>
+                                            @foreach ($years as $y)
+                                                <option value="{{ $y }}" {{ (string) request('year') === (string) $y ? 'selected' : '' }}>{{ $y }}</option>
+                                            @endforeach
                                         </select>
                                        
                                       </div>
@@ -128,6 +118,7 @@
                     <div>{{isset($dateInfo) ? $dateInfo : ''}}</div>
                     <div>{{isset($totalEnrolled) ? 'Enrolled : ' . $totalEnrolled : ''}}</div>
                     <div>{{isset($totalPayment) ? 'Payment Received : ' . $totalPayment . ' taka' : ''}}</div>
+                    @if(!empty($totalDiscount))<div>Discounts given on these payments : {{ number_format($totalDiscount) }} taka</div>@endif
 
                     <div class="table-responsive">
                         <table class="table table-bordered yajra-datatable" width="100%">
@@ -137,8 +128,10 @@
                                 <th>Name</th>
                                 <th>Batch</th>
                                 <th>Paid</th>
+                                <th>Discount</th>
                                 <th>Reference</th>
                                 <th>Enrolled At</th>
+                                <th><span class="sr-only">Actions</span></th>
 
                             </tr>
                             </thead>
@@ -156,8 +149,16 @@
                                                         <td>{{$value->student->name}}</td>
                                                         <td>{{isset($value->course) ? $value->course->plan : 'Clinical Case ' . $value->case_id}}</td>
                                                         <td>{{$value->paid}}</td>
+                                                        <td class="tabular">{{ !empty($discounts[$value->id]) ? number_format($discounts[$value->id]) : '—' }}</td>
                                                         <td>{{$value->reference_id}}</td>
                                                         <td>{{$value->created_at ? date('d F, Y h:i A', strtotime($value->created_at)) : ''}}</td>
+                                                        <td class="ad-nowrap">
+                                                            @php($enr = $enrolments[$value->student_id . '-' . $value->batch_id] ?? null)
+                                                            @if($enr && $enr['due'] > 0 && \App\Services\Admin\SettlementService::available() && \App\Support\AdminAccess::can(Auth::user(), 'dues.manage'))
+                                                                <a href="{{ route('admin.dues.show', $enr['id']) }}?renewal={{ $value->id }}" class="btn btn-secondary btn-sm"
+                                                                   title="Due on this enrolment: ৳{{ number_format($enr['due']) }}">Discount</a>
+                                                            @endif
+                                                        </td>
 
 
                                                       </tr>

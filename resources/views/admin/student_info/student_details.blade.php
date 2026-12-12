@@ -134,7 +134,7 @@
                             <tbody>
                             @foreach($results as $r)
                                 <tr>
-                                    <td><a href="{{ route('admin.point_lint', $r->modeltest_id) }}">{{ $r->exam_name }}</a></td>
+                                    <td>@if ($r->exam_name !== null)<a href="{{ route('admin.point_lint', $r->modeltest_id) }}">{{ $r->exam_name }}</a>@else<span class="ad-cell-sub">Deleted exam #{{ $r->modeltest_id }}</span>@endif</td>
                                     <td class="tabular ad-nowrap">{{ \Carbon\Carbon::parse($r->created_at)->format('j M Y, H:i') }}</td>
                                     <td class="num">@include('admin.result._score', ['r' => $r, 'marks' => $r->marks])</td>
                                 </tr>

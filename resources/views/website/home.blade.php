@@ -202,7 +202,7 @@
                         <div class="mentorSlide">
                             
                             <h3 class="w3-center">{{$mentor->name}}</h3>
-                            <p class="w3-large">{{$mentor->designation}}</p>
+                            <div class="w3-large pb-rich">{!! \App\Support\RichText::show($mentor->designation) !!}</div>
                             
                         </div>
                         

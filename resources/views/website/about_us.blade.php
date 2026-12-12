@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- About us. Content is edited in Admin → CMS → Pages; styles in about-us.css. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/about-us.css') }}?v=4">
+<link rel="stylesheet" href="{{ asset('assets/css/about-us.css') }}?v=5">
 
 @php
     $banner = $page['banner']; $intro = $page['intro']; $why = $page['why'];
@@ -253,7 +253,7 @@
                             </div>
                             <div class="about-mentor-body">
                                 <h3>{{ $mentor->name }}</h3>
-                                <p>{{ $mentor->designation }}</p>
+                                <div class="pb-rich">{!! \App\Support\RichText::show($mentor->designation) !!}</div>
                             </div>
                         </article>
                     </div>

@@ -134,7 +134,7 @@ class SectionController extends Controller
             ? Membership::select('id', 'plan')->orderBy('id', 'desc')->get()
             : collect();
 
-        $batch_categories = $type === 'batch_category'
+        $batch_categories = in_array($type, ['batch_category', 'batch_finder'])
             ? BatchCategory::select('id', 'name')->orderBy('name')->get()
             : collect();
 
@@ -154,7 +154,32 @@ class SectionController extends Controller
         $heroCourses = $type === 'hero_slider' ? $this->heroCourses($batches) : [];
         $linkOptions = $type === 'hero_slider' ? $this->linkOptions() : [];
 
-        return view('admin.sections.data-input', compact('section', 'mentors', 'batches', 'batch_categories', 'books', 'problems', 'notices', 'heroCourses', 'linkOptions'));
+        $trackCategories = $type === 'batch_finder' ? $this->trackCategories($batch_categories) : [];
+
+        return view('admin.sections.data-input', compact('section', 'mentors', 'batches', 'batch_categories', 'books', 'problems', 'notices', 'heroCourses', 'linkOptions', 'trackCategories'));
+    }
+
+    /**
+     * Category choices for Batch finder tracks: every category, plus category numbers that website
+     * courses use but that no longer exist, each with how many website courses it holds.
+     */
+    private function trackCategories($categories)
+    {
+        $counts = Batchpackage::where('showing_status', 1)->selectRaw('batch_category, count(*) as n')
+            ->groupBy('batch_category')->pluck('n', 'batch_category');
+        $out = [];
+        foreach ($categories as $c) {
+            $n = (int) ($counts[$c->id] ?? 0);
+            $out[] = ['id' => (int) $c->id, 'label' => $c->name . ' (' . $n . ' on the website)'];
+        }
+        $known = $categories->pluck('id')->map('intval')->all();
+        foreach ($counts as $id => $n) {
+            $id = (int) $id;
+            if ($id > 0 && !in_array($id, $known, true)) {
+                $out[] = ['id' => $id, 'label' => 'Category no. ' . $id . ', no name yet (' . (int) $n . ' on the website)'];
+            }
+        }
+        return $out;
     }
 
     /**
@@ -370,6 +395,19 @@ class SectionController extends Controller
                 }
                 break;
 
+            case 'hero_intro':
+            case 'batch_finder':
+            case 'features':
+            case 'cta_band':
+            case 'steps':
+            case 'contact':
+                $items = $this->structuredData($request, $section->section_type);
+                $heading = trim((string) $request->input('section_title', ''));
+                if ($heading !== '') {
+                    $section->title = mb_substr($heading, 0, 255);
+                }
+                break;
+
             default:
                 return back()->with('error', 'This section type has no editable content.');
         }
@@ -377,10 +415,133 @@ class SectionController extends Controller
         $section->update(['dynamic_data' => $items]);
 
         $info = $section->type_info;
-        $count = count($items);
+        $count = count($section->items);
         return redirect()
             ->route('admin.sections.data-input', $section->id)
             ->with('success', 'Saved! "' . $section->title . '" now has ' . $count . ' ' . $info['item'] . ($count === 1 ? '' : 's') . '.');
+    }
+
+    /** Settings fields each structured (new design) section keeps, with their maximum length. */
+    const STRUCTURED_SETTINGS = [
+        'hero_intro'   => ['badge' => 120, 'title_accent' => 160, 'text' => 600, 'btn1_text' => 60, 'btn1_link' => 500,
+                           'btn2_text' => 60, 'btn2_link' => 500, 'picker_title' => 120, 'picker_text' => 200],
+        'batch_finder' => ['eyebrow' => 80, 'button_text' => 40, 'empty_text' => 400, 'empty_button' => 60, 'empty_link' => 500],
+        'features'     => ['eyebrow' => 80],
+        'cta_band'     => ['text' => 600],
+        'steps'        => ['eyebrow' => 80],
+        'contact'      => ['eyebrow' => 80, 'map_title' => 80, 'map_note' => 160, 'map_link' => 1000],
+    ];
+
+    /** Builds ['settings' => [...], 'items' => [...]] for the new-design section types. */
+    private function structuredData(Request $request, $type)
+    {
+        $limits = self::STRUCTURED_SETTINGS[$type];
+        $rules = [];
+        foreach ($limits as $key => $max) {
+            $rules["s.$key"] = "nullable|string|max:$max";
+        }
+        $request->validate($rules, [
+            's.*.max' => 'One of the texts is too long (at most :max characters).',
+        ]);
+
+        $settings = [];
+        foreach ($limits as $key => $max) {
+            $value = trim((string) $request->input("s.$key", ''));
+            $settings[$key] = substr($key, -5) === '_link' ? $this->safeLink($value) : $value;
+        }
+
+        $col = function ($name, $k) use ($request) {
+            return trim((string) ($request->input($name)[$k] ?? ''));
+        };
+        $items = [];
+
+        switch ($type) {
+            case 'hero_intro':
+                foreach ((array) $request->stat_label as $k => $label) {
+                    $label = trim((string) $label);
+                    $source = in_array($col('stat_source', $k), ['text', 'batches', 'students'], true) ? $col('stat_source', $k) : 'text';
+                    $value = mb_substr($col('stat_value', $k), 0, 30);
+                    if ($label === '' || ($source === 'text' && $value === '')) continue;
+                    $items[] = ['source' => $source, 'value' => $value, 'label' => mb_substr($label, 0, 60)];
+                }
+                break;
+
+            case 'batch_finder':
+                $categories = (array) $request->input('track_categories', []);
+                foreach ((array) $request->track_name as $k => $name) {
+                    $name = trim((string) $name);
+                    if ($name === '') continue;
+                    $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($categories[$k] ?? [])))));
+                    $items[] = [
+                        'name'       => mb_substr($name, 0, 40),
+                        'sub'        => mb_substr($col('track_sub', $k), 0, 120),
+                        'icon'       => $this->iconKey($col('track_icon', $k)),
+                        'categories' => $ids,
+                    ];
+                }
+                break;
+
+            case 'features':
+                foreach ((array) $request->feature_name as $k => $name) {
+                    $name = trim((string) $name);
+                    if ($name === '') continue;
+                    $items[] = [
+                        'icon' => $this->iconKey($col('feature_icon', $k)),
+                        'name' => mb_substr($name, 0, 60),
+                        'desc' => mb_substr($col('feature_desc', $k), 0, 200),
+                    ];
+                }
+                break;
+
+            case 'cta_band':
+                foreach ((array) $request->button_text as $k => $text) {
+                    $text = trim((string) $text);
+                    if ($text === '') continue;
+                    $items[] = [
+                        'text'  => mb_substr($text, 0, 60),
+                        'link'  => $this->safeLink($col('button_link', $k)) ?: '#',
+                        'style' => $col('button_style', $k) === 'light' ? 'light' : 'primary',
+                    ];
+                }
+                break;
+
+            case 'steps':
+                foreach ((array) $request->step_title as $k => $title) {
+                    $title = trim((string) $title);
+                    if ($title === '') continue;
+                    $items[] = ['title' => mb_substr($title, 0, 80), 'text' => mb_substr($col('step_text', $k), 0, 300)];
+                }
+                break;
+
+            case 'contact':
+                foreach ((array) $request->row_label as $k => $label) {
+                    $label = trim((string) $label);
+                    if ($label === '' || $col('row_value', $k) === '') continue;
+                    $items[] = [
+                        'label' => mb_substr($label, 0, 60),
+                        'value' => mb_substr($col('row_value', $k), 0, 400),
+                        'link'  => $this->safeLink($col('row_link', $k)),
+                    ];
+                }
+                break;
+        }
+
+        return ['settings' => $settings, 'items' => $items];
+    }
+
+    private function iconKey($key)
+    {
+        return array_key_exists($key, \App\Support\HomeIcons::ICONS) ? $key : 'star';
+    }
+
+    /** Keeps links that are safe to put in an href: http(s), mailto, tel, site paths and #anchors. */
+    private function safeLink($link)
+    {
+        $link = trim((string) $link);
+        if ($link === '') return '';
+        if (preg_match('#^(https?://|mailto:|tel:|/|\#)#i', $link)) return $link;
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $link)) return ''; // javascript:, data: and other schemes
+        return 'https://' . $link; // "wa.me/880..." typed without a scheme
     }
 
     /** Use a newly uploaded file if there is one, otherwise keep the row's current image. */

@@ -21,7 +21,7 @@ class ResultsController extends Controller
         $to = $this->date($request->query('to'));
 
         $results = DB::table('modeltest_answers as a')
-            ->join('modeltests as m', 'm.id', '=', 'a.modeltest_id')
+            ->leftJoin('modeltests as m', 'm.id', '=', 'a.modeltest_id')   // results of deleted exams stay listed
             ->leftJoin('students as st', 'st.id', '=', 'a.student_id')
             ->where('a.status', 1)
             ->when($q !== '', function ($w) use ($q) {

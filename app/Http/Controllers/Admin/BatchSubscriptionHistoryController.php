@@ -29,7 +29,8 @@ class BatchSubscriptionHistoryController extends Controller
             ->get();
 
        // $items  = BatchStudent::where('status',1)->orderByRaw('FIELD(enroll_status,0) desc')->orderBy('id', 'desc')->get();
-        return view('admin.batch_subscription.all_ajax', compact('batchData', 'showReport'));
+        $years = $this->years();
+        return view('admin.batch_subscription.all_ajax', compact('batchData', 'showReport', 'years'));
     }
 
 
@@ -106,7 +107,54 @@ class BatchSubscriptionHistoryController extends Controller
 
 
 
-        return view('admin.batch_subscription.all_ajax', compact('items', 'batchData', 'dateInfo', 'totalEnrolled', 'totalPayment'));
+        // Discounts given on these payments, and the enrolment each payment's discount would go on.
+        $items = $items ?? collect();
+        $discounts = \App\Services\Admin\SettlementService::discountsForRenewals($items->pluck('id')->all());
+        $totalDiscount = array_sum($discounts);
+        $enrolments = $this->enrolmentsFor($items);
+
+        $years = $this->years();
+        return view('admin.batch_subscription.all_ajax', compact('items', 'batchData', 'dateInfo', 'totalEnrolled', 'totalPayment', 'discounts', 'totalDiscount', 'enrolments', 'years'));
+    }
+
+    /**
+     * Every year that has renewal payments, newest first, plus this year. The list used to start
+     * at 2023, so payments from 2021 and 2022 could not be opened.
+     */
+    private function years()
+    {
+        $years = DB::table('batch_subscription_history')->whereNotNull('created_at')
+            ->selectRaw('DISTINCT YEAR(created_at) AS y')->pluck('y')->map(function ($y) { return (int) $y; })->all();
+        $years[] = (int) date('Y');
+        $years = array_unique(array_filter($years));
+        rsort($years);
+        return $years;
+    }
+
+    /**
+     * For each "student_id-batch_id" in the rows: the newest approved enrolment, with its due.
+     * A discount lowers that enrolment's payable, so it is only offered while something is due.
+     */
+    private function enrolmentsFor($items)
+    {
+        $pairs = $items->filter(function ($i) { return $i->batch_id; });
+        if ($pairs->isEmpty()) {
+            return [];
+        }
+        $rows = DB::table('batch_students')
+            ->whereIn('student_id', $pairs->pluck('student_id')->unique()->all())
+            ->whereIn('batch_id', $pairs->pluck('batch_id')->unique()->all())
+            ->where('enroll_status', 1)
+            ->orderBy('id', 'desc')
+            ->get(['id', 'student_id', 'batch_id', 'payable', 'paid']);
+        $out = [];
+        foreach ($rows as $r) {
+            $key = $r->student_id . '-' . $r->batch_id;
+            if (!isset($out[$key])) {
+                $out[$key] = ['id' => $r->id, 'due' => round((float) $r->payable - (float) $r->paid, 2)];
+            }
+        }
+        return $out;
 
     }
     

@@ -42,7 +42,7 @@ class StudentProfileController extends Controller
 
         $resultsBase = DB::table('modeltest_answers as a')->where('a.student_id', $s->id)->where('a.status', 1);
         $examStats = (clone $resultsBase)->selectRaw('count(*) as n, count(distinct a.modeltest_id) as exams')->first();
-        $results = $resultsBase->join('modeltests as mt', 'mt.id', '=', 'a.modeltest_id')
+        $results = $resultsBase->leftJoin('modeltests as mt', 'mt.id', '=', 'a.modeltest_id')
             ->select('a.id', 'a.modeltest_id', 'a.point', 'a.right_answers', 'a.wrong_answers', 'a.unanswered_questions', 'a.created_at',
                 'mt.name as exam_name', 'mt.exam_in_minutes as marks')
             ->orderBy('a.id', 'desc')->limit(10)->get();

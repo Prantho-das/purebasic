@@ -64,6 +64,35 @@ class CategoriesTest extends TestCase
             ->assertSessionHasErrors('parent_id');
     }
 
+    public function test_a_missing_category_used_by_cards_can_be_created_with_its_number()
+    {
+        $n = 900000 + random_int(1, 99999);   // a number no category has
+        DB::table('batchpackages')->insert(['batch_id' => $this->batch(), 'title' => 'Zz Orphan card', 'batch_category' => $n, 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->get('/admin/batch-categories')->assertSee('Category no. ' . $n)->assertSee('Zz Orphan card');
+        $this->get('/admin/batch-categories/create?for=' . $n)->assertSee('This creates category no. ' . $n);
+
+        $this->post('/admin/batch-categories', ['name' => 'Zz Restored ' . $n, 'type' => 'online', 'status' => 1, 'for_id' => $n])->assertSessionHasNoErrors();
+        $this->assertSame('Zz Restored ' . $n, DB::table('batch_categories')->where('id', $n)->value('name'));
+        $this->get('/admin/batch-categories')->assertDontSee('Category no. ' . $n);
+
+        // a number no card uses (or one that exists) is ignored: the category gets a normal new number
+        $this->post('/admin/batch-categories', ['name' => 'Zz Normal ' . $n, 'type' => 'online', 'status' => 1, 'for_id' => $n])->assertSessionHasNoErrors();
+        $this->assertNotSame($n, (int) DB::table('batch_categories')->where('name', 'Zz Normal ' . $n)->value('id'));
+    }
+
+    public function test_section_page_explains_when_there_are_no_categories()
+    {
+        $id = DB::table('home_sections')->insertGetId(['title' => 'Zz skills', 'section_type' => 'batch_category', 'is_active' => 0, 'order_num' => 99, 'dynamic_data' => '[]', 'created_at' => now(), 'updated_at' => now()]);
+        $this->category(['name' => 'Zz Picker cat']);
+        $this->get('/admin/sections/' . $id . '/data-input')->assertSee('Zz Picker cat')->assertDontSee('No course categories exist yet');
+
+        // test database only, rolled back after the test
+        DB::table('batch_categories')->update(['parent_id' => null]);
+        DB::table('batch_categories')->delete();
+        $this->get('/admin/sections/' . $id . '/data-input')->assertOk()->assertSee('No course categories exist yet')->assertSee(route('admin.batch-categories.create'));
+    }
+
     public function test_a_course_card_keeps_a_category_id_above_127()
     {
         // batchpackages.batch_category was TINYINT; ids above 127 were silently stored as 127.

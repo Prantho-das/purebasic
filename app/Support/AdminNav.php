@@ -25,6 +25,7 @@ class AdminNav
                 ['title' => 'Payments', 'perm' => 'payments', 'icon' => 'fa-receipt', 'url' => url('/admin/payment'), 'match' => ['admin/payment', 'admin/payment/report*', 'admin/paid/member*', 'admin/due/member*']],
                 ['title' => 'Outstanding dues', 'perm' => 'dues', 'icon' => 'fa-hand-holding-usd', 'url' => url('/admin/dues'), 'match' => ['admin/dues*']],
                 ['title' => 'Renewal history', 'perm' => 'renewals', 'icon' => 'fa-history', 'url' => url('/admin/payment_history'), 'match' => ['admin/payment_history*']],
+                ['title' => 'Admission forms', 'perm' => 'students', 'icon' => 'fa-file-signature', 'url' => url('/admin/admission-forms'), 'match' => ['admin/admission-forms*']],
                 ['title' => 'Phone lists', 'perm' => 'phone_lists', 'icon' => 'fa-phone', 'url' => url('/admin/mobile_info'), 'match' => ['admin/mobile_info*', 'admin/whatsapp_info*']],
             ]],
             ['label' => 'Courses', 'items' => [

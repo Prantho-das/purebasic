@@ -122,7 +122,7 @@
                             </div>
                             <div class="form-group col-md-6 mb-0">
                                 <label for="l-date">Class date and time</label>
-                                <input id="l-date" name="date_time" type="text" maxlength="255" class="form-control{{ $err('date_time') }}" value="{{ $v('date_time') }}" placeholder="e.g. 12 Jan, 9 pm">
+                                <input id="l-date" name="date_time" type="text" maxlength="255" class="form-control{{ $err('date_time') }}" value="{{ $v('date_time') }}" placeholder="dd/mm/yyyy, 9:00 PM" data-picker="datetime">
                                 {!! $msg('date_time') !!}
                             </div>
                         </div>

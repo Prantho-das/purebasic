@@ -129,3 +129,15 @@ php artisan db:seed --class=HeroSectionSeeder --force
 # Safe to re-run: only items whose slug is missing are added. Run after MenuSeeder if you use it.
 php artisan db:seed --class=MenuPagesSeeder --force
 ```
+
+## 2026_12_17_000001_add_history_id_to_enrolment_settlements
+
+Adds a nullable, indexed `enrolment_settlements.history_id`: the Renewal history payment a discount was given from. Additive only; no existing row changes. Rollback drops only this column.
+
+## 2026_12_18_000001_add_serial_to_mentors
+
+Adds a nullable, indexed `mentors.serial` (display order set in Admin → Mentors). Additive only; no existing row changes. Rollback drops only this column.
+
+## 2026_12_18_000002_widen_mentor_designation
+
+`ALTER TABLE mentors MODIFY designation TEXT NOT NULL` (was varchar(255)); widening only, every value is kept as is. `down()` does nothing on purpose: narrowing back could cut longer values.

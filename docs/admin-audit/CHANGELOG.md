@@ -611,3 +611,78 @@ Not changed: the text fields of notices, help, reviews and category descriptions
 | Item | Change | DB impact | Rollback |
 |---|---|---|---|
 | `/login` | The default Laravel template (unbranded, "E-Mail Address", centred grid) is replaced by a standalone page on the admin styles: a brand panel on wide screens (soft animated light, a line-drawn tooth, floating subject icons, the website's Montserrat headline and cyan highlight; no numbers), a sign-in card with a time-of-day greeting, icons in the fields, password show/hide, a Caps Lock warning, a "Keep me signed in" switch, a clear error above the form, a "Signing in…" state that resets when coming back with the browser's Back button, a link for students to their own sign-in, and "Back to website". Phones get the card only. All motion stops when the device asks for reduced motion. Password managers get the right `autocomplete` hints; the page asks search engines not to index it. Sign-in itself (throttling, switched-off accounts, the activity log entry) is unchanged. "Forgot password" stays hidden, as before, until mail sending is confirmed on the server. | none | revert commit |
+
+## 2026-12-09: Missing course categories made visible and recoverable
+
+| Item | Change | DB impact | Rollback |
+|---|---|---|---|
+| Homepage "Course Categories" section | The live database has no course categories (`batch_categories` is empty), so the section's category picker was an empty list with no explanation. The page now says so and links to Categories with a "Create a category" button. | none | revert commit |
+| Categories page | Lists category numbers that course cards point to but that don't exist (live: no. 2 with 73 cards, no. 1 with 1 card), with example card titles and a **Create it** button. The form says which cards will be in it; the new category keeps that exact number, so those cards are in it straight away. A number that isn't missing, or that no card uses, is ignored and the category gets a normal new number. | inserts only the category the admin creates | revert commit |
+
+## 2026-12-12: New homepage design
+
+* Backup branch `backup/before-home-redesign-2026-12-12` points at the code before this change.
+* Homepage rebuilt to the new design (dark hero with track card, batch finder, features, free-trial band, mentors, three steps, contact). New layout `layouts/home`, header and footer in `website/home/`, styles in `public/assets/css/home.css`, script in `public/assets/js/home.js`.
+* Every block is a Homepage section edited in Admin → Homepage sections. New section types: Hero (new design), Batch finder, Features grid, Call-to-action band, Numbered steps, Contact. Each saves its one-off fields and its list together; the heading is edited on the same page.
+* Batch finder cards are the website courses (Courses → Website). A track groups course categories; categories with a name become filter chips. Prices are read from the fee text only when it names the currency (tk, Taka, BDT, ৳); otherwise the text is shown as written.
+* Hero numbers can be typed or counted (courses on the website, registered students).
+* Older section types still render below, unchanged (`website/home/legacy`). The Mentors section uses the new card style.
+* Migration `2026_12_16_000001_add_new_design_home_sections` adds the new sections with the design's text, moves the existing sections down (order + 20) and the first Mentors section to position 5. Nothing is deleted or hidden. Tracks: Medicine gets category 1 and Dentistry category 2 when courses use them.
+* Test: `NewHomeDesignTest`.
+
+## 2026-12-12: Discounts, searchable dropdowns, date pickers
+
+* **Discount** is a third settlement kind beside "Paid earlier" and "Waived". It lowers the enrolment's price (`batch_students.payable`), like a waiver, but needs no reason. It is given as an amount or as a percentage of the price; the server works out the percentage (rounded to whole taka) and records it as the reference, e.g. "12.5% of ৳4,000". It can never be more than what is due, and it can be undone like every settlement.
+  * Outstanding dues: a Discount button beside Settle on each row.
+  * Renewal history: a Discount column and a Discount button on each payment while the student still owes on that batch. The discount is linked to that payment.
+  * Bulk settlement does not offer discounts.
+  * Migration `2026_12_17_000001_add_history_id_to_enrolment_settlements` adds a nullable `history_id` column (additive). Until it runs, discounts still work but are not linked to a payment.
+* **Searchable dropdowns:** every single-choice dropdown with 10 or more options (or `data-searchable`) gets a text box that filters the options as you type. The real `<select>` stays in the form, so what is submitted does not change. Opt out with `data-no-search`.
+* **Date picker:** the lecture's "Class date and time" field has a calendar with an optional time row. The students' "Date of birth" fields have a calendar too. Values are written as `18/04/2021` or `18/04/2021, 9:00 PM`, the style most saved records use. The fields stay text: old values are not changed until a day is picked. Fields that were already date fields open the browser calendar on a click anywhere in the box.
+* Test: `DiscountTest`.
+
+## 2026-12-12: Mentor order
+
+* Admin → Mentors has an Order column: type a number (1 is shown first) or use the up/down arrows, then "Save order". The add/edit form has the same Order field.
+* The Mentors page, the About us page and the homepage Mentors section follow this order. Mentors without a number come after the numbered ones, in the old order (latest edit first; on the homepage, the section's own order).
+* Saving the order writes only the new `serial` column; the mentors' dates are not changed.
+* Migration `2026_12_18_000001_add_serial_to_mentors` adds a nullable `mentors.serial` (additive). Before it runs, the pages keep the old order and the Order controls are hidden.
+* Test: `MentorOrderTest`.
+
+## 2026-12-12: Data check, admission forms, rich-text mentor designation
+
+Every admin list was compared with its table on a restored copy of the live database (read-only).
+
+| List | Table rows | Shown | Result |
+|---|---|---|---|
+| Students | 5 183 | 5 183 (Active) | ok |
+| Enrolments | 5 975 | 5 975 (All) | ok, including 62 whose student account no longer exists |
+| Payments | 3 760 | 3 281 (All) + 479 (Removed) | ok |
+| Outstanding dues | 364 approved with a due | 364 | ok |
+| Batches / course cards / durations | 88 / 74 / 78 | 88 / 74 / 78 | ok |
+| Subjects / chapters / lectures / exams | 21 / 174 / 4 752 / 485 | same | ok |
+| Notices / banners / books / admin users | 71 / 4 / 4 / 2 | same | ok |
+| Phone lists | 5 183 | 5 183 | ok |
+| **Results** | 18 898 | 18 864 | **fixed**: 34 results of deleted exams were dropped; they now show as "Deleted exam #N" (also on the student page) |
+| **Renewal history** | 2 785 (2021–2026) | years 2023+ only | **fixed**: the year list started at 2023, so 1 469 payments from 2021–2022 could not be opened; the list now holds every year that has payments |
+| **Admission forms** | 734 | no page | **added**: read-only Students → Admission forms (BMDC no., session, college, address, batch, payment method, transaction ID), searchable |
+
+* `orders` holds 11 rows, all ৳50 on 21 Sep 2023 with no status (payment-gateway tests); no page added.
+* **Mentor designation** is edited with the rich-text editor (bold, italic, lists, links), cleaned on save like notices, and shown as formatted text on the website. Older plain designations show as before. Migration `2026_12_18_000002_widen_mentor_designation` widens the column from varchar(255) to TEXT (no value changes); until it runs, a designation is limited to 255 characters of HTML.
+* Tests: `NoMissingDataTest`, `MentorOrderTest` (designation, admission forms).
+
+## 2026-12-12: Phone lists rebuilt
+
+* `/admin/mobile_info` was a bare column of numbers. It now lists each student with name, student ID, e-mail, mobile, WhatsApp, approved batches and join date, 100 per page.
+* Filters: which number (mobile, WhatsApp or both), who (all, enrolled, subscription running, ending in 7 days, ended, pending, owes money, never enrolled), batch, join dates, search, and "Bangladesh mobiles only".
+* Reuse: copy every number of the filtered list (one per line or comma-separated), download a CSV (opens in Excel; Bangla kept) or a .txt of numbers for SMS tools, and Call / WhatsApp / Copy on each number. Numbers can be written as 01712345678 or +8801712345678.
+* Numbers are cleaned for the lists (spaces, dashes, +88/0088 prefixes) and each is listed once. The stored numbers are not changed. Numbers that are not Bangladesh mobiles are marked "Check".
+* Downloads are recorded in the activity log (`phone_list.export`). The old `/admin/whatsapp_info` opens the same page with WhatsApp numbers. Old views `student_info/mobile` and `student_info/whatsapp` removed.
+* Test: `PhoneListTest`.
+
+## 2026-12-12: Admission forms with payment and due
+
+* Each form shows its payment (the payment with the form's transaction ID: amount, status, link to it in Payments) and its enrolment in that batch (state, price, paid, due; the due links to Settle, where a discount can also be given).
+* Totals of the listed forms: payments approved, payments pending, enrolment price and paid, total due and how many students owe. An enrolment shared by two forms is counted once.
+* New filters: payment (approved, pending, rejected, removed, not found) and due (owes, fully paid, no enrolment).
+* On the live copy: 734 forms; a payment is found for 703, an enrolment for 635; ৳1,082,594 is due on 252 enrolments.

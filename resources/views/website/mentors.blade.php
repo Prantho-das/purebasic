@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Mentors (/mentors). Text: Admin → CMS → Pages → Mentors. Mentors: Admin → Mentors. Founder: CMS → Pages → About us. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=6">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=7">
 
 @php
     $photo = function ($file) {
@@ -52,7 +52,7 @@
                         </div>
                         <div class="sp-mentor__body">
                             <h3>{{ $mentor->name }}</h3>
-                            @if ($mentor->designation)<p>{{ $mentor->designation }}</p>@endif
+                            @if ($mentor->designation)<div class="pb-rich">{!! \App\Support\RichText::show($mentor->designation) !!}</div>@endif
                         </div>
                     </article>
                 @endforeach

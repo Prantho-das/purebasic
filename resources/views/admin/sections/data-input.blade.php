@@ -49,7 +49,7 @@
 @php
     $type      = $section->section_type;
     $info      = $section->type_info;
-    $data      = is_array($section->dynamic_data) ? array_values($section->dynamic_data) : [];
+    $data      = $section->items;
     $hasEditor = view()->exists('admin.sections.items.' . $type);
     $itemName  = $info['item'];
     $plural    = \Illuminate\Support\Str::plural($itemName);
@@ -58,6 +58,12 @@
         'static_design' => 'Only the first 3 counters appear on the homepage. The section subtitle and button link are set in Settings.',
         'books'         => 'Books are shown in the order below. The section’s “See details” button uses the link set in Settings.',
         'testimonial'   => 'Pick reviews that students have already submitted. Add a photo to make the review stand out.',
+        'hero_intro'    => 'Numbers are shown under the buttons. Pick “counted” to show a live count instead of a typed number.',
+        'batch_finder'  => 'Each track becomes a tab (and a row in the hero’s track card). Tick the course categories it holds.',
+        'features'      => 'Each feature is a small card with an icon, a name and one line of text.',
+        'cta_band'      => 'Up to 2 buttons look best.',
+        'steps'         => 'Steps are numbered automatically, in the order below.',
+        'contact'       => 'Rows are shown top to bottom. Add a link to make a row clickable (phone: tel:+880…, WhatsApp: https://wa.me/880…).',
     ];
 @endphp
 <div class="cms-page">
@@ -116,10 +122,24 @@
                 </div>
             </div>
         @endif
+        @if ($type === 'batch_category' && isset($batch_categories) && $batch_categories->isEmpty())
+            <div class="cms-alert cms-alert-warning" role="alert">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <div>
+                    <strong>No course categories exist yet</strong>, so there is nothing to choose below.
+                    Create them first in <a href="{{ route('admin.batch-categories.index') }}"><strong>Courses → Categories</strong></a>,
+                    then come back and add them to this section.
+                    <div class="mt-2"><a href="{{ route('admin.batch-categories.create') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Create a category</a></div>
+                </div>
+            </div>
+        @endif
         <div class="cms-help"><i class="fas fa-info-circle"></i>{{ $tips[$type] ?? $info['hint'] }} Use <i class="fas fa-arrow-up mx-0"></i><i class="fas fa-arrow-down"></i> to change the order.</div>
 
         <form id="content-form" action="{{ route('admin.sections.save-data', $section->id) }}" method="POST" enctype="multipart/form-data">
             @csrf
+            @if (view()->exists('admin.sections.settings.' . $type))
+                @include('admin.sections.settings.' . $type, ['settings' => $section->settings])
+            @endif
             <div class="cms-repeater" data-template="tpl-item">
                 <div class="cms-list" data-empty="No {{ $plural }} yet. Click “Add {{ $itemName }}” below to add the first one.">
                     @foreach ($data as $item)
@@ -168,6 +188,14 @@
                 head.querySelector('.cms-item-num').textContent = '#' + (i + 1);
                 head.querySelector('.cms-up').disabled = i === 0;
                 head.querySelector('.cms-down').disabled = i === items.length - 1;
+            });
+        });
+
+        // Fields inside a repeatable row that need the row's number in their name (e.g. track_categories[2][]).
+        var top = form.querySelector('.cms-repeater > .cms-list');
+        if (top) childItems(top).forEach(function (item, i) {
+            item.querySelectorAll('[data-name*="__I__"]').forEach(function (el) {
+                el.name = el.dataset.name.replace('__I__', i);
             });
         });
 
