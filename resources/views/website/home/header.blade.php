@@ -17,7 +17,7 @@
             <span>{{ $siteName }}</span>
         </a>
         <button type="button" class="pbh-menu-btn" aria-expanded="false" aria-controls="pbh-links">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="pbh-ico-open" d="M4 7h16M4 12h16M4 17h16"></path><path class="pbh-ico-close" d="M6 6l12 12M18 6L6 18"></path></svg>
             <span class="pbh-sr">Menu</span>
         </button>
         <div class="pbh-nav-body" id="pbh-links">
@@ -26,11 +26,17 @@
                     <li class="{{ count($item->children) ? 'has-sub' : '' }}">
                         <a href="{{ $item->url ?: '#' }}">{{ $item->name }}</a>
                         @if (count($item->children))
-                            <ul class="pbh-sub">
-                                @foreach ($item->children as $child)
-                                    <li><a href="{{ $child->url ?: '#' }}">{{ $child->name }}</a></li>
-                                @endforeach
-                            </ul>
+                            {{-- Phones and tablets only: opens the links below --}}
+                            <button type="button" class="pbh-sub-btn" aria-expanded="false" aria-label="{{ $item->name }}: more links">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+                            </button>
+                            <div class="pbh-sub-wrap">
+                                <ul class="pbh-sub">
+                                    @foreach ($item->children as $child)
+                                        <li><a href="{{ $child->url ?: '#' }}">{{ $child->name }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </div>
                         @endif
                     </li>
                 @endforeach

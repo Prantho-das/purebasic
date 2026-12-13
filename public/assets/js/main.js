@@ -298,47 +298,47 @@
 
         // toggle .header-bar menu
 
+        function setMobileMenu(open) {
+            var $bar = $(".header-bar");
+            var $menu = $("#targetElement");
+            if (open) {
+                // Start the menu at the bottom of the header, 1px under it so no gap shows
+                var top = $(".top-header-main")[0].getBoundingClientRect().bottom;
+                $menu[0].style.setProperty("--menu-top", Math.max(0, Math.floor(top) - 1) + "px");
+            }
+            $bar.toggleClass("active", open).attr("aria-expanded", open);
+            $("html").toggleClass("mobile-menu-open", open);
+            $menu.toggleClass("is-open", open); // animated in style.css
+        }
         $(document).on("click", ".header-bar", function () {
-            $(this).toggleClass("active");
-
-            $("#targetElement").slideToggle(600);
+            setMobileMenu(!$(this).hasClass("active"));
+        });
+        $(document).on("keydown", function (e) {
+            if (e.key === "Escape" && $(".header-bar").hasClass("active")) {
+                setMobileMenu(false);
+                $(".header-bar").trigger("focus");
+            }
         });
         // toggle .header-bar menu ends here
 
-        // Click handler for li with submenu
+        // Menu item with links under it: first tap opens them, next tap closes
+        $("#targetElement li > ul").wrap('<div class="sub-wrap"></div>');
         $("#targetElement li")
             .has("ul")
             .children("a")
+            .attr("aria-expanded", "false")
             .on("click", function (e) {
                 e.preventDefault();
 
-                var $thisLi = $(this).parent();
-                var $submenu = $(this).siblings("ul");
-                var $icon = $(this).find("i.fa-chevron-right");
+                var $li = $(this).parent();
+                var open = !$li.hasClass("active");
 
-                $submenu.stop(true, true).slideToggle(300);
+                $li.siblings(".active")
+                    .removeClass("active")
+                    .children("a").attr("aria-expanded", "false");
 
-                $icon.toggleClass("rotated");
-
-                $thisLi.siblings().children("ul:visible").slideUp(300);
-                $thisLi
-                    .siblings()
-                    .find("i.fa-chevron-right")
-                    .removeClass("rotated");
-
-                $thisLi.addClass("active").siblings().removeClass("active");
+                $li.toggleClass("active", open);
+                $(this).attr("aria-expanded", open);
             });
-
-        $("#targetElement li > a").each(function () {
-            var basePadding = parseInt($(this).css("padding-left"));
-
-            var depth = $(this).parents("ul").length - 1;
-            var padding = basePadding + (depth - 1) * increment;
-
-            $(this).css({
-                "padding-left": padding + "px",
-                // 'padding-right': padding + 'px',
-            });
-        });
     });
 })(jQuery);
