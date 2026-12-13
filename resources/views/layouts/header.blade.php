@@ -163,11 +163,11 @@
                 </div>
 
             </div>
-            <div class="header-bar">
+            <button type="button" class="header-bar" aria-label="Menu" aria-expanded="false" aria-controls="targetElement">
                 <span></span>
                 <span></span>
                 <span></span>
-            </div>
+            </button>
         </div>
     </div>
 </section>
@@ -236,7 +236,7 @@
 {{-- header section ends here --}}
 
 <!-- Sidebar area start here -->
-<div id="targetElement" class="sidebar-area" style="display: none;">
+<div id="targetElement" class="sidebar-area">
     <ul>
         @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
             <li>

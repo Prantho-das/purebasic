@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css') }}/bootstrap.min.css">
     <link rel="stylesheet" href="{{ asset('assets/css') }}/magnific-popup.css">
     <link rel="stylesheet" href="{{ asset('assets/css') }}/swiper-bundle.min.css">
-    <link rel="stylesheet" href="{{ asset('assets/css/scss/') }}/style.css">
+    <link rel="stylesheet" href="{{ asset('assets/css/scss/') }}/style.css?v={{ @filemtime(public_path('assets/css/scss/style.css')) }}">
     <link rel="stylesheet" href="{{ asset('assets/css/scss/') }}/responsive.css">
     <link rel="stylesheet" href="{{ asset('assets/css/home.css') }}?v={{ @filemtime(public_path('assets/css/home.css')) }}">
     @include('inc.img-fallback')
@@ -39,7 +39,7 @@
     <script src="{{ asset('assets/js/bootstrap.min.js') }}"></script>
     <script src="{{ asset('assets/js/magnific-popup.min.js') }}"></script>
     <script src="{{ asset('assets/js/swiper-bundle.js') }}"></script>
-    <script src="{{ asset('assets/js/main.js') }}"></script>
+    <script src="{{ asset('assets/js/main.js') }}?v={{ @filemtime(public_path('assets/js/main.js')) }}"></script>
     <script src="{{ asset('assets/js/home.js') }}?v={{ @filemtime(public_path('assets/js/home.js')) }}"></script>
 
     @yield('js')

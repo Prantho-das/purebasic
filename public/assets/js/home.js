@@ -4,16 +4,29 @@
     var nav = document.querySelector('.pbh-nav');
     var menuBtn = document.querySelector('.pbh-menu-btn');
     if (nav && menuBtn) {
-        menuBtn.addEventListener('click', function () {
-            var open = !nav.classList.contains('is-open');
+        var setMenu = function (open) {
             nav.classList.toggle('is-open', open);
+            document.documentElement.classList.toggle('pbh-menu-open', open);
             menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); }
+        });
+
+        // Arrow next to a menu item: show its links, one group open at a time
+        nav.querySelectorAll('.pbh-sub-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var expand = btn.getAttribute('aria-expanded') !== 'true';
+                nav.querySelectorAll('.pbh-sub-btn').forEach(function (b) {
+                    var on = b === btn && expand;
+                    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+                    b.parentNode.classList.toggle('is-expanded', on);
+                });
+            });
         });
         nav.querySelectorAll('.pbh-links a[href^="#"], .pbh-nav-actions a[href^="#"]').forEach(function (a) {
-            a.addEventListener('click', function () {
-                nav.classList.remove('is-open');
-                menuBtn.setAttribute('aria-expanded', 'false');
-            });
+            a.addEventListener('click', function () { setMenu(false); });
         });
     }
 
