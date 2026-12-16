@@ -34,11 +34,12 @@ class AdminController extends Controller
         $summary = $stats->summary();
         $weeks = $stats->weekly();
         $batches = $stats->batches($showAll);
+        $categories = $stats->categories();
 
         // Login code of the office's test student account (kept on purpose, admin-only).
         $otp = Student::where('id', 3074)->value('otp');
 
-        return view('admin.index', compact('summary', 'weeks', 'batches', 'showAll', 'otp'));
+        return view('admin.index', compact('summary', 'weeks', 'batches', 'showAll', 'otp', 'categories'));
     }
 
 

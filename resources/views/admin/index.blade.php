@@ -118,6 +118,59 @@
         </section>
     </div>
 
+    @php
+        $cards = function (array $q) { return url('/admin/batchPackage') . '?' . http_build_query($q); };
+        $catTotal = array_sum(array_column($categories, 'total'));
+        $catShown = array_sum(array_column($categories, 'shown'));
+    @endphp
+    <section class="ad-card" aria-labelledby="ad-categories-title">
+        <div class="ad-card__head">
+            <h2 class="ad-card__title" id="ad-categories-title">Courses per category</h2>
+            <a class="ad-card__link" href="{{ route('admin.batch-categories.index') }}">Manage categories</a>
+        </div>
+        @if(empty($categories))
+            @include('admin.components.empty-state', ['icon' => 'fa-th-large', 'title' => 'No course categories yet'])
+        @else
+            <div class="ad-table-wrap">
+                <table class="ad-table">
+                    <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="num">Courses</th>
+                        <th class="num" title="Course cards shown on the website">On website</th>
+                        <th class="num">Hidden</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach($categories as $c)
+                        <tr>
+                            <td class="ad-cell-main">
+                                {{ $c['name'] }}
+                                @if($c['missing'])
+                                    <span class="ad-chip ad-chip--warning" title="These cards point to a category that does not exist. Edit the cards to pick one.">Category missing</span>
+                                @elseif(!$c['active'])
+                                    <span class="ad-chip ad-chip--neutral" title="Switched off: the category has no page on the website">Off</span>
+                                @endif
+                            </td>
+                            <td class="num">@if($c['total'])<a href="{{ $cards(['category' => $c['id']]) }}"><strong>{{ $n($c['total']) }}</strong></a>@else<span class="ad-zero">0</span>@endif</td>
+                            <td class="num">@if($c['shown'])<a href="{{ $cards(['category' => $c['id'], 'shown' => 1]) }}">{{ $n($c['shown']) }}</a>@else<span class="ad-zero">0</span>@endif</td>
+                            <td class="num">@if($c['hidden'])<a href="{{ $cards(['category' => $c['id'], 'shown' => 0]) }}">{{ $n($c['hidden']) }}</a>@else<span class="ad-zero">0</span>@endif</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td class="ad-cell-main"><strong>All categories</strong></td>
+                        <td class="num"><a href="{{ url('/admin/batchPackage') }}"><strong>{{ $n($catTotal) }}</strong></a></td>
+                        <td class="num"><strong>{{ $n($catShown) }}</strong></td>
+                        <td class="num"><strong>{{ $n($catTotal - $catShown) }}</strong></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        @endif
+    </section>
+
     <section class="ad-card" aria-labelledby="ad-batches-title">
         <div class="ad-card__head">
             <h2 class="ad-card__title" id="ad-batches-title">Batches</h2>

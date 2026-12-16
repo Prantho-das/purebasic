@@ -127,4 +127,41 @@ class DashboardTest extends TestCase
         $this->from($from)->post('/admin/enroll/approve/' . $id)->assertRedirect($from);
         $this->from('https://elsewhere.example/x')->post('/admin/enroll/deactivate/' . $id)->assertRedirect('/admin/batch_student');
     }
+
+    public function test_courses_per_category_counts_every_card_and_links_to_the_filtered_list()
+    {
+        $cat = function ($name, $status) {
+            return \DB::table('batch_categories')->insertGetId(['name' => $name, 'slug' => str_slug($name) . uniqid(), 'type' => 'online', 'status' => $status, 'created_at' => $this->now, 'updated_at' => $this->now]);
+        };
+        $card = function ($category, $shown, $status = 1) {
+            \DB::table('batchpackages')->insert(['batch_id' => $this->batchA, 'title' => 'Card ' . uniqid(), 'status' => $status,
+                'showing_status' => $shown, 'batch_category' => $category, 'created_at' => $this->now, 'updated_at' => $this->now]);
+        };
+        $skills = $cat('Skills', 1);
+        $empty = $cat('Empty one', 1);
+        $off = $cat('Old one', 0);
+        $card($skills, 1); $card($skills, 1); $card($skills, 0);
+        $card($skills, 1, 0);           // deleted card (status 0): not counted
+        $card($off, 0);
+        $card(987654, 1);               // its category no longer exists
+
+        $rows = collect((new DashboardStats())->categories())->keyBy('name');
+
+        $this->assertSame([3, 2, 1], [$rows['Skills']['total'], $rows['Skills']['shown'], $rows['Skills']['hidden']]);
+        $this->assertSame(0, $rows['Empty one']['total']);
+        $this->assertFalse($rows['Old one']['active']);
+        $this->assertTrue($rows['Category #987654']['missing']);
+        $this->assertSame('Skills', $rows->keys()->first(), 'largest category first');
+        $this->assertSame('Category #987654', $rows->keys()->last(), 'missing categories last');
+
+        $this->get('/admin')->assertOk()
+            ->assertSee('Courses per category')
+            ->assertSee(e(url('/admin/batchPackage') . '?category=' . $skills . '&shown=1'));
+
+        // The linked list shows exactly the counted cards.
+        $list = $this->get('/admin/batchPackage?category=' . $skills)->assertOk();
+        $this->assertSame(3, $list->viewData('datas')->total());
+        $this->assertSame(1, $this->get('/admin/batchPackage?category=' . $skills . '&shown=0')->viewData('datas')->total());
+        $this->assertSame(1, $this->get('/admin/batchPackage?category=987654')->viewData('datas')->total());
+    }
 }
