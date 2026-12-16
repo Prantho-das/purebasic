@@ -82,6 +82,33 @@ class StudentAccountSafetyTest extends TestCase
             ->assertDontSee('Opened Only');
     }
 
+    public function test_my_courses_groups_active_pending_and_expired_courses()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
+        $running = $this->batch(['plan' => 'Running Batch']);
+        $waiting = $this->batch(['plan' => 'Waiting Batch']);
+        $ended = $this->batch(['plan' => 'Ended Batch']);
+        $this->enrolment($me, $running, ['enroll_status' => 1, 'subscription_end' => date('Y-m-d', strtotime('+10 days'))]);
+        $this->enrolment($me, $waiting, ['enroll_status' => 0, 'fees' => 2500, 'payable' => 2500]);
+        $this->enrolment($me, $ended, ['enroll_status' => 1, 'subscription_end' => date('Y-m-d', strtotime('-5 days'))]);
+        // The same batch enrolled twice shows once, as the row that gives access
+        $this->enrolment($me, $running, ['enroll_status' => 0]);
+
+        $html = $this->signedIn($me)->get('/student/profile/' . $me)->assertOk()->getContent();
+        $panel = function ($name) use ($html) {
+            preg_match('/data-mc-panel="' . $name . '".*?(?=data-mc-panel=|<style>)/s', $html, $m);
+            return $m[0] ?? '';
+        };
+
+        $this->assertStringContainsString('Running Batch', $panel('active'));
+        $this->assertStringContainsString('10 days left', $panel('active'));
+        $this->assertStringNotContainsString('Running Batch', $panel('pending'));
+        $this->assertStringContainsString('Waiting Batch', $panel('pending'));
+        $this->assertStringContainsString('/payment/' . $waiting, $panel('pending'));
+        $this->assertStringContainsString('Ended Batch', $panel('expired'));
+        $this->assertStringContainsString('Access ended on', $panel('expired'));
+    }
+
     public function test_the_profile_has_an_exam_history_tab()
     {
         $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
