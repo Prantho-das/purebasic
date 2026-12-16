@@ -24,9 +24,21 @@
                     <option value="0" @if(request('shown') === '0') selected @endif>Hidden</option>
                 </select>
             </div>
+            <div class="ad-filters__field">
+                <label for="f-category">Category</label>
+                <select id="f-category" name="category" class="form-control">
+                    <option value="">Any</option>
+                    @foreach($categories as $catId => $catName)
+                        <option value="{{ $catId }}" @if((string) request('category') === (string) $catId) selected @endif>{{ $catName }}</option>
+                    @endforeach
+                    @if(ctype_digit((string) request('category')) && !isset($categories[(int) request('category')]))
+                        <option value="{{ (int) request('category') }}" selected>{{ (int) request('category') ? 'Category #' . (int) request('category') : 'No category' }}</option>
+                    @endif
+                </select>
+            </div>
             <div class="ad-filters__actions">
                 <button type="submit" class="btn btn-primary">Apply</button>
-                @if(request('search') || request('shown') !== null && request('shown') !== '')
+                @if(request('search') || request('shown') !== null && request('shown') !== '' || request('category') !== null && request('category') !== '')
                     <a class="btn btn-secondary" href="{{ url('/admin/batchPackage') }}">Clear</a>
                 @endif
             </div>

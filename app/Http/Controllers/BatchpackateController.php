@@ -51,6 +51,9 @@ class BatchpackateController extends Controller
             ->when(in_array($request->shown, ['1', '0'], true), function ($q) use ($request) {
                 $q->where('showing_status', (int) $request->shown);
             })
+            ->when(ctype_digit((string) $request->category), function ($q) use ($request) {
+                $q->where('batch_category', (int) $request->category);
+            })
             ->orderBy('id', 'desc')
             ->paginate(20)
             ->appends(request()->query());

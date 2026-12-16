@@ -76,6 +76,42 @@ class DashboardStats
     }
 
     /**
+     * Course cards (batchpackages, status 1) per course category (batch_categories): total, shown on the
+     * website, hidden. Every category is listed, empty ones too. Cards whose category no longer exists get
+     * a row of their own ('missing' => true) so no card goes uncounted.
+     */
+    public function categories()
+    {
+        $counts = DB::table('batchpackages')
+            ->where('status', 1)
+            ->selectRaw('batch_category, COUNT(*) AS total, SUM(showing_status = 1) AS shown')
+            ->groupBy('batch_category')
+            ->get()
+            ->keyBy('batch_category');
+
+        $row = function ($id, $name, $active, $missing) use ($counts) {
+            $c = isset($counts[$id]) ? $counts[$id] : null;
+            $total = $c ? (int) $c->total : 0;
+            $shown = $c ? (int) $c->shown : 0;
+            return ['id' => (int) $id, 'name' => $name, 'active' => $active, 'missing' => $missing,
+                    'total' => $total, 'shown' => $shown, 'hidden' => $total - $shown];
+        };
+
+        $rows = [];
+        foreach (DB::table('batch_categories')->orderBy('name')->get(['id', 'name', 'status']) as $cat) {
+            $rows[] = $row($cat->id, $cat->name, (bool) $cat->status, false);
+            unset($counts[$cat->id]);
+        }
+        foreach ($counts->keys()->sort() as $id) {
+            $rows[] = $row($id, $id ? 'Category #' . $id : 'No category', false, true);
+        }
+        usort($rows, function ($a, $b) {
+            return [$a['missing'], $b['total'], $a['name']] <=> [$b['missing'], $a['total'], $b['name']];
+        });
+        return $rows;
+    }
+
+    /**
      * Per batch: active, pending (last 30 days), new (last 30 days), approved in total.
      * Only batches with something current, unless $all.
      */
