@@ -497,15 +497,27 @@
                      PANEL: My Courses
                 ───────────────────────────── --}}
                 <div class="tab-panel" id="panel-courses" style="display:none">
-                    <div class="profile-card">
+                    @php
+                        $cg = $courseGroups;
+                        $cgCount = count($cg['active']) + count($cg['pending']) + count($cg['expired']);
+                        $cgFirst = count($cg['active']) ? 'active' : (count($cg['pending']) ? 'pending' : 'expired');
+                        $cgTaka = function ($n) { return '৳' . number_format((int) $n); };
+                        $cgWhatsapp = 'https://wa.me/8801638885050';
+                        $cgTabs = [
+                            'active'  => ['Active', 'fa-circle-play'],
+                            'pending' => ['Pending', 'fa-clock'],
+                            'expired' => ['Expired', 'fa-calendar-xmark'],
+                        ];
+                    @endphp
+                    <div class="profile-card mc-card" data-mc>
                         <div class="profile-card-header">
                             <div class="card-header-icon"><i class="fa-regular fa-book-open"></i></div>
                             <h5>My Courses</h5>
-                            <span class="card-header-meta">{{ $totalCourses }} enrolled</span>
+                            <span class="card-header-meta">{{ $cgCount }} {{ \Illuminate\Support\Str::plural('course', $cgCount) }}</span>
                         </div>
                         <div class="profile-card-body">
 
-                            @if ($totalCourses === 0)
+                            @if ($cgCount === 0)
                                 <div class="profile-empty-state">
                                     <i class="fa-regular fa-folder-open"></i>
                                     <p>No enrollments yet.<br>
@@ -513,124 +525,202 @@
                                     </p>
                                 </div>
                             @else
-                                @foreach ($courses as $chunk)
-                                    @foreach ($chunk as $course)
-                                        @if (!empty($course->course))
-                                            @php
-                                                $endStr = substr($course->subscription_end, 0, 10);
-                                                $endNum = (int) $endStr;
-                                                $remaining = 0;
-                                                $totalDays = 365;
-                                                $usedPct = 0;
-                                                $expired = false;
+                                <div class="mc-filter" role="tablist" aria-label="Course status">
+                                    @foreach ($cgTabs as $key => $t)
+                                        <button type="button" role="tab" class="mc-filter-btn mc-{{ $key }}" data-mc-tab="{{ $key }}"
+                                            aria-selected="{{ $cgFirst === $key ? 'true' : 'false' }}">
+                                            <i class="fa-regular {{ $t[1] }}"></i> {{ $t[0] }}
+                                            <span class="mc-count">{{ count($cg[$key]) }}</span>
+                                        </button>
+                                    @endforeach
+                                </div>
 
-                                                if ($course->enroll_status == 1 && $endNum > 0) {
-                                                    $end = new DateTime($endStr);
-                                                    $current = new DateTime(date('Y-m-d'));
-                                                    // Signed: negative once the end date has passed
-                                                    $remaining = (int) $current->diff($end)->format('%r%a');
-                                                    $expired = $remaining < 0;
-                                                    $usedPct = max(
-                                                        0,
-                                                        min(100, round((($totalDays - $remaining) / $totalDays) * 100)),
-                                                    );
-                                                }
+                                {{-- Active --}}
+                                <div class="mc-panel" data-mc-panel="active" role="tabpanel" @if ($cgFirst !== 'active') hidden @endif>
+                                    @if (count($cg['active']))
+                                        <div class="mc-grid">
+                                            @foreach ($cg['active'] as $c)
+                                                @php
+                                                    $d = $c['days_left'];
+                                                    $dClass = $d <= 7 ? 'critical' : ($d <= 15 ? 'warning' : 'good');
+                                                @endphp
+                                                <div class="enrolled-course-item mc-item">
+                                                    <div class="mc-top">
+                                                        <span class="profile-status-badge badge-active"><span class="dot"></span> Active</span>
+                                                        <span class="mc-days days-remaining {{ $dClass }}">
+                                                            <i class="fa-regular fa-hourglass-half"></i>
+                                                            {{ $d === 0 ? 'Ends today' : $d . ' ' . \Illuminate\Support\Str::plural('day', $d) . ' left' }}
+                                                        </span>
+                                                    </div>
+                                                    <p class="course-title">{{ $c['title'] }}</p>
+                                                    @if ($c['for'] !== '')<p class="course-graduation">{{ $c['for'] }}</p>@endif
 
-                                                $daysClass =
-                                                    $remaining <= 7
-                                                        ? 'critical'
-                                                        : ($remaining <= 15
-                                                            ? 'warning'
-                                                            : 'good');
-                                            @endphp
+                                                    <div class="mc-meta">
+                                                        <div>
+                                                            <span class="mc-label">Access until</span>
+                                                            <span class="mc-value">{{ $c['end']->format('d M Y') }}</span>
+                                                        </div>
+                                                        @if ($c['lectures'] && $c['lectures']['total'] > 0)
+                                                            <div>
+                                                                <span class="mc-label">Lectures watched</span>
+                                                                <span class="mc-value">{{ $c['lectures']['watched'] }} <small>of {{ $c['lectures']['total'] }}</small></span>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                    @if ($c['used_pct'] !== null)
+                                                        <div class="course-subscription-bar" title="{{ $c['used_pct'] }}% of the access period used">
+                                                            <div class="sub-bar-fill" style="width: {{ $c['used_pct'] }}%"></div>
+                                                        </div>
+                                                    @endif
 
-                                            <div class="enrolled-course-item">
-                                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                                    <p class="course-title">{{ $course->course->plan }}</p>
-                                                    @if ($expired)
-                                                        <span class="profile-status-badge badge-inactive"
-                                                            style="margin-left:8px;flex-shrink:0"><span
-                                                                class="dot"></span> Expired</span>
-                                                    @elseif ($course->enroll_status == 1)
-                                                        <span class="profile-status-badge badge-active"
-                                                            style="margin-left:8px;flex-shrink:0"><span
-                                                                class="dot"></span> Active</span>
-                                                    @elseif($course->enroll_status == 0)
-                                                        <span class="profile-status-badge badge-pending"
-                                                            style="margin-left:8px;flex-shrink:0"><span
-                                                                class="dot"></span> Pending</span>
-                                                    @else
-                                                        <span class="profile-status-badge badge-inactive"
-                                                            style="margin-left:8px;flex-shrink:0"><span
-                                                                class="dot"></span> Inactive</span>
+                                                    <div class="course-actions">
+                                                        <a href="{{ url('batch/' . $c['batch_id'] . '/subjects') }}" class="course-action-btn btn-lecture"><i class="fa-regular fa-play"></i> Lecture</a>
+                                                        <a href="{{ url('exam_by_batch', $c['batch_id']) }}" class="course-action-btn btn-exam"><i class="fa-regular fa-file-pen"></i> Exam</a>
+                                                        <a href="{{ url('schedule/batch/' . $c['batch_id']) }}" class="course-action-btn btn-schedule"><i class="fa-regular fa-calendar"></i> Schedule</a>
+                                                        <a href="{{ url('discussion/batch/' . $c['batch_id']) }}" class="course-action-btn btn-discussion"><i class="fa-regular fa-comments"></i> Discussion</a>
+                                                        <a href="{{ url('live/' . $c['batch_id']) }}" class="course-action-btn btn-live"><i class="fa-regular fa-signal-stream"></i> Live</a>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="mc-empty">
+                                            <i class="fa-regular fa-book-open"></i>
+                                            <p>No active course right now.</p>
+                                            <a href="/batches/category/1" class="course-action-btn btn-lecture">Browse courses</a>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                {{-- Pending --}}
+                                <div class="mc-panel" data-mc-panel="pending" role="tabpanel" @if ($cgFirst !== 'pending') hidden @endif>
+                                    @if (count($cg['pending']))
+                                        <p class="mc-note"><i class="fa-regular fa-circle-info"></i> Approval usually takes up to 24 hours after payment. If you paid by bKash or bank, send your payment details so we can match it.</p>
+                                        <div class="mc-grid">
+                                            @foreach ($cg['pending'] as $c)
+                                                <div class="enrolled-course-item mc-item">
+                                                    <div class="mc-top">
+                                                        <span class="profile-status-badge badge-pending"><span class="dot"></span> Waiting for approval</span>
+                                                        @if ($c['enrolled'])<span class="mc-muted">Enrolled {{ $c['enrolled']->format('d M Y') }}</span>@endif
+                                                    </div>
+                                                    <p class="course-title">{{ $c['title'] }}</p>
+                                                    @if ($c['for'] !== '')<p class="course-graduation">{{ $c['for'] }}</p>@endif
+
+                                                    <div class="mc-meta">
+                                                        <div>
+                                                            <span class="mc-label">Course fee</span>
+                                                            <span class="mc-value">{{ $c['fee'] ? $cgTaka($c['fee']) : '–' }}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span class="mc-label">Paid</span>
+                                                            <span class="mc-value">{{ $c['paid'] ? $cgTaka($c['paid']) : '–' }}</span>
+                                                        </div>
+                                                        @if ($c['due'])
+                                                            <div>
+                                                                <span class="mc-label">Due</span>
+                                                                <span class="mc-value days-remaining critical">{{ $cgTaka($c['due']) }}</span>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+
+                                                    <div class="course-actions">
+                                                        @if ($c['due'] || !$c['fee'])
+                                                            <a href="{{ url('/payment/' . $c['batch_id']) }}" class="course-action-btn btn-payment"><i class="fa-regular fa-credit-card"></i> Pay now</a>
+                                                        @endif
+                                                        <a href="{{ url('/updateInfo/' . $profile->id . '/batch/' . $c['batch_id']) }}" class="course-action-btn btn-lecture"><i class="fa-regular fa-paper-plane"></i> Send payment details</a>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="mc-empty">
+                                            <i class="fa-regular fa-clock"></i>
+                                            <p>Nothing is waiting for approval.</p>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                {{-- Expired --}}
+                                <div class="mc-panel" data-mc-panel="expired" role="tabpanel" @if ($cgFirst !== 'expired') hidden @endif>
+                                    @if (count($cg['expired']))
+                                        <div class="mc-grid">
+                                            @foreach ($cg['expired'] as $c)
+                                                <div class="enrolled-course-item mc-item mc-item-expired">
+                                                    <div class="mc-top">
+                                                        @if ($c['reason'] === 'inactive')
+                                                            <span class="profile-status-badge badge-inactive"><span class="dot"></span> Not active</span>
+                                                        @else
+                                                            <span class="profile-status-badge badge-inactive"><span class="dot"></span> Expired</span>
+                                                        @endif
+                                                    </div>
+                                                    <p class="course-title">{{ $c['title'] }}</p>
+                                                    @if ($c['for'] !== '')<p class="course-graduation">{{ $c['for'] }}</p>@endif
+
+                                                    <p class="mc-expired-text">
+                                                        @if ($c['reason'] === 'ended')
+                                                            <i class="fa-regular fa-calendar-xmark"></i> Access ended on {{ $c['end']->format('d M Y') }}
+                                                        @elseif ($c['reason'] === 'no_dates')
+                                                            <i class="fa-regular fa-calendar-xmark"></i> No access dates set for this course
+                                                        @else
+                                                            <i class="fa-regular fa-triangle-exclamation"></i> This enrolment was deactivated
+                                                        @endif
+                                                    </p>
+                                                    @if ($c['reason'] !== 'ended')
+                                                        <div class="course-actions">
+                                                            <a href="{{ $cgWhatsapp }}" target="_blank" rel="noopener" class="course-action-btn btn-discussion"><i class="fa-brands fa-whatsapp"></i> Contact support</a>
+                                                        </div>
                                                     @endif
                                                 </div>
-
-                                                <p class="course-graduation">{{ $course->course->graduation }}</p>
-
-                                                <div class="course-meta-row">
-                                                    <span><i class="fa-regular fa-money-bill" style="color:#02b3e4"></i>
-                                                        Fees: {{ number_format($course->fees) }}</span>
-                                                    <span><i class="fa-regular fa-circle-check" style="color:#1aab61"></i>
-                                                        Paid: {{ number_format($course->paid) }}</span>
-                                                </div>
-
-                                                @if ($expired)
-                                                    <div class="course-meta-row">
-                                                        <span>Ended: {{ $endStr }}</span>
-                                                    </div>
-                                                @elseif ($course->enroll_status == 1 && $endNum > 0)
-                                                    <div class="course-subscription-bar">
-                                                        <div class="sub-bar-fill" style="width: {{ $usedPct }}%">
-                                                        </div>
-                                                    </div>
-                                                    <div class="course-meta-row">
-                                                        <span>Ends: {{ $endStr }}</span>
-                                                        <span
-                                                            class="days-remaining {{ $daysClass }}">{{ $remaining === 0 ? 'Ends today' : $remaining . 'd left' }}</span>
-                                                    </div>
-                                                    <div class="course-actions">
-                                                        <a href="{{ url('batch/' . $course->batch_id . '/subjects') }}"
-                                                            class="course-action-btn btn-lecture"><i
-                                                                class="fa-regular fa-play"></i> Lecture</a>
-                                                        <a href="{{ url('exam_by_batch', $course->batch_id) }}"
-                                                            class="course-action-btn btn-exam"><i
-                                                                class="fa-regular fa-file-pen"></i> Exam</a>
-                                                        <a href="{{ url('schedule/batch/' . $course->batch_id) }}"
-                                                            class="course-action-btn btn-schedule"><i
-                                                                class="fa-regular fa-calendar"></i> Schedule</a>
-                                                        <a href="{{ url('discussion/batch/' . $course->batch_id) }}"
-                                                            class="course-action-btn btn-discussion"><i
-                                                                class="fa-regular fa-comments"></i> Discussion</a>
-                                                        <a href="{{ url('live/' . $course->batch_id) }}"
-                                                            class="course-action-btn btn-live"><i
-                                                                class="fa-regular fa-signal-stream"></i> Live</a>
-                                                    </div>
-                                                @elseif($course->enroll_status == 0)
-                                                    <div class="course-actions">
-                                                        <a href="{{ url('/payment/' . $course->batch_id) }}"
-                                                            class="course-action-btn btn-payment">
-                                                            <i class="fa-regular fa-credit-card"></i> Update Payment
-                                                        </a>
-                                                    </div>
-                                                    <p style="font-size:11px;color:#e68900;margin-top:8px;margin-bottom:0">
-                                                        <i class="fa-regular fa-clock"></i> Awaiting approval (up to 24
-                                                        hrs)
-                                                    </p>
-                                                @else
-                                                    <p style="font-size:11px;color:#d32f2f;margin-top:4px;margin-bottom:0">
-                                                        <i class="fa-regular fa-triangle-exclamation"></i> Contact support
-                                                        via WhatsApp
-                                                    </p>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    @endforeach
-                                @endforeach
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="mc-empty">
+                                            <i class="fa-regular fa-calendar-check"></i>
+                                            <p>No expired courses.</p>
+                                        </div>
+                                    @endif
+                                </div>
                             @endif
 
                         </div>
                     </div>
+                    <style>
+                        .mc-filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+                        .mc-filter-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e5e9ef; background: #fff; color: #4a5568; font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background-color .15s, color .15s, border-color .15s; }
+                        .mc-filter-btn:hover { border-color: #02b3e4; color: #0187ad; }
+                        .mc-filter-btn .mc-count { background: #f1f4f8; color: #4a5568; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+                        .mc-filter-btn[aria-selected="true"].mc-active  { background: #e8f7ee; border-color: #a8dcbb; color: #1f8a4c; }
+                        .mc-filter-btn[aria-selected="true"].mc-pending { background: #fff6e0; border-color: #f2d391; color: #b8740f; }
+                        .mc-filter-btn[aria-selected="true"].mc-expired { background: #fdecea; border-color: #f3b9b3; color: #c62828; }
+                        .mc-filter-btn[aria-selected="true"] .mc-count { background: rgba(255,255,255,.8); color: inherit; }
+                        .mc-filter-btn:focus-visible { outline: 3px solid rgba(2,179,228,.4); outline-offset: 2px; }
+                        .mc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+                        .mc-item { margin-bottom: 0; display: flex; flex-direction: column; background: #fff; }
+                        .mc-item .course-actions { margin-top: auto; }
+                        .mc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+                        .mc-days { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+                        .mc-muted { font-size: 12px; color: #8a94a6; }
+                        .mc-meta { display: flex; flex-wrap: wrap; gap: 8px 26px; padding: 10px 12px; background: #f8fafc; border-radius: 8px; margin-bottom: 10px; }
+                        .mc-meta > div { display: flex; flex-direction: column; }
+                        .mc-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+                        .mc-value { font-size: 15px; font-weight: 700; color: #1a2b3c; font-variant-numeric: tabular-nums; }
+                        .mc-value small { font-size: 12px; font-weight: 500; color: #6c757d; }
+                        .mc-item .course-subscription-bar { margin-bottom: 14px; }
+                        .mc-item-expired { background: #fbfcfd; }
+                        .mc-item-expired .course-title { color: #4a5568; }
+                        .mc-expired-text { font-size: 13px; color: #6c757d; margin: 2px 0 10px; display: flex; align-items: center; gap: 6px; }
+                        .mc-note { font-size: 13px; color: #8a5a00; background: #fff8e6; border: 1px solid #f6e2b3; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; display: flex; gap: 8px; align-items: flex-start; }
+                        .mc-note i { margin-top: 3px; }
+                        .mc-empty { text-align: center; padding: 32px 10px; color: #6c757d; }
+                        .mc-empty i { font-size: 30px; color: #02b3e4; margin-bottom: 8px; }
+                        .mc-empty p { margin: 6px 0 14px; }
+                        @media (max-width: 767px) {
+                            .mc-grid { grid-template-columns: 1fr; }
+                            .mc-filter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+                            .mc-filter-btn { justify-content: center; padding: 8px 6px; gap: 6px; }
+                            .mc-filter-btn i { display: none; }
+                        }
+                    </style>
                 </div>{{-- /panel-courses --}}
 
 
@@ -1415,6 +1505,24 @@
             if (window.location.hash === '#editPanel') {
                 showTab('settings');
             }
+            // My Courses: Active / Pending / Expired filter
+            document.querySelectorAll('[data-mc]').forEach(function (box) {
+                var btns = box.querySelectorAll('[data-mc-tab]');
+                function show(name) {
+                    btns.forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-mc-tab') === name ? 'true' : 'false'); });
+                    box.querySelectorAll('[data-mc-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-mc-panel') !== name; });
+                }
+                btns.forEach(function (b, i) {
+                    b.addEventListener('click', function () { show(b.getAttribute('data-mc-tab')); });
+                    b.addEventListener('keydown', function (e) {
+                        var next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
+                        if (next === null) return;
+                        var to = btns[(next + btns.length) % btns.length];
+                        to.focus(); show(to.getAttribute('data-mc-tab'));
+                    });
+                });
+            });
+
             // #exams opens the Exam History tab
             if (window.location.hash === '#exams') {
                 showTab('exams');

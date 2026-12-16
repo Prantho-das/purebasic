@@ -1874,6 +1874,7 @@ class WebsiteController extends Controller
 
         // ── Lecture progress per active batch ─────────────────────────────
         $lectureAnalytics = [];
+        $lectureByBatch = []; // batch_id => watched/total, for the My Courses tab
         // Only courses still running: an expired course has no progress to follow
         $activeBatches = BatchStudent::where('student_id', $id)
             ->where('enroll_status', 1)
@@ -1907,6 +1908,11 @@ class WebsiteController extends Controller
             $timePct = $totalDuration > 0
                 ? min(100, round($totalWatchTime / $totalDuration * 100))
                 : 0;
+
+            $lectureByBatch[$bId] = [
+                'total'   => $totalLectures,
+                'watched' => min($watchedLectures, $totalLectures),
+            ];
 
             $lectureAnalytics[] = [
                 'title'          => $courseTitle,
@@ -2013,7 +2019,84 @@ class WebsiteController extends Controller
         $recentExams = Modeltest_answer::resultsOf($id)->limit(10)->get();
         $examCount = Modeltest_answer::resultsOf($id)->count();
 
-        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount'));
+        $courseGroups = $this->profileCourseGroups($id, $lectureByBatch);
+
+        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount', 'courseGroups'));
+    }
+
+    /**
+     * The student's courses for the profile's My Courses tab, as active (running),
+     * pending (waiting for approval) and expired (ended or deactivated). A batch the
+     * student enrolled in twice is shown once: the row that gives access wins.
+     */
+    private function profileCourseGroups($studentId, array $lectureByBatch)
+    {
+        $today = Carbon::today();
+        $date = function ($value) {
+            return $value && (int) substr($value, 0, 4) > 0 ? Carbon::parse(substr($value, 0, 10)) : null;
+        };
+        $rank = ['active' => 0, 'pending' => 1, 'expired' => 2];
+        $byBatch = [];
+
+        $enrolments = BatchStudent::where('student_id', $studentId)->with('course')->latest('updated_at')->get();
+        foreach ($enrolments as $e) {
+            if (empty($e->course)) {
+                continue; // the batch was deleted
+            }
+            $status = (int) $e->enroll_status;
+            $end = $date($e->subscription_end);
+            $start = $date($e->subscription_start) ?: $date($e->enroll_at);
+            $daysLeft = $end ? $today->diffInDays($end, false) : null; // negative once ended
+
+            if ($status === 0) {
+                $group = 'pending';
+            } elseif ($status === 1 && $end && $daysLeft >= 0) {
+                $group = 'active';
+            } else {
+                $group = 'expired';
+            }
+
+            $fee = (int) ($e->payable ?: $e->fees);
+            $row = [
+                'batch_id'  => $e->batch_id,
+                'title'     => $e->course->plan,
+                'for'       => trim((string) $e->course->graduation),
+                'group'     => $group,
+                // expired because the access period ended, or because the course was deactivated
+                'reason'    => $group !== 'expired' ? null : ($status === 1 ? ($end ? 'ended' : 'no_dates') : 'inactive'),
+                'fee'       => $fee,
+                'paid'      => (int) $e->paid,
+                'due'       => $group === 'pending' ? max(0, $fee - (int) $e->paid) : 0,
+                'end'       => $end,
+                'days_left' => $daysLeft,
+                // share of the access period already used, for the time bar
+                'used_pct'  => ($group === 'active' && $start && $end->gt($start))
+                    ? (int) round(min(1, max(0, $start->diffInDays($today) / $start->diffInDays($end))) * 100) : null,
+                'enrolled'  => $date($e->enroll_at ?: $e->created_at),
+                'lectures'  => $lectureByBatch[$e->batch_id] ?? null,
+            ];
+
+            $kept = $byBatch[$e->batch_id] ?? null;
+            if (!$kept || $rank[$group] < $rank[$kept['group']]
+                || ($rank[$group] === $rank[$kept['group']] && ($end ? $end->timestamp : 0) > ($kept['end'] ? $kept['end']->timestamp : 0))) {
+                $byBatch[$e->batch_id] = $row;
+            }
+        }
+
+        $groups = ['active' => [], 'pending' => [], 'expired' => []];
+        foreach ($byBatch as $row) {
+            $groups[$row['group']][] = $row;
+        }
+        // Active: soonest to end first. Pending: newest first. Expired: most recently ended first.
+        usort($groups['active'], function ($a, $b) { return $a['days_left'] <=> $b['days_left']; });
+        usort($groups['pending'], function ($a, $b) {
+            return ($b['enrolled'] ? $b['enrolled']->timestamp : 0) <=> ($a['enrolled'] ? $a['enrolled']->timestamp : 0);
+        });
+        usort($groups['expired'], function ($a, $b) {
+            return ($b['end'] ? $b['end']->timestamp : 0) <=> ($a['end'] ? $a['end']->timestamp : 0);
+        });
+
+        return $groups;
     }
 
 
