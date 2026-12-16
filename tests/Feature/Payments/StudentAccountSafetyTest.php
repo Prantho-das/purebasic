@@ -37,6 +37,32 @@ class StudentAccountSafetyTest extends TestCase
         $this->assertSame('New name', DB::table('students')->where('id', $me)->value('name'));
     }
 
+    public function test_saving_the_profile_keeps_the_students_batch()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111', 'batch_id' => 7]);
+
+        $this->signedIn($me)->post('/student/profile/update', ['name' => 'New name', 'email' => 'me@example.test', 'mobile' => '0171111111']);
+
+        $this->assertEquals(7, DB::table('students')->where('id', $me)->value('batch_id'));
+    }
+
+    public function test_the_old_dashboard_address_opens_the_profile()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
+
+        $this->signedIn($me)->get('/student/dashboard/' . $me)->assertRedirect('/student/profile/' . $me);
+        $this->signedIn($me)->get('/student/dashboard/999999')->assertRedirect('/student/profile/' . $me);
+    }
+
+    public function test_a_student_cannot_open_someone_elses_exam_answers()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
+        $other = $this->student(['email' => 'other@example.test', 'mobile' => '0172222222']);
+        $answer = DB::table('modeltest_answers')->insertGetId(['student_id' => $other, 'modeltest_id' => 1, 'action_status' => 1, 'created_at' => now()]);
+
+        $this->signedIn($me)->get('/seeAnswerResult/' . $answer)->assertNotFound();
+    }
+
     public function test_a_login_name_used_by_another_account_is_refused()
     {
         $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);

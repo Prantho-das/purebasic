@@ -267,82 +267,16 @@ class WebsiteController extends Controller
 
 
 
+    /**
+     * Old dashboard address. The student dashboard is /student/profile/{id} now,
+     * so send the student to their own profile page.
+     */
     public function index($id)
     {
-        $studentId = session()->get('id');
-
-        // Enrolled courses (3-per-row chunks for the template loop)
-        $courses = BatchStudent::where('student_id', $id)
-            ->with('course')
-            ->latest('updated_at')
-            ->get()
-            ->chunk(3);
-
-        // ── Lecture progress (per enrolled batch) ────────────────────────────
-        $lectureAnalytics = [];
-        $activeBatches = BatchStudent::where('student_id', $id)
-            ->where('enroll_status', 1)
-            ->pluck('batch_id');
-
-        foreach ($activeBatches as $bId) {
-            $rootBatch = Batchpackage::where('batch_id', $bId)->value('fild_7');
-            $lookupId  = ($rootBatch && $rootBatch !== 'null') ? (int)$rootBatch : $bId;
-
-            $totalLectures   = LectureBatch::where('membershipe_id', $lookupId)->count();
-            $watchedLectures = DB::table('watch_count')
-                ->where('user_id', $studentId)
-                ->where('batch_id', $bId)
-                ->count();
-
-            $lectureAnalytics[] = [
-                'title'    => Batchpackage::where('batch_id', $bId)->value('title') ?? 'Course',
-                'total'    => $totalLectures,
-                'watched'  => min($watchedLectures, $totalLectures),
-                'pct'      => $totalLectures > 0 ? round(min($watchedLectures, $totalLectures) / $totalLectures * 100) : 0,
-            ];
+        if (!session()->has('id')) {
+            return redirect('/student/login');
         }
-
-        // ── Exam analytics ────────────────────────────────────────────────────
-        $examResults = Modeltest_answer::where('student_id', $studentId)
-            ->where('action_status', 1)
-            ->with('modeltest')
-            ->latest('id')
-            ->get();
-
-        $totalCorrect    = (int) $examResults->sum('right_answers');
-        $totalWrong      = (int) $examResults->sum('wrong_answers');
-        $totalUnanswered = (int) $examResults->sum('unanswered_questions');
-        $attempted       = $examResults->count();
-        $avgScore        = 0;
-
-        if ($attempted > 0) {
-            $scores = $examResults->map(function ($r) {
-                return $r->total_questions > 0
-                    ? round($r->right_answers / $r->total_questions * 100, 1)
-                    : 0;
-            });
-            $avgScore = round($scores->avg(), 1);
-        }
-
-        $perExam = $examResults->take(10)->map(function ($r) {
-            return [
-                'name'  => optional($r->modeltest)->name ?? 'Exam #' . $r->modeltest_id,
-                'score' => $r->total_questions > 0
-                    ? round($r->right_answers / $r->total_questions * 100, 1)
-                    : 0,
-            ];
-        })->values()->toArray();
-
-        $examAnalytics = compact(
-            'attempted',
-            'totalCorrect',
-            'totalWrong',
-            'totalUnanswered',
-            'avgScore',
-            'perExam'
-        );
-
-        return view('user.dashboard', compact('courses', 'lectureAnalytics', 'examAnalytics'));
+        return redirect('/student/profile/' . session()->get('id'));
     }
 
     public function subjects($batch_id)
@@ -1525,7 +1459,8 @@ class WebsiteController extends Controller
 
     public function seeAnswerResult($answer_id)
     {
-        $modelTestAnswer = Modeltest_answer::where('id', $answer_id)->get()->first();
+        // Only the student who took the exam may see their answers
+        $modelTestAnswer = Modeltest_answer::where('id', $answer_id)->where('student_id', Session::get('id'))->first() ?? abort(404);
         $modelTest = Modeltest::find($modelTestAnswer->modeltest_id) ?? abort(404);
         $answeredOptions =  Modeltest_answer_detail::where('modeltest_answer_id', $answer_id)->pluck('answered_option_id')->toArray();
 
@@ -1939,9 +1874,12 @@ class WebsiteController extends Controller
 
         // ── Lecture progress per active batch ─────────────────────────────
         $lectureAnalytics = [];
+        // Only courses still running: an expired course has no progress to follow
         $activeBatches = BatchStudent::where('student_id', $id)
             ->where('enroll_status', 1)
-            ->pluck('batch_id');
+            ->where('subscription_end', '>=', date('Y-m-d'))
+            ->pluck('batch_id')
+            ->unique();
 
         $chapterAnalytics = [];
 
@@ -1954,7 +1892,8 @@ class WebsiteController extends Controller
             $watchedLectures = DB::table('watch_count')
                 ->where('user_id', $id)
                 ->where('batch_id', $bId)
-                ->count();
+                ->distinct()
+                ->count('lecture_id');
 
             $progressSummary = DB::table('watch_progress')
                 ->where('user_id', $id)
@@ -2039,23 +1978,25 @@ class WebsiteController extends Controller
         $totalUnanswered = (int) $examResults->sum('unanswered_questions');
         $avgScore        = 0;
 
+        // Score = marks as a share of the exam's total marks (the figure the exam saves as
+        // "percentage"); right/total questions overcounts, since an MCQ counts each sub-answer.
+        // Capped at 100 because some exams have their total marks set too low.
+        $scoreOf = function ($r) {
+            if ($r->percentage !== null) {
+                return round(min(100, (float) $r->percentage), 1);
+            }
+            $total = $r->modeltest ? (float) $r->modeltest->exam_in_minutes : 0;
+            return $total > 0 ? round(min(100, (float) $r->point / $total * 100), 1) : 0;
+        };
+
         if ($attempted > 0) {
-            $avgScore = round(
-                $examResults->map(function ($r) {
-                    return $r->total_questions > 0
-                        ? ($r->right_answers / $r->total_questions * 100)
-                        : 0;
-                })->avg(),
-                1
-            );
+            $avgScore = round($examResults->map($scoreOf)->avg(), 1);
         }
 
-        $perExam = $examResults->take(10)->map(function ($r) {
+        $perExam = $examResults->take(10)->map(function ($r) use ($scoreOf) {
             return [
                 'name'  => optional($r->modeltest)->name ?? 'Exam #' . $r->modeltest_id,
-                'score' => $r->total_questions > 0
-                    ? round($r->right_answers / $r->total_questions * 100, 1)
-                    : 0,
+                'score' => $scoreOf($r),
             ];
         })->values()->toArray();
 

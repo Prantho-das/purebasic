@@ -410,7 +410,10 @@ class StudentController extends Controller
         $data['position'] = $request->position;
         $data['qualification'] = $request->qualification;
         $data['BMDC'] = $request->BMDC;
-        $data['batch_id'] = $request->group;
+        // The profile form has no group field: setting batch_id from it blanked the student's batch on every save
+        if ($request->filled('group')) {
+            $data['batch_id'] = $request->group;
+        }
         $data['medical'] = $request->medical;
         $data['batch'] = $request->batch;
         $data['sessionn'] = $request->sessionn;

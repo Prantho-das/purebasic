@@ -43,7 +43,7 @@
             </ul>
             <div class="pbh-nav-actions">
                 @if ($student)
-                    <a href="{{ url('/student/dashboard/' . $student->id) }}" class="pbh-btn pbh-btn-ghost">{{ \Illuminate\Support\Str::words($student->name, 1, '') }} · My account</a>
+                    <a href="{{ url('/student/profile/' . $student->id) }}" class="pbh-btn pbh-btn-ghost">{{ \Illuminate\Support\Str::words($student->name, 1, '') }} · My account</a>
                     <a href="{{ url('/student/logout') }}" class="pbh-btn pbh-btn-ghost">Log out</a>
                 @else
                     <a href="{{ url('/student/login') }}" class="pbh-btn pbh-btn-ghost">Student login</a>
