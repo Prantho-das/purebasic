@@ -71,7 +71,7 @@ class StudentController extends Controller
             // // return $otp;
         } else {
             Mail::send('website.mail.otp', ['otp' => $data['otp']], function ($mail) use ($request) {
-                $mail->from('mail.purebasic.com.bd');
+                $mail->from(config('mail.from.address'), config('mail.from.name'));
                 $mail->to($request->email)->subject('Purebasic Registration OTP!');
             });
         }
@@ -340,7 +340,7 @@ class StudentController extends Controller
                 $otp->otp($student);
             } else {
                 Mail::send('website.mail.otp', ['otp' => $registrationData['otp']], function ($mail) use ($request) {
-                    $mail->from('mail.purebasic.com.bd');
+                    $mail->from(config('mail.from.address'), config('mail.from.name'));
                     $mail->to($request->email)->subject('Purebasic Registration OTP!');
                 });
             }
