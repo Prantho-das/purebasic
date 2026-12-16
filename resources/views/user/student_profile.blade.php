@@ -291,11 +291,19 @@
                                         @foreach ($courses as $chunk)
                                             @foreach ($chunk as $course)
                                                 @if (!empty($course->course) && $shownCount < 2)
-                                                    @php $shownCount++; @endphp
+                                                    @php
+                                                        $shownCount++;
+                                                        $ovEnd = substr((string) $course->subscription_end, 0, 10);
+                                                        $ovExpired = $course->enroll_status == 1 && (int) $ovEnd > 0 && $ovEnd < date('Y-m-d');
+                                                    @endphp
                                                     <div class="enrolled-course-item">
                                                         <div class="d-flex justify-content-between align-items-start">
                                                             <p class="course-title">{{ $course->course->plan }}</p>
-                                                            @if ($course->enroll_status == 1)
+                                                            @if ($ovExpired)
+                                                                <span class="profile-status-badge badge-inactive"
+                                                                    style="flex-shrink:0;margin-left:8px"><span
+                                                                        class="dot"></span> Expired</span>
+                                                            @elseif ($course->enroll_status == 1)
                                                                 <span class="profile-status-badge badge-active"
                                                                     style="flex-shrink:0;margin-left:8px"><span
                                                                         class="dot"></span> Active</span>
@@ -511,11 +519,14 @@
                                                 $remaining = 0;
                                                 $totalDays = 365;
                                                 $usedPct = 0;
+                                                $expired = false;
 
                                                 if ($course->enroll_status == 1 && $endNum > 0) {
                                                     $end = new DateTime($endStr);
                                                     $current = new DateTime(date('Y-m-d'));
-                                                    $remaining = (int) $end->diff($current)->format('%a');
+                                                    // Signed: negative once the end date has passed
+                                                    $remaining = (int) $current->diff($end)->format('%r%a');
+                                                    $expired = $remaining < 0;
                                                     $usedPct = max(
                                                         0,
                                                         min(100, round((($totalDays - $remaining) / $totalDays) * 100)),
@@ -533,7 +544,11 @@
                                             <div class="enrolled-course-item">
                                                 <div class="d-flex justify-content-between align-items-start mb-1">
                                                     <p class="course-title">{{ $course->course->plan }}</p>
-                                                    @if ($course->enroll_status == 1)
+                                                    @if ($expired)
+                                                        <span class="profile-status-badge badge-inactive"
+                                                            style="margin-left:8px;flex-shrink:0"><span
+                                                                class="dot"></span> Expired</span>
+                                                    @elseif ($course->enroll_status == 1)
                                                         <span class="profile-status-badge badge-active"
                                                             style="margin-left:8px;flex-shrink:0"><span
                                                                 class="dot"></span> Active</span>
@@ -557,7 +572,11 @@
                                                         Paid: {{ number_format($course->paid) }}</span>
                                                 </div>
 
-                                                @if ($course->enroll_status == 1 && $endNum > 0)
+                                                @if ($expired)
+                                                    <div class="course-meta-row">
+                                                        <span>Ended: {{ $endStr }}</span>
+                                                    </div>
+                                                @elseif ($course->enroll_status == 1 && $endNum > 0)
                                                     <div class="course-subscription-bar">
                                                         <div class="sub-bar-fill" style="width: {{ $usedPct }}%">
                                                         </div>
@@ -565,8 +584,7 @@
                                                     <div class="course-meta-row">
                                                         <span>Ends: {{ $endStr }}</span>
                                                         <span
-                                                            class="days-remaining {{ $daysClass }}">{{ $remaining }}d
-                                                            left</span>
+                                                            class="days-remaining {{ $daysClass }}">{{ $remaining === 0 ? 'Ends today' : $remaining . 'd left' }}</span>
                                                     </div>
                                                     <div class="course-actions">
                                                         <a href="{{ url('batch/' . $course->batch_id . '/subjects') }}"
