@@ -1258,6 +1258,7 @@ License: You must have a valid license purchased only from themeforest(the above
 @stack('script')
 @yield('script')
 <!--end::Global Theme Bundle-->
+@include('inc.mobile-nav')
 </body>
 <!--end::Body-->
 </html>

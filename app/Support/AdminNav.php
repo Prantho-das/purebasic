@@ -46,7 +46,7 @@ class AdminNav
             ]],
             ['label' => 'Website', 'items' => [
                 ['title' => 'Website content', 'perm' => 'website', 'icon' => 'fa-globe', 'url' => url('/admin/cms'),
-                    'match' => ['admin/cms*', 'admin/sections*', 'admin/menus*', 'admin/pages*', 'admin/messages*', 'admin/*mentor*', 'admin/*review*', 'admin/locations*', 'admin/social-media*', 'admin/site-settings*', 'admin/subscribers*']],
+                    'match' => ['admin/cms*', 'admin/sections*', 'admin/menus*', 'admin/mobile-nav*', 'admin/pages*', 'admin/messages*', 'admin/*mentor*', 'admin/*review*', 'admin/locations*', 'admin/social-media*', 'admin/site-settings*', 'admin/subscribers*']],
                 ['title' => 'Notices', 'perm' => 'notices', 'icon' => 'fa-bullhorn', 'url' => url('/admin/all/notice'), 'match' => ['admin/*/notice*']],
                 ['title' => 'Banners', 'perm' => 'banners', 'icon' => 'fa-image', 'url' => url('/admin/banner'), 'match' => ['admin/banner*']],
                 ['title' => 'Books', 'perm' => 'books', 'icon' => 'fa-book-open', 'url' => url('/admin/all/books'), 'match' => ['admin/*/book*']],

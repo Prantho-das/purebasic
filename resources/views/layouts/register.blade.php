@@ -64,6 +64,7 @@ swal({
 @endif
 </script>
 
+@include('inc.mobile-nav')
 </body>
 
 </html>

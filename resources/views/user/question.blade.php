@@ -1,4 +1,5 @@
 @extends('layouts.register')
+@section('hide_mobile_nav', '1')
 @section('content')
 
 @php

@@ -207,6 +207,7 @@
     </script>
     @yield('down_jquery')
     @stack('js')
+@include('inc.mobile-nav')
 </body>
 
 </html>

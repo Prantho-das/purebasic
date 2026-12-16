@@ -1,0 +1,80 @@
+/* Floating bottom bar on phones (resources/views/inc/mobile-nav.blade.php). Self-contained: every public layout loads different CSS. */
+.pbmn, .pbmn-spacer { display: none; }
+
+@media (max-width: 767.98px) {
+    .pbmn-spacer { display: block; height: calc(88px + env(safe-area-inset-bottom, 0px)); }
+
+    .pbmn {
+        display: block;
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        z-index: 1040;
+        max-width: 520px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, .94);
+        -webkit-backdrop-filter: saturate(180%) blur(14px);
+        backdrop-filter: saturate(180%) blur(14px);
+        border: 1px solid rgba(11, 31, 51, .08);
+        border-radius: 22px;
+        box-shadow: 0 12px 32px rgba(11, 31, 51, .16), 0 2px 6px rgba(11, 31, 51, .06);
+        font-family: inherit;
+        animation: pbmn-in .35s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    .pbmn__list { display: flex; margin: 0; padding: 6px; list-style: none; }
+    .pbmn__list > li { flex: 1 1 0; min-width: 0; margin: 0; padding: 0; list-style: none; }
+    .pbmn__list > li::before, .pbmn__list > li::marker { content: none; }
+
+    .pbmn__item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 54px;
+        padding: 4px 2px;
+        border-radius: 16px;
+        color: #5B6B7B;
+        text-decoration: none !important;
+        -webkit-tap-highlight-color: transparent;
+        transition: color .2s, transform .15s;
+    }
+    .pbmn__item:hover, .pbmn__item:focus { color: #0B1F33; text-decoration: none; }
+    .pbmn__item:active { transform: scale(.94); }
+    .pbmn__item:focus-visible { outline: 2px solid #0A6E6E; outline-offset: 1px; }
+
+    .pbmn__icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 30px;
+        border-radius: 999px;
+        transition: background-color .2s, color .2s;
+    }
+    .pbmn__icon svg { display: block; width: 22px; height: 22px; }
+    .pbmn__label {
+        max-width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: .01em;
+    }
+
+    .pbmn__item.is-current { color: #0A6E6E; }
+    .pbmn__item.is-current .pbmn__icon { background: #E6F2F1; }
+    .pbmn__item.is-current .pbmn__label { font-weight: 700; }
+}
+
+@media (max-width: 767.98px) and (prefers-reduced-motion: reduce) {
+    .pbmn { animation: none; }
+    .pbmn__item, .pbmn__icon { transition: none; }
+}
+
+@keyframes pbmn-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+@media print { .pbmn, .pbmn-spacer { display: none !important; } }
