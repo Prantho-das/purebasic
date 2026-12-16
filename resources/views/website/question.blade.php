@@ -1,4 +1,5 @@
 @extends('layouts.website')
+@section('hide_mobile_nav', '1')
 @section('content')
     <style type="text/css">
         .countdown {

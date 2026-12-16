@@ -43,6 +43,7 @@
     <script src="{{ asset('assets/js/home.js') }}?v={{ @filemtime(public_path('assets/js/home.js')) }}"></script>
 
     @yield('js')
+@include('inc.mobile-nav')
 </body>
 
 </html>
