@@ -472,7 +472,7 @@ class SectionController extends Controller
         'features'     => ['eyebrow' => 80],
         'cta_band'     => ['text' => 600],
         'steps'        => ['eyebrow' => 80],
-        'contact'      => ['eyebrow' => 80, 'map_title' => 80, 'map_note' => 160, 'map_link' => 1000],
+        'contact'      => ['eyebrow' => 80, 'map_title' => 80, 'map_note' => 160, 'map_link' => 1000, 'map_embed' => 4000],
     ];
 
     /** Builds ['settings' => [...], 'items' => [...]] for the new-design section types. */
@@ -491,6 +491,16 @@ class SectionController extends Controller
         foreach ($limits as $key => $max) {
             $value = trim((string) $request->input("s.$key", ''));
             $settings[$key] = substr($key, -5) === '_link' ? $this->safeLink($value) : $value;
+        }
+        // The map embed keeps only a checked Google Maps embed address, never the pasted HTML.
+        if (array_key_exists('map_embed', $settings) && $settings['map_embed'] !== '') {
+            $embed = \App\HomeSection::mapEmbedUrl($settings['map_embed']);
+            if ($embed === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    's.map_embed' => 'The map must come from Google Maps: open the place, choose Share → Embed a map → Copy HTML, and paste it here.',
+                ]);
+            }
+            $settings['map_embed'] = $embed;
         }
 
         $col = function ($name, $k) use ($request) {

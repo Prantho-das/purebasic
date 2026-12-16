@@ -214,6 +214,11 @@ html { scroll-behavior: smooth; }
 .pbh .pbh-map:hover { background: #D8ECEA; color: var(--teal-dark); }
 .pbh-map strong { font-size: 17px; }
 .pbh-map span { font-size: 14px; color: var(--muted); }
+.pbh .pbh-map--embed { position: relative; display: block; padding: 0; overflow: hidden; min-height: 340px; }
+.pbh .pbh-map--embed:hover { background: var(--teal-soft); }
+.pbh-map--embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.pbh .pbh-map__open { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--teal-dark); font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(15, 23, 42, .18); }
+.pbh .pbh-map__open:hover { background: var(--teal-dark); color: #fff; }
 
 /* Footer */
 .pbh-footer { background: var(--navy); color: var(--faint-text); padding: 40px 0 28px; font-size: 14px; }

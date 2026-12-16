@@ -81,6 +81,36 @@ class HomeSection extends Model
         return ($value === null || $value === '') ? $default : $value;
     }
 
+    /**
+     * A Google Maps embed URL from what an admin pasted: the "Embed a map" HTML (<iframe src="…">), an
+     * embed URL, or a plain maps link with ?q= (turned into an embed of that place). Only https Google
+     * Maps embed addresses pass, so the page never frames another site. Returns null when it is not one.
+     */
+    public static function mapEmbedUrl($value)
+    {
+        $value = trim((string) $value);
+        if ($value === '') return null;
+        if (stripos($value, '<iframe') !== false) {
+            if (!preg_match('/\ssrc\s*=\s*["\']([^"\']+)["\']/i', $value, $m)) return null;
+            $value = $m[1];
+        }
+        $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $parts = parse_url($value);
+        if (!$parts || strtolower($parts['scheme'] ?? '') !== 'https') return null;
+        if (!in_array(strtolower($parts['host'] ?? ''), ['www.google.com', 'google.com', 'maps.google.com'], true)) return null;
+        $path = $parts['path'] ?? '';
+        parse_str($parts['query'] ?? '', $query);
+
+        if (strpos($path, '/maps/embed') === 0) return $value;
+        if ($path === '/maps' || $path === '/maps/') {
+            if (($query['output'] ?? '') === 'embed') return $value;
+            if (!empty($query['q']) && is_string($query['q'])) {
+                return 'https://maps.google.com/maps?' . http_build_query(['q' => $query['q'], 'z' => 16, 'output' => 'embed']);
+            }
+        }
+        return null;
+    }
+
     public function getTypeInfoAttribute()
     {
         return self::TYPES[$this->section_type]
