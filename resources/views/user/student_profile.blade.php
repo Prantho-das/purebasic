@@ -932,7 +932,7 @@
                      PANEL: Exam History (latest results; all of them on /my_exam_history)
                 ───────────────────────────── --}}
                 <div class="tab-panel" id="panel-exams" style="display:none">
-                    <div class="profile-card">
+                    <div class="profile-card eh-card-open">
                         <div class="profile-card-header">
                             <div class="card-header-icon"><i class="fa-regular fa-file-lines"></i></div>
                             <h5>Exam History</h5>
@@ -944,7 +944,9 @@
                         </div>
                         <div class="profile-card-body">
                             @if (count($recentExams))
-                                <div class="eh-grid">
+                                @include('user.partials.exam_result_summary')
+                                <p class="eh-list-title">Latest results</p>
+                                <div class="eh-list">
                                     @foreach ($recentExams as $data)
                                         @include('user.partials.exam_result_card', ['data' => $data])
                                     @endforeach

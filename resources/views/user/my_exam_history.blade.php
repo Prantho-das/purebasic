@@ -36,7 +36,8 @@
                         </div>
                     </div>
                 @else
-                    <div class="eh-grid">
+                    @include('user.partials.exam_result_summary')
+                    <div class="eh-list">
                         @foreach ($point as $data)
                             @include('user.partials.exam_result_card', ['data' => $data])
                         @endforeach

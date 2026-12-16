@@ -29,6 +29,36 @@ class Modeltest_answer extends Model
     }
 
     /**
+     * Score as a share of the exam's total marks (kept in modeltests.exam_in_minutes):
+     * the saved percentage when there is one, else marks / total. Capped at 100 because
+     * some exams have their total marks set lower than their questions are worth.
+     */
+    public function scorePercent()
+    {
+        if ($this->percentage !== null) {
+            return round(min(100, (float) $this->percentage), 1);
+        }
+        $total = $this->modeltest ? (float) $this->modeltest->exam_in_minutes : 0;
+        return $total > 0 ? round(min(100, (float) $this->point / $total * 100), 1) : null;
+    }
+
+    /**
+     * Totals for a student's exam history: how many, average and best score, passed.
+     */
+    public static function summaryFor($studentId)
+    {
+        $results = static::resultsOf($studentId)->get();
+        $scores = $results->map(function ($r) { return $r->scorePercent(); })->filter(function ($s) { return $s !== null; });
+        return [
+            'count'  => $results->count(),
+            'avg'    => $scores->count() ? round($scores->avg(), 1) : null,
+            'best'   => $scores->count() ? $scores->max() : null,
+            'passed' => $results->where('pass_status', 'Passed')->count(),
+            'graded' => $results->whereIn('pass_status', ['Passed', 'Failed'])->count(),
+        ];
+    }
+
+    /**
      * A student's exam results, newest first, with their exam loaded.
      * A result is a submitted exam, or one the old system recorded (status 0 but with
      * questions). Status 0 with no questions is an exam that was only opened: no marks.
