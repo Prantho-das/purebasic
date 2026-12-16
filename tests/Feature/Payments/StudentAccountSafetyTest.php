@@ -63,6 +63,40 @@ class StudentAccountSafetyTest extends TestCase
         $this->signedIn($me)->get('/seeAnswerResult/' . $answer)->assertNotFound();
     }
 
+    public function test_exam_history_lists_only_results_of_the_signed_in_student()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
+        $exam = DB::table('modeltests')->insertGetId(['name' => 'Anatomy Mock', 'exam_pattern' => 'Regular Exam', 'exam_in_minutes' => 60, 'solve_shet' => 'null', 'status' => 1]);
+        $opened = DB::table('modeltests')->insertGetId(['name' => 'Opened Only', 'exam_pattern' => 'Regular exam', 'exam_in_minutes' => 100, 'solve_shet' => 'null', 'status' => 1]);
+        DB::table('modeltest_answers')->insert([
+            ['student_id' => $me, 'modeltest_id' => $exam, 'action_status' => 1, 'total_questions' => 30, 'point' => 28.4, 'point_1' => 10.25, 'created_at' => now()],
+            ['student_id' => $me, 'modeltest_id' => $opened, 'action_status' => 0, 'total_questions' => 0, 'point' => 0, 'point_1' => null, 'created_at' => now()],
+        ]);
+
+        $this->signedIn($me)->get('/my_exam_history/999999')->assertRedirect('/my_exam_history/' . $me);
+        $this->signedIn($me)->get('/my_exam_history/' . $me)
+            ->assertOk()
+            ->assertSee('Anatomy Mock')
+            ->assertSee('47.3%')                      // 28.4 of 60 marks
+            ->assertSee('/exam/point/list/fcps/' . $exam) // "Regular Exam" gets the regular merit lists
+            ->assertDontSee('Opened Only');
+    }
+
+    public function test_the_profile_has_an_exam_history_tab()
+    {
+        $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);
+        $exam = DB::table('modeltests')->insertGetId(['name' => 'Renal Exam', 'exam_pattern' => 'Lecture', 'exam_in_minutes' => 20, 'solve_shet' => 'null', 'status' => 1]);
+        $answer = DB::table('modeltest_answers')->insertGetId(['student_id' => $me, 'modeltest_id' => $exam, 'action_status' => 1, 'total_questions' => 10, 'point' => 15.2, 'created_at' => now()]);
+
+        $this->signedIn($me)->get('/student/profile/' . $me)
+            ->assertOk()
+            ->assertSee('data-tab="exams"', false)
+            ->assertSee('Renal Exam')
+            ->assertSee('76%')                                  // 15.2 of 20 marks
+            ->assertSee('/seeAnswerResult/' . $answer)
+            ->assertSee('/exam/point/list/' . $exam);
+    }
+
     public function test_a_login_name_used_by_another_account_is_refused()
     {
         $me = $this->student(['email' => 'me@example.test', 'mobile' => '0171111111']);

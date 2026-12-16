@@ -80,6 +80,9 @@
                     <a href="#" class="profile-tab-item" data-tab="analytics">
                         <i class="fa-regular fa-chart-mixed"></i> Analytics
                     </a>
+                    <a href="#" class="profile-tab-item" data-tab="exams">
+                        <i class="fa-regular fa-file-lines"></i> Exam History
+                    </a>
                     <a href="#" class="profile-tab-item" data-tab="settings" id="tabSettings">
                         <i class="fa-regular fa-gear"></i> Settings
                     </a>
@@ -836,6 +839,49 @@
 
 
                 {{-- ─────────────────────────────
+                     PANEL: Exam History (latest results; all of them on /my_exam_history)
+                ───────────────────────────── --}}
+                <div class="tab-panel" id="panel-exams" style="display:none">
+                    <div class="profile-card">
+                        <div class="profile-card-header">
+                            <div class="card-header-icon"><i class="fa-regular fa-file-lines"></i></div>
+                            <h5>Exam History</h5>
+                            <span class="card-header-meta">{{ $examCount }} {{ \Illuminate\Support\Str::plural('exam', $examCount) }}</span>
+                            @if ($examCount > count($recentExams))
+                                <a href="{{ url('/my_exam_history/' . $profile->id) }}"
+                                    style="color:#02b3e4;font-weight:600;font-size:12px;margin-left:12px">View all →</a>
+                            @endif
+                        </div>
+                        <div class="profile-card-body">
+                            @if (count($recentExams))
+                                <div class="eh-grid">
+                                    @foreach ($recentExams as $data)
+                                        @include('user.partials.exam_result_card', ['data' => $data])
+                                    @endforeach
+                                </div>
+                                @if ($examCount > count($recentExams))
+                                    <div style="text-align:center;margin-top:18px">
+                                        <a href="{{ url('/my_exam_history/' . $profile->id) }}" class="course-action-btn btn-lecture"
+                                            style="padding:9px 18px;font-size:13px">
+                                            See all {{ $examCount }} exams <i class="fa-regular fa-arrow-right"></i>
+                                        </a>
+                                    </div>
+                                @endif
+                            @else
+                                <div style="text-align:center;padding:28px 10px">
+                                    <i class="fa-regular fa-file-pen" style="font-size:32px;color:#02b3e4"></i>
+                                    <p style="margin:10px 0 14px;color:#6c757d">No exam results yet. Your marks, solve sheets and merit lists will show here.</p>
+                                    <a href="{{ url('/exam/user/' . $profile->id) }}" class="course-action-btn btn-lecture"
+                                        style="padding:9px 18px;font-size:13px"><i class="fa-regular fa-file-pen"></i> Take an exam</a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                    @include('user.partials.exam_result_styles')
+                </div>{{-- /panel-exams --}}
+
+
+                {{-- ─────────────────────────────
                      PANEL: Settings / Edit Profile
                 ───────────────────────────── --}}
                 <div class="tab-panel" id="panel-settings" style="display:none">
@@ -1368,6 +1414,10 @@
             // If URL hash is #editPanel open settings tab
             if (window.location.hash === '#editPanel') {
                 showTab('settings');
+            }
+            // #exams opens the Exam History tab
+            if (window.location.hash === '#exams') {
+                showTab('exams');
             }
 
             // ──────────────────────────────────────────────
