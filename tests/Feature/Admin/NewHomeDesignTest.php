@@ -119,4 +119,48 @@ class NewHomeDesignTest extends TestCase
         $this->assertSame('star', $f->items[1]['icon']);   // unknown icon falls back
         $this->assertSame(2, $f->item_count);
     }
+
+    public function test_map_embed_accepts_google_maps_only()
+    {
+        $pb = 'https://www.google.com/maps/embed?pb=!1m18!1m12!3d23.77!2d90.35';
+        $this->assertSame($pb, HomeSection::mapEmbedUrl('<iframe src="' . $pb . '" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>'));
+        $this->assertSame($pb, HomeSection::mapEmbedUrl($pb));
+        $this->assertSame('https://maps.google.com/maps?q=23.776223%2C90.359124&z=16&output=embed',
+            HomeSection::mapEmbedUrl('https://www.google.com/maps?q=23.776223,90.359124'));
+        foreach (['<iframe src="https://evil.example/maps/embed"></iframe>', 'http://www.google.com/maps/embed?pb=1',
+                  'javascript:alert(1)', 'https://www.google.com.evil.example/maps/embed', 'https://www.google.com/search?q=x',
+                  '<iframe srcdoc="<script>alert(1)</script>"></iframe>'] as $bad) {
+            $this->assertNull(HomeSection::mapEmbedUrl($bad), $bad);
+        }
+    }
+
+    public function test_contact_section_saves_and_shows_the_embedded_map()
+    {
+        $this->actingAs($this->admin());
+        $s = $this->section('contact', 'Zz Talk to us', ['map_link' => 'https://www.google.com/maps?q=1,2'], []);
+        $this->get('/admin/sections/' . $s->id . '/data-input')->assertOk()->assertSee('Embedded map')->assertSee('id="map-frame"', false);
+
+        $pb = 'https://www.google.com/maps/embed?pb=!1m18!zz';
+        $post = function ($embed) use ($s) {
+            return $this->post('/admin/sections/' . $s->id . '/data-input', [
+                'section_title' => 'Zz Talk to us',
+                's' => ['map_link' => 'https://www.google.com/maps?q=1,2', 'map_embed' => $embed],
+                'row_label' => ['Email'], 'row_value' => ['a@b.c'], 'row_link' => ['mailto:a@b.c'],
+            ]);
+        };
+
+        $post('<iframe src="' . $pb . '" width="600"></iframe>')->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame($pb, $s->refresh()->setting('map_embed'));   // only the address is stored
+
+        $post('<iframe src="https://evil.example/x"></iframe>')->assertSessionHasErrors('s.map_embed');
+        $this->assertSame($pb, $s->refresh()->setting('map_embed'));   // refused, nothing changed
+
+        DB::table('home_sections')->where('id', '!=', $s->id)->update(['is_active' => 0]);
+        $this->get('/')->assertOk()->assertSee('pbh-map--embed', false)->assertSee('src="' . e($pb) . '"', false)
+            ->assertSee('class="pbh-map__open"', false);
+
+        $post('')->assertRedirect();
+        $this->assertSame('', $s->refresh()->setting('map_embed'));
+        $this->get('/')->assertDontSee('pbh-map--embed', false)->assertSee('Open in Google Maps');
+    }
 }
