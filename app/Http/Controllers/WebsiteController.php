@@ -2017,11 +2017,12 @@ class WebsiteController extends Controller
 
         // Exam History tab: the latest results, the full list is on /my_exam_history
         $recentExams = Modeltest_answer::resultsOf($id)->limit(10)->get();
-        $examCount = Modeltest_answer::resultsOf($id)->count();
+        $examSummary = Modeltest_answer::summaryFor($id);
+        $examCount = $examSummary['count'];
 
         $courseGroups = $this->profileCourseGroups($id, $lectureByBatch);
 
-        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount', 'courseGroups'));
+        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount', 'examSummary', 'courseGroups'));
     }
 
     /**
@@ -2234,8 +2235,9 @@ class WebsiteController extends Controller
         }
 
         $point = Modeltest_answer::resultsOf($studentId)->paginate(50);
+        $examSummary = Modeltest_answer::summaryFor($studentId);
 
-        return view('user.my_exam_history', compact('point', 'studentId'));
+        return view('user.my_exam_history', compact('point', 'studentId', 'examSummary'));
     }
 
     public function my_quiz_history()
