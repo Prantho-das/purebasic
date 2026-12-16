@@ -2009,7 +2009,11 @@ class WebsiteController extends Controller
             'perExam'
         );
 
-        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics'));
+        // Exam History tab: the latest results, the full list is on /my_exam_history
+        $recentExams = Modeltest_answer::resultsOf($id)->limit(10)->get();
+        $examCount = Modeltest_answer::resultsOf($id)->count();
+
+        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount'));
     }
 
 
@@ -2135,11 +2139,20 @@ class WebsiteController extends Controller
 
 
 
-    public function my_exam_history()
+    /**
+     * The signed-in student's exam results, newest first. Always the signed-in student,
+     * whatever id is in the address.
+     */
+    public function my_exam_history($id = null)
     {
+        $studentId = (int) Session::get('id');
+        if ((int) $id !== $studentId) {
+            return redirect('/my_exam_history/' . $studentId);
+        }
 
-        $point = Modeltest_answer::where('student_id', Session::get('id'))->orderBy('created_at', 'desc')->paginate(100);
-        return view('user.my_exam_history', compact('point'));
+        $point = Modeltest_answer::resultsOf($studentId)->paginate(50);
+
+        return view('user.my_exam_history', compact('point', 'studentId'));
     }
 
     public function my_quiz_history()
