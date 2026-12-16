@@ -20,3 +20,4 @@ yarn-error.log
 /database/*.sql
 !/database/testing-schema.sql
 /public/__*.html
+purebasic_purebasic.sql
