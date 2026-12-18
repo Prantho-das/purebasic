@@ -180,18 +180,18 @@
             <div class="header-flex">
                 <div class="left-box">
                     <ul>
-                        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
+                        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
                             <li>
                                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
-                                    @if (count($headerMenu->children))
+                                    @if (count($headerMenu->visibleChildren))
                                         <i class="fa-regular fa-chevron-down"></i>
                                     @endif
 
                                 </a>
 
-                                @if (count($headerMenu->children))
+                                @if (count($headerMenu->visibleChildren))
                                     <ul class="sub-menu">
-                                        @foreach ($headerMenu->children ?? [] as $child)
+                                        @foreach ($headerMenu->visibleChildren ?? [] as $child)
                                             <li><a
                                                     href="{{ $child->url ?? '#' }}">{{ $child->name ?? 'Sub Item' }}</a>
                                             </li>
@@ -205,18 +205,18 @@
                 </div>
                 <div class="right-box">
                     <ul>
-                        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
+                        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
                             <li>
                                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
-                                    @if (count($headerMenu->children))
+                                    @if (count($headerMenu->visibleChildren))
                                         <i class="fa-regular fa-chevron-down"></i>
                                     @endif
 
                                 </a>
 
-                                @if (count($headerMenu->children))
+                                @if (count($headerMenu->visibleChildren))
                                     <ul class="sub-menu">
-                                        @foreach ($headerMenu->children ?? [] as $child)
+                                        @foreach ($headerMenu->visibleChildren ?? [] as $child)
                                             <li><a
                                                     href="{{ $child->url ?? '#' }}">{{ $child->name ?? 'Sub Item' }}</a>
                                             </li>
@@ -238,18 +238,18 @@
 <!-- Sidebar area start here -->
 <div id="targetElement" class="sidebar-area">
     <ul>
-        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
+        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
             <li>
                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
-                    @if (count($headerMenu->children))
+                    @if (count($headerMenu->visibleChildren))
                         <i class="fa-regular fa-chevron-down"></i>
                     @endif
 
                 </a>
 
-                @if (count($headerMenu->children))
+                @if (count($headerMenu->visibleChildren))
                     <ul class="sub-menu">
-                        @foreach ($headerMenu->children ?? [] as $child)
+                        @foreach ($headerMenu->visibleChildren ?? [] as $child)
                             <li><a href="{{ $child->url ?? '#' }}">{{ $child->name ?? 'Sub Item' }}</a>
                             </li>
                         @endforeach
@@ -257,18 +257,18 @@
                 @endif
             </li>
         @endforeach
-        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
+        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
             <li>
                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
-                    @if (count($headerMenu->children))
+                    @if (count($headerMenu->visibleChildren))
                         <i class="fa-regular fa-chevron-down"></i>
                     @endif
 
                 </a>
 
-                @if (count($headerMenu->children))
+                @if (count($headerMenu->visibleChildren))
                     <ul class="sub-menu">
-                        @foreach ($headerMenu->children ?? [] as $child)
+                        @foreach ($headerMenu->visibleChildren ?? [] as $child)
                             <li><a href="{{ $child->url ?? '#' }}">{{ $child->name ?? 'Sub Item' }}</a>
                             </li>
                         @endforeach

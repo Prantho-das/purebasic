@@ -2,7 +2,7 @@
 @php
     $siteName = get_business_setting('site_name') ?: 'Pure Basic';
     $logo = get_business_setting('site_logo');
-    $menu = \App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('children')->get();
+    $menu = \App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get();
     $sessionId = Session::get('id');
     $student = $sessionId ? \App\Student::where('id', $sessionId)->first() : null;
     $hasFinder = \App\HomeSection::where('is_active', 1)->where('section_type', 'batch_finder')->exists();
@@ -23,16 +23,16 @@
         <div class="pbh-nav-body" id="pbh-links">
             <ul class="pbh-links">
                 @foreach ($menu as $item)
-                    <li class="{{ count($item->children) ? 'has-sub' : '' }}">
+                    <li class="{{ count($item->visibleChildren) ? 'has-sub' : '' }}">
                         <a href="{{ $item->url ?: '#' }}">{{ $item->name }}</a>
-                        @if (count($item->children))
+                        @if (count($item->visibleChildren))
                             {{-- Phones and tablets only: opens the links below --}}
                             <button type="button" class="pbh-sub-btn" aria-expanded="false" aria-label="{{ $item->name }}: more links">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                             </button>
                             <div class="pbh-sub-wrap">
                                 <ul class="pbh-sub">
-                                    @foreach ($item->children as $child)
+                                    @foreach ($item->visibleChildren as $child)
                                         <li><a href="{{ $child->url ?: '#' }}">{{ $child->name }}</a></li>
                                     @endforeach
                                 </ul>
