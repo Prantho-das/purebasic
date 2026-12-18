@@ -77,9 +77,10 @@
                           data-confirm="Update the subscription to {{ $e->plan ?: 'this batch' }}?" data-confirm-label="Update">
                         @csrf
                         <input type="hidden" name="batch" value="{{ $e->batch_id }}">
+                        @php($runs = (int) $e->enroll_status === 1 && $e->subscription_end && \Carbon\Carbon::parse($e->subscription_end)->isFuture())
                         <div class="form-row">
                             <div class="form-group col-sm-6 col-lg-3">
-                                <label for="d-{{ $e->id }}">Days from today</label>
+                                <label for="d-{{ $e->id }}">Days</label>
                                 <input id="d-{{ $e->id }}" name="addition" type="number" min="1" max="3650" class="form-control" value="{{ old('batch') == $e->batch_id ? old('addition') : '' }}">
                             </div>
                             <div class="form-group col-sm-6 col-lg-3">
@@ -95,9 +96,22 @@
                                 <input id="r-{{ $e->id }}" name="reference" type="text" maxlength="255" class="form-control" value="{{ old('batch') == $e->batch_id ? old('reference') : '' }}">
                             </div>
                         </div>
+                        @if($runs)
+                            <fieldset class="form-group mb-2">
+                                <legend class="col-form-label pt-0" style="font-size:inherit">Count the days from</legend>
+                                <div class="custom-control custom-radio custom-control-inline">
+                                    <input type="radio" id="fe-{{ $e->id }}" name="from" value="end" class="custom-control-input" @if(old('batch') != $e->batch_id || old('from', 'end') === 'end') checked @endif>
+                                    <label class="custom-control-label" for="fe-{{ $e->id }}">The current end, {{ $day($e->subscription_end) }} <span class="text-muted">(renewal: no days lost)</span></label>
+                                </div>
+                                <div class="custom-control custom-radio custom-control-inline">
+                                    <input type="radio" id="ft-{{ $e->id }}" name="from" value="today" class="custom-control-input" @if(old('batch') == $e->batch_id && old('from') === 'today') checked @endif>
+                                    <label class="custom-control-label" for="ft-{{ $e->id }}">Today <span class="text-muted">(to correct or shorten)</span></label>
+                                </div>
+                            </fieldset>
+                        @endif
                         <p class="form-text text-muted ad-sub__help">
-                            Days only: the subscription is activated and ends that many days from today.
-                            With a paid amount: a new period starts today, the enrolment's fee and paid amount are replaced,
+                            Days only: the subscription is activated and ends that many days after the chosen start{{ $runs ? '' : ' (today)' }}.
+                            With a paid amount: a new period of that many days is added, the enrolment's fee and paid amount are replaced,
                             and a line is added to the history above. A blank fee keeps the current one.
                         </p>
                         <button type="submit" class="btn btn-primary btn-sm">Update subscription</button>

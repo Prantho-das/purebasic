@@ -102,4 +102,23 @@ class EnrolmentAndArchiveTest extends TestCase
         $this->get('/admin/payment/user/999999999')->assertNotFound();
         $this->get('/admin')->assertStatus(200);
     }
+    public function test_manual_renewal_adds_days_after_a_running_subscription()
+    {
+        $s = $this->student(); $b = $this->batch();
+        $end = date('Y-m-d H:i:s', strtotime('+10 day'));
+        $e = $this->enrolment($s, $b, ['enroll_status' => 1, 'subscription_start' => '2026-01-01 00:00:00', 'subscription_end' => $end]);
+
+        $this->post("/admin/updateSubscription/user/$s/batch/$b", ['paid' => 900, 'addition' => 30])->assertRedirect("/admin/payment/user/$s");
+        $row = $this->row('batch_students', $e);
+        $this->assertSame(date('Y-m-d', strtotime($end . ' +30 day')), substr($row->subscription_end, 0, 10));   // 10 + 30 days
+        $this->assertSame('2026-01-01 00:00:00', $row->subscription_start);
+        $h = DB::table('batch_subscription_history')->where('student_id', $s)->first();
+        $this->assertSame(substr($end, 0, 10), substr($h->subscription_start, 0, 10));   // the period paid for
+
+        // "Count from today" sets (or shortens) the end from today
+        $this->post("/admin/updateSubscription/user/$s/batch/$b", ['addition' => 5, 'from' => 'today']);
+        $this->assertSame(date('Y-m-d', strtotime('+5 day')), substr($this->row('batch_students', $e)->subscription_end, 0, 10));
+
+        $this->post("/admin/updateSubscription/user/$s/batch/$b", ['addition' => 5, 'from' => 'yesterday'])->assertSessionHasErrors('from');
+    }
 }
