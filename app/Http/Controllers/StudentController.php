@@ -878,7 +878,8 @@ class StudentController extends Controller
         $current_date = date('Y-m-d H:i:s');
 
         /** enrol for batch and store payment data */
-        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->first();
+        // the latest enrolment: an older one may be an expired or rejected attempt
+        $has_enrolled = BatchStudent::where('student_id', session()->get('id'))->where('batch_id', $id)->latest('id')->first();
         // $has_enrolled =  BatchStudent::where('student_id',session()->get('id'))->where('batch_id',$id)->whereIn('enroll_status',[0,1])->whereRaw("'$current_date' between subscription_start and subscription_end")->first();
         // Not enrolled
         if (empty($has_enrolled)) {
@@ -896,7 +897,8 @@ class StudentController extends Controller
                 $joinOne->on('d.bd_batch_id', '=', 'm.id');
             })
             ->where('d.bd_batch_id', '=', $id)
-            ->select('d.bd_id', 'd.bd_batch_id', 'm.plan', 'd.bd_duration', 'd.bd_fee', 'd.information')
+            ->select('d.bd_id', 'd.bd_batch_id', 'm.plan', 'd.bd_duration', 'd.bd_fee', 'd.information', 'd.subscription_end')
+            ->orderBy('d.bd_fee')
             ->get();
 
         // BT Modification for selecting batch duration end
@@ -914,7 +916,8 @@ class StudentController extends Controller
 
         session::put('batchId', $batchId);
 
-        return view('website.membership', compact('batch_info', 'student', 'selectBatchDuration', 'userId', 'batchId'));
+        $enrolment = $has_enrolled;
+        return view('website.membership', compact('batch_info', 'student', 'selectBatchDuration', 'userId', 'batchId', 'enrolment'));
 
         // return view('website.membership_old', compact('batch_info', 'student', 'selectBatchDuration', 'userId', 'batchId'));
     }

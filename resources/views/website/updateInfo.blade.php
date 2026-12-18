@@ -133,58 +133,5 @@
         </div>
     </div>
 
-    <style>
-        .ui-page .profile-body { padding: 28px 0 48px; background: #f4f7fb; }
-        .ui-wrap { max-width: 620px; margin: 0 auto; }
-        .ui-back { display: inline-flex; align-items: center; gap: 8px; color: #4a5b6c; font-weight: 600; font-size: 14px; text-decoration: none; margin-bottom: 14px; }
-        .ui-back:hover { color: #0196c0; }
-
-        .ui-steps { display: flex; gap: 8px; list-style: none; margin: 0 0 16px; padding: 0; counter-reset: none; }
-        .ui-steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #fff; color: #8a97a5; font-size: 13px; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.05); }
-        .ui-steps li span { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #eef2f6; color: #6c7a89; font-size: 12px; }
-        .ui-steps li.is-done { color: #157347; }
-        .ui-steps li.is-done span { background: #d1f0df; color: #157347; }
-        .ui-steps li.is-current { color: #0b1f33; box-shadow: 0 0 0 2px #02b3e4; }
-        .ui-steps li.is-current span { background: #02b3e4; color: #fff; }
-
-        .ui-card { overflow: hidden; }
-        .ui-course { display: flex; align-items: center; gap: 14px; padding: 18px 22px; background: linear-gradient(135deg, #e8f8fd 0%, #f2fbfe 100%); border-bottom: 1px solid #e3eef3; }
-        .ui-course-icon { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; background: #fff; color: #0196c0; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 2px 8px rgba(2,179,228,.15); }
-        .ui-course-text { flex: 1; min-width: 0; }
-        .ui-course-text span, .ui-fee span { display: block; font-size: 12px; color: #6c7a89; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-        .ui-course-text strong { display: block; font-size: 16px; color: #0b1f33; line-height: 1.35; }
-        .ui-fee { text-align: right; }
-        .ui-fee strong { font-size: 18px; color: #0b1f33; white-space: nowrap; }
-
-        .ui-note { margin: 16px 22px 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; display: flex; gap: 8px; align-items: flex-start; }
-        .ui-note i { margin-top: 3px; }
-        .ui-note-ok { background: #e7f6ee; color: #146c43; }
-        .ui-note-warn { background: #fff6e0; color: #8a5a00; }
-
-        .ui-form { padding: 22px; }
-        .ui-title { font-size: 20px; font-weight: 700; color: #0b1f33; margin: 0 0 4px; }
-        .ui-sub { color: #6c7a89; font-size: 14px; margin: 0 0 20px; }
-        .ui-form .form-group { margin-bottom: 16px; }
-        .ui-form .form-label { display: block; margin-bottom: 6px; }
-        .ui-form .form-control { width: 100%; }
-        .ui-form .form-control.is-invalid { border-color: #dc3545; }
-        .ui-hint { display: block; margin-top: 5px; color: #8a97a5; font-size: 12.5px; }
-        .ui-hint-top { margin: -8px 0 16px; }
-        .ui-error { margin-top: 5px; color: #dc3545; font-size: 13px; font-weight: 500; }
-        .ui-optional { text-transform: none; font-weight: 500; color: #9aa6b2; letter-spacing: 0; }
-        .ui-input-icon { position: relative; }
-        .ui-input-icon i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #25d366; font-size: 18px; pointer-events: none; }
-        .ui-input-icon .form-control { padding-left: 42px; }
-        .ui-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-        .ui-submit { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 20px; font-size: 15px; margin-top: 6px; }
-
-        @media (max-width: 575.98px) {
-            .ui-page .profile-body { padding: 16px 0 32px; }
-            .ui-steps li { padding: 8px; font-size: 12px; gap: 6px; }
-            .ui-course { padding: 16px; flex-wrap: wrap; }
-            .ui-fee { text-align: left; width: 100%; padding-left: 60px; }
-            .ui-form { padding: 18px 16px; }
-            .ui-split { grid-template-columns: 1fr; }
-        }
-    </style>
+    @include('website.partials.enrol_styles')
 @endsection
