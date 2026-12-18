@@ -18,6 +18,7 @@ class CheckMembershipAndLogin
        // if (!$request->session()->exists('id') || !Paidmember::where('student_id',Session::get('id'))->where('is_approve',1)->first()) {
         if (!$request->session()->exists('id')) {
             // user value cannot be found in session
+            \App\Support\StudentIntended::remember($request);   // back here after login
             return redirect('/student/login');
         }
 
@@ -30,6 +31,7 @@ class CheckMembershipAndLogin
         {
 //            dd($student->api_token,$request->session()->get('api_token'));
             $request->session()->flush();
+            \App\Support\StudentIntended::remember($request);
             return redirect('/student/login');
         }
 
