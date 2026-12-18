@@ -852,9 +852,10 @@ class StudentController extends Controller
             return redirect('/home');
         }
 
-        $enrolledBatches = BatchStudent::where('student_id', $id)->with('course')->latest('updated_at')->get()->chunk(3);
-
-        return view('user.payment_history', compact('profile', 'enrolledBatches', 'id'));
+        // Payment history is a tab of the profile now. bKash sends students here after a failed or
+        // cancelled payment with a message, so keep it for the next page.
+        session()->reflash();
+        return redirect('/student/profile/' . $id . '#payments');
     }
 
     function paymentCompleted()

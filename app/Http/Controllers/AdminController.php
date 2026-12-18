@@ -242,9 +242,11 @@ class AdminController extends Controller
 
     /**
      * Offline payment / manual subscription from the student's payment page.
-     *  - Paid (+ days): starts a new subscription period from today for that many days, sets the
-     *    enrolment's fee and paid amount for the period and adds a history row (the ledger).
-     *  - Days only: moves the end date to today + days.
+     *  - Paid (+ days): adds a subscription period of that many days, sets the enrolment's fee and paid
+     *    amount for the period and adds a history row (the ledger).
+     *  - Days only: moves the end date to (start) + days.
+     *  The days count from the current end date while the subscription is still running (a renewal
+     *  loses no days), or from today when 'from' is 'today' or nothing is running.
      *  - Reference only: sets the reference on the enrolment and on its latest history row.
      * Works on the latest enrolment row (older duplicates are left alone), in one transaction.
      */
@@ -255,6 +257,7 @@ class AdminController extends Controller
             'fees' => 'nullable|numeric|min:0|max:10000000',
             'paid' => 'nullable|numeric|min:0|max:10000000',
             'reference' => 'nullable|string|max:255',
+            'from' => 'nullable|in:end,today',
         ], [
             'addition.required_with' => 'Enter the duration in days for this payment.',
         ]);
@@ -271,16 +274,23 @@ class AdminController extends Controller
                 ->latest('id')->lockForUpdate()->first();
             $before = $enrolment ? $enrolment->only(['fees', 'payable', 'paid', 'subscription_start', 'subscription_end', 'enroll_status', 'reference']) : null;
 
+            // Days count from the running subscription's end (no days lost on renewal), else from today.
+            $running = $enrolment && (int) $enrolment->enroll_status === 1 && !empty($enrolment->subscription_end)
+                && Carbon::parse($enrolment->subscription_end)->gt($now);
+            $extend = $running && $request->input('from', 'end') !== 'today';
+            $base = $extend ? Carbon::parse($enrolment->subscription_end) : $now->copy();
+            $accessStart = $extend && !empty($enrolment->subscription_start) ? $enrolment->subscription_start : $now->toDateTimeString();
+
             if (!is_null($request->paid)) {
                 $days = (int) $request->addition;
                 $fees = is_null($request->fees) ? ($enrolment ? $enrolment->fees : null) : $request->fees;
-                $end = $now->copy()->addDays($days)->toDateTimeString();
+                $end = $base->copy()->addDays($days)->toDateTimeString();
                 $bdId = DB::table('batch_duration')->where('bd_batch_id', $batchId)
                     ->where('bd_duration', $days)->where('bd_fee', $fees)->value('bd_id');
 
                 $values = [
                     'fees' => $fees, 'payable' => $fees, 'paid' => $request->paid,
-                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $end,
+                    'subscription_start' => $accessStart, 'subscription_end' => $end,
                     'enroll_status' => 1, 'status' => 1, 'bd_id' => $bdId,
                     'updated_at' => $now->toDateTimeString(), 'updated_by' => $adminId,
                 ];
@@ -297,13 +307,13 @@ class AdminController extends Controller
                 DB::table('batch_subscription_history')->insert([
                     'student_id' => $userId, 'batch_id' => $batchId, 'reference_id' => $request->reference,
                     'fees' => $fees, 'payable' => $fees, 'paid' => $request->paid,
-                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $end,
+                    'subscription_start' => $base->toDateTimeString(), 'subscription_end' => $end,
                     'enroll_status' => 1, 'status' => 1,
                     'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString(), 'created_by' => $adminId,
                 ]);
             } elseif (!is_null($request->addition) && $enrolment) {
                 DB::table('batch_students')->where('id', $enrolment->id)->update([
-                    'subscription_end' => $now->copy()->addDays((int) $request->addition)->toDateTimeString(),
+                    'subscription_end' => $base->copy()->addDays((int) $request->addition)->toDateTimeString(),
                     'enroll_status' => 1, 'status' => 1,
                     'updated_at' => $now->toDateTimeString(), 'updated_by' => $adminId,
                 ]);

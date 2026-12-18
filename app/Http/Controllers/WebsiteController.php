@@ -2021,8 +2021,9 @@ class WebsiteController extends Controller
         $examCount = $examSummary['count'];
 
         $courseGroups = $this->profileCourseGroups($id, $lectureByBatch);
+        $payments = \App\Support\StudentPayments::for($id);
 
-        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount', 'examSummary', 'courseGroups'));
+        return view('user.student_profile', compact('profile', 'courses', 'lectureAnalytics', 'chapterAnalytics', 'examAnalytics', 'recentExams', 'examCount', 'examSummary', 'courseGroups', 'payments'));
     }
 
     /**
