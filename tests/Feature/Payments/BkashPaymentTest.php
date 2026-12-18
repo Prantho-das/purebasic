@@ -98,4 +98,56 @@ class BkashPaymentTest extends TestCase
         $this->get('/bkash-callback?paymentID=PAY1&status=success')->assertSessionHas('error');
         $this->assertSame(0, DB::table('batch_subscription_history')->where('reference_id', 'TRX103')->count());
     }
+    private function payOnce($trx)
+    {
+        $this->fakeGateway(['payerReference' => $this->studentId . '_bdId_' . $this->durationId . '_3000', 'amount' => '3000', 'trxID' => $trx]);
+        $this->get('/bkash-callback?paymentID=PAY1&status=success')->assertRedirect('/payment_completed');
+        return $this->enrolments()->sortByDesc('id')->first();
+    }
+
+    public function test_renewing_early_adds_the_days_after_the_current_end()
+    {
+        \Carbon\Carbon::setTestNow('2026-12-18 10:00:00');
+        $this->enrolment($this->studentId, $this->batchId, ['enroll_status' => 1, 'enroll_at' => '2026-07-01 09:00:00',
+            'subscription_start' => '2026-07-01 09:00:00', 'subscription_end' => '2027-01-10 09:00:00']);
+
+        $row = $this->payOnce('TRX200');
+
+        $this->assertSame('2027-07-09 09:00:00', $row->subscription_end);       // 10 Jan + 180 days, not 18 Dec + 180
+        $this->assertSame('2026-07-01 09:00:00', $row->subscription_start);     // access began in July: kept
+        $this->assertSame('2026-07-01 09:00:00', $row->enroll_at);
+        $h = DB::table('batch_subscription_history')->where('reference_id', 'TRX200')->first();
+        $this->assertSame('2027-01-10 09:00:00', $h->subscription_start);       // the period paid for
+        $this->assertSame('2027-07-09 09:00:00', $h->subscription_end);
+        \Carbon\Carbon::setTestNow();
+    }
+
+    public function test_expired_or_new_access_starts_from_the_payment()
+    {
+        \Carbon\Carbon::setTestNow('2026-12-18 10:00:00');
+        $this->enrolment($this->studentId, $this->batchId, ['enroll_status' => 1, 'subscription_start' => '2026-01-01 00:00:00',
+            'subscription_end' => '2026-06-30 00:00:00']);
+        $row = $this->payOnce('TRX201');
+        $this->assertSame('2027-06-16 10:00:00', $row->subscription_end);
+        $this->assertSame('2026-12-18 10:00:00', $row->subscription_start);
+        \Carbon\Carbon::setTestNow();
+    }
+
+    public function test_pending_enrolment_with_a_future_end_is_not_treated_as_running()
+    {
+        \Carbon\Carbon::setTestNow('2026-12-18 10:00:00');
+        $this->enrolment($this->studentId, $this->batchId, ['enroll_status' => 0, 'subscription_end' => '2027-03-01 00:00:00']);
+        $this->assertSame('2027-06-16 10:00:00', $this->payOnce('TRX202')->subscription_end);
+        \Carbon\Carbon::setTestNow();
+    }
+
+    public function test_fixed_end_package_never_shortens_a_later_end()
+    {
+        $now = \Carbon\Carbon::parse('2026-12-18 10:00:00');
+        $fixed = (object) ['bd_duration' => 30, 'subscription_end' => '2027-02-01 00:00:00'];
+        $running = (object) ['enroll_status' => 1, 'subscription_start' => '2026-06-01 00:00:00', 'subscription_end' => '2027-05-01 00:00:00'];
+
+        $this->assertSame('2027-02-01 00:00:00', BkashController::paidPeriod(null, $fixed, $now)['end']);
+        $this->assertSame('2027-05-01 00:00:00', BkashController::paidPeriod($running, $fixed, $now)['end']);
+    }
 }

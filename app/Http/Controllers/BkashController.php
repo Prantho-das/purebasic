@@ -210,6 +210,44 @@ class BkashController extends Controller
      * the reference was built by createPayment on the server, the amount is what was really paid.
      * A transaction id is only ever used once, so replaying a callback changes nothing.
      */
+    /**
+     * The access a package payment buys. A student whose access is still running (a renewal) gets the new
+     * days added after their current end date, so paying early never loses days, and keeps their start date.
+     * A package with a fixed end date gives access until that date, but never shortens a later end.
+     * Returns start (of the period paid for), end, access_start (for the enrolment row) and renewal.
+     */
+    public static function paidPeriod($enrolment, $duration, Carbon $now)
+    {
+        $currentEnd = null;
+        if ($enrolment && (int) $enrolment->enroll_status === 1 && !empty($enrolment->subscription_end)) {
+            try {
+                $end = Carbon::parse($enrolment->subscription_end);
+                if ($end->gt($now)) {
+                    $currentEnd = $end;
+                }
+            } catch (\Exception $e) {
+                $currentEnd = null;
+            }
+        }
+
+        $from = $currentEnd ? $currentEnd->copy() : $now->copy();
+        if (!empty($duration->subscription_end)) {
+            $end = Carbon::parse($duration->subscription_end);
+            if ($currentEnd && $currentEnd->gt($end)) {
+                $end = $currentEnd->copy();
+            }
+        } else {
+            $end = $from->copy()->addDays((int) $duration->bd_duration);
+        }
+
+        return [
+            'start'        => $from->toDateTimeString(),
+            'end'          => $end->toDateTimeString(),
+            'access_start' => $currentEnd && !empty($enrolment->subscription_start) ? $enrolment->subscription_start : $now->toDateTimeString(),
+            'renewal'      => (bool) $currentEnd,
+        ];
+    }
+
     private function recordCompletedPayment(array $res)
     {
         $parts = explode('_', isset($res['payerReference']) ? $res['payerReference'] : '');
@@ -247,16 +285,22 @@ class BkashController extends Controller
 
             if ($type === 'bdId') {
                 $duration = DB::table('batch_duration')->where('bd_id', $itemId)->first();
-                $subscriptionEnd = isset($duration->subscription_end) ? $duration->subscription_end : Carbon::now()->addDays($duration->bd_duration);
+
+                // Latest enrolment row for this student and batch (older duplicates are left alone).
+                $enrolment = DB::table('batch_students')->where('student_id', $studentId)->where('batch_id', $duration->bd_batch_id)
+                    ->orderByDesc('id')->lockForUpdate()->first();
+                $period = self::paidPeriod($enrolment, $duration, $now);
+
                 $values = [
-                    'fees' => $duration->bd_fee, 'payable' => $duration->bd_fee, 'paid' => $paid, 'enroll_at' => $now->toDateTimeString(),
-                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $subscriptionEnd, 'enroll_status' => 1,
+                    'fees' => $duration->bd_fee, 'payable' => $duration->bd_fee, 'paid' => $paid,
+                    'enroll_at' => $period['renewal'] && !empty($enrolment->enroll_at) ? $enrolment->enroll_at : $now->toDateTimeString(),
+                    'subscription_start' => $period['access_start'], 'subscription_end' => $period['end'], 'enroll_status' => 1,
                     'status' => 1, 'bd_id' => $duration->bd_id, 'reference' => $trxId, 'updated_at' => $now->toDateTimeString(),
                     'updated_by' => $studentId,
                 ];
+                $subscriptionEnd = $period['end'];
 
-                // Latest enrolment row for this student and batch (older duplicates are left alone).
-                $enrolmentId = DB::table('batch_students')->where('student_id', $studentId)->where('batch_id', $duration->bd_batch_id)->max('id');
+                $enrolmentId = $enrolment ? $enrolment->id : null;
                 if ($enrolmentId) {
                     DB::table('batch_students')->where('id', $enrolmentId)->update($values);
                 } else {
@@ -268,7 +312,7 @@ class BkashController extends Controller
 
                 DB::table('batch_subscription_history')->insert(['student_id' => $studentId, 'reference_id' => $trxId, 'batch_id' => $duration->bd_batch_id,
                     'fees' => $duration->bd_fee, 'payable' => $duration->bd_fee, 'paid' => $paid,
-                    'subscription_start' => $now->toDateTimeString(), 'subscription_end' => $subscriptionEnd, 'enroll_status' => 1, 'status' => 1,
+                    'subscription_start' => $period['start'], 'subscription_end' => $subscriptionEnd, 'enroll_status' => 1, 'status' => 1,
                     'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString(), 'created_by' => $studentId]);
             } else {
                 DB::table('videos')->updateOrInsert(['user_id' => $studentId, 'clinical_case_id' => $itemId], ['user_id' => $studentId, 'clinical_case_id' => $itemId,
