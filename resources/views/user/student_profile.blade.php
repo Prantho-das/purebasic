@@ -83,6 +83,9 @@
                     <a href="#" class="profile-tab-item" data-tab="exams">
                         <i class="fa-regular fa-file-lines"></i> Exam History
                     </a>
+                    <a href="#" class="profile-tab-item" data-tab="payments">
+                        <i class="fa-regular fa-receipt"></i> Payments
+                    </a>
                     <a href="#" class="profile-tab-item" data-tab="settings" id="tabSettings">
                         <i class="fa-regular fa-gear"></i> Settings
                     </a>
@@ -972,6 +975,96 @@
                     @include('user.partials.exam_result_styles')
                 </div>{{-- /panel-exams --}}
 
+                {{-- ─────────────────────────────
+                     PANEL: Payment history (App\Support\StudentPayments)
+                ───────────────────────────── --}}
+                <div class="tab-panel" id="panel-payments" style="display:none">
+                    @php
+                        $taka = function ($v) { return '৳' . number_format($v, $v == floor($v) ? 0 : 2); };
+                        $payStates = ['paid' => ['Paid', 'ph-paid', 'fa-circle-check'], 'pending' => ['Awaiting approval', 'ph-pending', 'fa-clock'], 'rejected' => ['Not accepted', 'ph-rejected', 'fa-circle-xmark']];
+                    @endphp
+                    <div class="profile-card">
+                        <div class="profile-card-header">
+                            <div class="card-header-icon"><i class="fa-regular fa-receipt"></i></div>
+                            <h5>Payment History</h5>
+                            <span class="card-header-meta">{{ count($payments['rows']) }} {{ \Illuminate\Support\Str::plural('payment', count($payments['rows'])) }}</span>
+                        </div>
+                        <div class="profile-card-body">
+                            @if (count($payments['rows']))
+                                <div class="ph-summary">
+                                    <div class="ph-tile"><span>Total paid</span><strong>{{ $taka($payments['total']) }}</strong></div>
+                                    <div class="ph-tile"><span>Payments</span><strong>{{ $payments['count'] }}</strong></div>
+                                    <div class="ph-tile{{ $payments['pending'] ? ' is-warn' : '' }}"><span>Awaiting approval</span>
+                                        <strong>{{ $payments['pending'] ? $taka($payments['pending_amount']) : '—' }}</strong></div>
+                                </div>
+                                <ul class="ph-list">
+                                    @foreach ($payments['rows'] as $p)
+                                        @php($st = $payStates[$p['state']])
+                                        <li class="ph-row {{ $st[1] }}">
+                                            <span class="ph-icon"><i class="fa-regular {{ $st[2] }}"></i></span>
+                                            <div class="ph-main">
+                                                <strong class="ph-course">{{ $p['course'] }}</strong>
+                                                <span class="ph-meta">
+                                                    {{ $p['date'] ? \Carbon\Carbon::parse($p['date'])->format('j M Y') : '' }}
+                                                    · {{ $p['method'] }}
+                                                    @if ($p['reference'] !== '')· <span class="ph-ref" title="Transaction ID">{{ $p['reference'] }}</span>@endif
+                                                </span>
+                                                @if ($p['period'])
+                                                    <span class="ph-period"><i class="fa-regular fa-calendar"></i>
+                                                        Access {{ $p['period'][0] ? \Carbon\Carbon::parse($p['period'][0])->format('j M Y') . ' – ' : 'until ' }}{{ \Carbon\Carbon::parse($p['period'][1])->format('j M Y') }}</span>
+                                                @endif
+                                            </div>
+                                            <div class="ph-side">
+                                                <strong class="ph-amount">{{ $taka($p['amount']) }}</strong>
+                                                <span class="ph-badge">{{ $st[0] }}</span>
+                                            </div>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                                @if ($payments['pending'])
+                                    <p class="ph-note"><i class="fa-regular fa-circle-info"></i> Payments you send by bKash personal, Nagad, Rocket or bank are checked by our office, usually within a day.</p>
+                                @endif
+                            @else
+                                <div style="text-align:center;padding:28px 10px">
+                                    <i class="fa-regular fa-receipt" style="font-size:32px;color:#02b3e4"></i>
+                                    <p style="margin:10px 0 14px;color:#6c757d">No payments yet. When you pay for a course, the receipt shows here.</p>
+                                    <a href="{{ url('/batches') }}" class="course-action-btn btn-lecture" style="padding:9px 18px;font-size:13px"><i class="fa-regular fa-graduation-cap"></i> Browse courses</a>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                    <style>
+                        .ph-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+                        .ph-tile { background: #f6f9fc; border: 1px solid #e8eef4; border-radius: 12px; padding: 12px 14px; }
+                        .ph-tile span { display: block; font-size: 11.5px; font-weight: 600; color: #6c7a89; text-transform: uppercase; letter-spacing: .03em; }
+                        .ph-tile strong { display: block; font-size: 20px; color: #0b1f33; margin-top: 2px; }
+                        .ph-tile.is-warn { background: #fff8e6; border-color: #fde5a8; }
+                        .ph-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+                        .ph-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #e8eef4; border-radius: 12px; background: #fff; }
+                        .ph-icon { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+                        .ph-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+                        .ph-course { font-size: 14.5px; color: #0b1f33; line-height: 1.35; }
+                        .ph-meta { font-size: 12.5px; color: #6c7a89; }
+                        .ph-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #4a5b6c; word-break: break-all; }
+                        .ph-period { font-size: 12.5px; color: #4a5b6c; }
+                        .ph-period i { color: #8a97a5; margin-right: 3px; }
+                        .ph-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+                        .ph-amount { font-size: 16px; color: #0b1f33; white-space: nowrap; }
+                        .ph-badge { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+                        .ph-paid .ph-icon { background: #e7f6ee; color: #157347; } .ph-paid .ph-badge { background: #e7f6ee; color: #157347; }
+                        .ph-pending .ph-icon { background: #fff4d6; color: #a06a00; } .ph-pending .ph-badge { background: #fff4d6; color: #8a5a00; }
+                        .ph-rejected .ph-icon { background: #fdecec; color: #c0392b; } .ph-rejected .ph-badge { background: #fdecec; color: #b03a2e; }
+                        .ph-rejected .ph-amount { color: #8a97a5; text-decoration: line-through; }
+                        .ph-note { margin: 14px 0 0; font-size: 13px; color: #6c7a89; }
+                        @media (max-width: 575.98px) {
+                            .ph-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                            .ph-summary .ph-tile:first-child { grid-column: 1 / -1; }
+                            .ph-row { padding: 12px; gap: 10px; align-items: flex-start; }
+                            .ph-icon { width: 32px; height: 32px; flex-basis: 32px; font-size: 15px; }
+                        }
+                    </style>
+                </div>{{-- /panel-payments --}}
+
 
                 {{-- ─────────────────────────────
                      PANEL: Settings / Edit Profile
@@ -1528,6 +1621,9 @@
             // #exams opens the Exam History tab
             if (window.location.hash === '#exams') {
                 showTab('exams');
+            }
+            if (window.location.hash === '#payments') {
+                showTab('payments');
             }
 
             // ──────────────────────────────────────────────
