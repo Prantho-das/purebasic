@@ -55,7 +55,7 @@
                         </div>
 
                         @if ($activeUntil)
-                            <div class="ui-note ui-note-ok"><i class="fa-regular fa-circle-check"></i> You already have access until {{ $activeUntil->format('j M Y') }}.</div>
+                            <div class="ui-note ui-note-ok"><i class="fa-regular fa-circle-check"></i> You already have access until {{ $activeUntil->format('j M Y') }}. A new package adds its time after that date, so you lose no days by renewing early.</div>
                         @endif
 
                         @if ($payable->isEmpty())
