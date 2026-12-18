@@ -156,11 +156,11 @@ class StudentController extends Controller
                 $student->student_id = $this->generateStudentID($student->id);
                 $student->save();
                 // session()->flash('success', 'Successfully registered please enroll your desired course');
-                return redirect('/home');
+                return redirect(\App\Support\StudentIntended::pull('/home'));   // e.g. back to the Enroll they clicked
             } else {
                 // session()->flash('success', 'Successfully login, You can enroll your desired course');
 
-                return redirect('/home');
+                return redirect(\App\Support\StudentIntended::pull('/home'));   // e.g. back to the Enroll they clicked
 
                 // return redirect('/student/profile/'.session()->get('id'));
             }
@@ -442,8 +442,7 @@ class StudentController extends Controller
     {
         /** Check is user loign or not, if not login redirect to registration */
         if (!session::has('id')) {
-            $url = "/student/batch/{{$id}}/enroll";
-            session::put('url.intended', $url);
+            \App\Support\StudentIntended::remember(request());
             return redirect('student/login');
         }
 
@@ -513,74 +512,109 @@ class StudentController extends Controller
         return redirect('/updateInfo/' . session()->get('id') . '/batch/' . $id);
     }
 
+    /**
+     * "Your details" step between Enroll and payment (/updateInfo/{student}/batch/{batch}), also used
+     * before a clinical case (/updateInfo/{student}/case/{case}). Asks only for what the account is
+     * missing, plus WhatsApp (and a courier address when the batch sends lecture notes).
+     * Only the logged-in student's own account: the student id in the address is checked.
+     */
     public function updateInfo($userId, $type, $id)
     {
-        $student = Student::where('status', 1)->where('id', $userId)->first();
+        if ((int) session()->get('id') !== (int) $userId) {
+            return redirect('/updateInfo/' . session()->get('id') . '/' . $type . '/' . $id);
+        }
+        abort_unless(in_array($type, ['batch', 'case'], true), 404);
 
-        if (!empty($student->password) && $type == 'case') {
+        $student = Student::where('status', 1)->where('id', $userId)->first() ?? abort(404);
+
+        if ($type == 'case') {
             $clinical_case = LectureSheet::where('id', $id)->where('status', 1)->first() ?? abort(404);
-
-            return view('website.case_subscription', compact('clinical_case', 'userId'));
+            if (!empty($student->password)) {
+                return view('website.case_subscription', compact('clinical_case', 'userId'));
+            }
+            $batch = null;
+            $courier = 0;
+            $title = $clinical_case->title ?? 'Clinical case';
+        } else {
+            $batch = Membership::where('id', $id)->first() ?? abort(404);
+            $courier = (int) $batch->courier;
+            $title = $batch->plan;
         }
 
-        $courier = Membership::where('id', $id)->value('courier');
+        $enrolment = $type == 'batch'
+            ? BatchStudent::where('student_id', $userId)->where('batch_id', $id)->latest('id')->first()
+            : null;
 
-        return view('website.updateInfo', compact('student', 'userId', 'type', 'id', 'courier'));
+        return view('website.updateInfo', compact('student', 'userId', 'type', 'id', 'courier', 'batch', 'title', 'enrolment'));
     }
 
     public function postUpdateInfo($userId, $type, $id, Request $request)
     {
-        if (!is_null($request->name)) {
-            DB::table('students')->where('id', $userId)->update([
-                'name' => $request->name
-            ]);
+        if ((int) session()->get('id') !== (int) $userId) {
+            session()->flash('error', 'Unauthorized access');
+            return redirect('/student/profile/' . session()->get('id'));
         }
-        if (!is_null($request->phone_number)) {
-            DB::table('students')->where('id', $userId)->update([
-                'mobile' => $request->phone_number
-            ]);
+        abort_unless(in_array($type, ['batch', 'case'], true), 404);
+
+        $student = Student::where('status', 1)->where('id', $userId)->first() ?? abort(404);
+        $courier = $type == 'batch' ? (int) (Membership::where('id', $id)->value('courier') ?? abort(404)) : 0;
+        if ($type == 'case') {
+            LectureSheet::where('id', $id)->where('status', 1)->first() ?? abort(404);
         }
 
-        if (!is_null($request->email)) {
-            DB::table('students')->where('id', $userId)->update([
-                'email' => $request->email
-            ]);
+        // Fields the account already has are not asked for and cannot be changed here
+        // (phone and e-mail are the login: they change on the profile page).
+        $rules = ['whatsapp_number' => ['required', 'string', 'regex:/^\+?[0-9][0-9 \-]{5,19}$/']];
+        if (empty($student->name)) {
+            $rules['name'] = 'required|string|max:255';
+        }
+        if (empty($student->mobile)) {
+            $rules['phone_number'] = ['required', 'string', 'regex:/^\+?[0-9][0-9 \-]{5,19}$/', 'unique:students,mobile,' . $student->id];
+        }
+        if (empty($student->email)) {
+            $rules['email'] = 'required|email|max:255|unique:students,email,' . $student->id;
+        }
+        if (empty($student->password)) {
+            $rules['password'] = 'required|string|min:6|max:100|confirmed';
+        }
+        if ($courier == 1) {
+            $rules['address'] = 'nullable|string|max:500';
         }
 
-        if (!is_null($request->password)) {
-            DB::table('students')->where('id', $userId)->update([
-                'password' => StudentPassword::make($request->password)
-            ]);
-        }
+        $data = $request->validate($rules, [
+            'whatsapp_number.required' => 'Please enter your WhatsApp number.',
+            'whatsapp_number.regex'    => 'Enter a WhatsApp number with digits only, for example 01712345678 or +8801712345678.',
+            'phone_number.regex'       => 'Enter a phone number with digits only, for example 01712345678.',
+            'phone_number.unique'      => 'This phone number is already used by another account. Log in with it or use a different number.',
+            'email.unique'             => 'This e-mail address is already used by another account.',
+            'password.min'             => 'The password must be at least 6 characters.',
+            'password.confirmed'       => 'The two passwords do not match.',
+        ]);
 
-        if (!is_null($request->address)) {
-            DB::table('students')->where('id', $userId)->update([
-                'address' => $request->address
-            ]);
-        }
+        $update = ['whatsapp_number' => trim($data['whatsapp_number'])];
+        if (isset($data['name'])) $update['name'] = trim($data['name']);
+        if (isset($data['phone_number'])) $update['mobile'] = preg_replace('/[ \-]/', '', $data['phone_number']);
+        if (isset($data['email'])) $update['email'] = trim($data['email']);
+        if (isset($data['password'])) $update['password'] = StudentPassword::make($data['password']);
+        if ($courier == 1 && trim((string) ($data['address'] ?? '')) !== '') $update['address'] = trim($data['address']);
 
-        if (!is_null($request->whatsapp_number)) {
-            DB::table('students')->where('id', $userId)->update([
-                'whatsapp_number' => $request->whatsapp_number
-            ]);
+        DB::table('students')->where('id', $userId)->update($update);
+        if (isset($update['name'])) {
+            Session::put('name', $update['name']);
         }
 
         if ($type == 'batch') {
             return redirect('/payment/' . $id);
         }
-        if ($type == 'case') {
-            $clinical_case = LectureSheet::where('id', $id)->where('status', 1)->first() ?? abort(404);
-
-            return view('website.case_subscription', compact('clinical_case', 'userId'));
-        }
+        $clinical_case = LectureSheet::where('id', $id)->where('status', 1)->first();
+        return view('website.case_subscription', compact('clinical_case', 'userId'));
     }
 
     public function old_batchEnroll($id)
     {
         /** Check is user loign or not, if not login redirect to registration */
         if (!session::has('id')) {
-            $url = "/student/batch/{{$id}}/enroll";
-            session::put('url.intended', $url);
+            \App\Support\StudentIntended::remember(request());
             return redirect('student/login');
         }
 
@@ -653,8 +687,7 @@ class StudentController extends Controller
     {
         /** Check is user loign or not, if not login redirect to registration */
         if (!session::has('id')) {
-            $url = "/student/batch/{{$id}}/enroll";
-            session::put('url.intended', $url);
+            \App\Support\StudentIntended::remember(request());
             return redirect('student/login');
         }
 
