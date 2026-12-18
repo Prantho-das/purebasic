@@ -30,6 +30,12 @@ class Menu extends Model
         return $this->hasMany(Menu::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    /** Sub-items shown on the website: switched-off ones are left out (the admin list uses children). */
+    public function visibleChildren()
+    {
+        return $this->children()->where('is_active', true);
+    }
+
     public function allChildren()
     {
         return $this->children()->with('allChildren');

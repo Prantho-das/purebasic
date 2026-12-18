@@ -72,13 +72,13 @@
                             }
                         }
                     </style>
-                    @foreach (\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('children')->get() as $headerMenu)
+                    @foreach (\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
                         <div class="col-lg-2 col-md-6">
                             <div class="f-item link">
                                 <h4 class="widget-title">{{ $headerMenu->name }}</h4>
-                                @if (count($headerMenu->children))
+                                @if (count($headerMenu->visibleChildren))
                                     <ul>
-                                        @foreach ($headerMenu->children ?? [] as $child)
+                                        @foreach ($headerMenu->visibleChildren ?? [] as $child)
                                             <li>
                                                 <a href="{{ $child->url ?? '#' }}">{{ $child->name ?? 'Sub Item' }}</a>
                                             </li>
