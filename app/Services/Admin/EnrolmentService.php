@@ -48,7 +48,8 @@ class EnrolmentService
     const LOGGED = ['fees', 'payable', 'paid', 'subscription_start', 'subscription_end', 'enroll_status', 'reference'];
 
     /**
-     * Enrol a student by hand. $d: batch_id, start, end (Y-m-d), payable, due, reference, paid_on (Y-m-d), enroll_status.
+     * Enrol a student by hand. $d: batch_id, start, end (Y-m-d), payable, due, reference, paid_on (Y-m-d), enroll_status,
+     * bd_id (the course duration bought, optional).
      * The money already received also becomes a renewal-history row dated paid_on, so it shows in the
      * student's payments and counts as income on the day it was received.
      *
@@ -83,7 +84,7 @@ class EnrolmentService
             ];
 
             $id = DB::table('batch_students')->insertGetId($shared + [
-                'reference' => $reference, 'enroll_at' => $start->toDateTimeString(),
+                'bd_id' => $d['bd_id'] ?? null, 'reference' => $reference, 'enroll_at' => $start->toDateTimeString(),
                 'created_at' => $now->toDateTimeString(), 'updated_by' => Auth::id(),
             ]);
             if ($paid > 0) {
