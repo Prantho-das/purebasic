@@ -786,3 +786,17 @@ body.ad .ad-picker__sel { height: 30px; padding: 0 6px; font-size: 13px; border:
 .ad-picker__link { border: 0; background: none; padding: 4px 6px; font-size: 13px; color: var(--ad-primary); border-radius: 4px; }
 .ad-picker__link:hover { background: var(--ad-primary-soft); }
 body.ad input[type="date"], body.ad input[type="time"], body.ad input[type="datetime-local"] { cursor: pointer; }
+
+/* Summary beside a form: label left, value right */
+.ad-summary { margin: 0 0 18px; font-size: 14px; }
+.ad-summary > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.ad-summary dt { margin: 0; font-weight: 400; color: var(--ad-muted); }
+.ad-summary dd { margin: 0; font-weight: 500; color: var(--ad-text); text-align: right; }
+.ad-summary dd.ad-warn-text { color: var(--ad-warning); }
+.ad-summary > .ad-summary__wide { display: block; }
+.ad-summary__wide dd { text-align: left; }
+.ad-summary > .ad-summary__total { margin-top: 5px; padding-top: 12px; border-top: 1px solid var(--ad-border); }
+.ad-summary__total dd { font-weight: 600; }
+.ad-summary > div:first-child { padding-top: 0; }
+/* A card holding only fields: the last row's margin does not add to the card padding */
+.ad-card__body--fields > .form-row { margin-bottom: -1rem; }
