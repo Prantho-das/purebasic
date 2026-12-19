@@ -172,9 +172,32 @@ class BatchStudentController extends Controller
 
         return view('admin.batch_student.form', [
             'e' => null, 'student' => $student,
-            'batches' => DB::table('memberships')->select('id', 'plan', 'ammount')->orderBy('id', 'desc')->get(),
+            'batches' => $batches = DB::table('memberships')->select('id', 'plan', 'ammount', 'subscription_days')->orderBy('id', 'desc')->get(),
+            'durations' => $this->durations($batches),
             'values' => ['start' => date('Y-m-d'), 'end' => null, 'payable' => null, 'due' => 0],
         ]);
+    }
+
+    /**
+     * What the form needs to work out the end date, by batch id: [[id, days, fee, info, end (fixed end date or null)], ...].
+     * A batch without saved durations falls back to its own number of access days (id null).
+     */
+    private function durations($batches)
+    {
+        $saved = DB::table('batch_duration')->orderBy('bd_duration')->orderBy('bd_id')->get()->groupBy('bd_batch_id');
+        $out = [];
+        foreach ($batches as $b) {
+            foreach ($saved->get($b->id, []) as $d) {
+                $out[$b->id][] = [
+                    'id' => (int) $d->bd_id, 'days' => (int) $d->bd_duration, 'fee' => (float) $d->bd_fee, 'info' => trim((string) $d->information),
+                    'end' => $d->subscription_end ? substr($d->subscription_end, 0, 10) : null,
+                ];
+            }
+            if (!isset($out[$b->id]) && (int) $b->subscription_days > 0) {
+                $out[$b->id][] = ['id' => null, 'days' => (int) $b->subscription_days, 'fee' => null, 'info' => '', 'end' => null];
+            }
+        }
+        return $out;
     }
 
     public function store(Request $request, EnrolmentService $enrolments)
@@ -182,6 +205,7 @@ class BatchStudentController extends Controller
         $data = $this->details($request, [
             'student' => 'required|max:20',
             'batch_id' => 'required|integer|exists:memberships,id',
+            'bd_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('batch_duration', 'bd_id')->where('bd_batch_id', (string) $request->input('batch_id'))],
             'start' => 'required|date_format:Y-m-d|after:1999-12-31|before:2038-01-01',
             'paid_on' => 'nullable|date_format:Y-m-d|after:1999-12-31|before_or_equal:today',
         ]);
@@ -210,7 +234,7 @@ class BatchStudentController extends Controller
             'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
         ], [
             'start' => 'start date', 'end' => 'end date', 'payable' => 'price', 'due' => 'outstanding balance',
-            'reference' => 'transaction ID', 'enroll_status' => 'status', 'batch_id' => 'batch', 'paid_on' => 'payment date',
+            'reference' => 'transaction ID', 'enroll_status' => 'status', 'batch_id' => 'batch', 'bd_id' => 'course duration', 'paid_on' => 'payment date',
         ]) + ['start' => null, 'end' => null, 'reference' => null, 'paid_on' => null];
 
         if ($data['start'] && $data['end'] && $data['end'] < $data['start']) {

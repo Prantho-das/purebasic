@@ -65,6 +65,25 @@ class ManualEnrolmentTest extends TestCase
         $this->post('/admin/batch_student', $this->input(['student' => '01999999874', 'batch_id' => $b]))->assertSessionHasErrors('student');
     }
 
+    public function test_the_form_gets_the_course_durations_and_the_chosen_one_is_saved()
+    {
+        $s = $this->student(); $b = $this->batch(['subscription_days' => 45]); $other = $this->batch();
+        $fallback = $this->get('/admin/batch_student/create')->assertOk()->getContent();
+        $this->assertContains('"' . $b . '":[{"id":null,"days":45,', $fallback);
+
+        $add = function ($batch, $end = null) {
+            return DB::table('batch_duration')->insertGetId(['bd_batch_id' => $batch, 'bd_duration' => 230, 'bd_fee' => 7500, 'subscription_end' => $end]);
+        };
+        $mine = $add($b, '2026-12-24 23:59:59'); $theirs = $add($other);
+        $this->get('/admin/batch_student/create')->assertOk()
+            ->assertSee('"' . $b . '":[{"id":' . $mine . ',"days":230,"fee":7500,"info":"","end":"2026-12-24"}]');
+
+        $in = ['student' => $s, 'batch_id' => $b];
+        $this->post('/admin/batch_student', $this->input($in + ['bd_id' => $theirs]))->assertSessionHasErrors('bd_id');
+        $this->post('/admin/batch_student', $this->input($in + ['bd_id' => $mine]))->assertSessionHasNoErrors();
+        $this->assertSame($mine, (int) DB::table('batch_students')->where('student_id', $s)->value('bd_id'));
+    }
+
     public function test_bad_details_are_refused()
     {
         $s = $this->student(); $b = $this->batch();

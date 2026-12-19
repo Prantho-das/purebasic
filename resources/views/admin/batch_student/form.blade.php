@@ -45,6 +45,11 @@
                             </select>
                             @if($errors->has('batch_id'))<div class="invalid-feedback">{{ $errors->first('batch_id') }}</div>@endif
                         </div>
+                        <div class="form-group col-sm-6" id="duration-box" hidden>
+                            <label for="bd_id">Course duration</label>
+                            <select id="bd_id" name="bd_id" class="form-control {{ $bad('bd_id') }}"></select>
+                            @if($errors->has('bd_id'))<div class="invalid-feedback">{{ $errors->first('bd_id') }}</div>@endif
+                        </div>
                     </div>
                 @endif
 
@@ -58,6 +63,7 @@
                         <label for="end">Subscription ends</label>
                         <input id="end" name="end" type="date" class="form-control {{ $bad('end') }}" value="{{ old('end', $values['end']) }}">
                         <small class="form-text text-muted">A new date gives access through the end of that day.</small>
+                        @if(!$e)<small class="form-text" id="end-note" aria-live="polite"></small>@endif
                         @if($errors->has('end'))<div class="invalid-feedback">{{ $errors->first('end') }}</div>@endif
                     </div>
                     <div class="form-group col-sm-6 col-lg-4">
@@ -127,11 +133,73 @@
         }
         price.addEventListener('input', show);
         due.addEventListener('input', show);
-        if (batch) batch.addEventListener('change', function () {
-            var p = batch.options[batch.selectedIndex].getAttribute('data-price');
-            if (p !== null) { price.value = p; show(); }
-        });
         show();
+        if (!batch) return;
+
+        // New enrolment: the end date (and price) follow the batch's course duration, as in the bKash checkout:
+        // a fixed end date if the duration has one, else start + days. A date typed by hand is kept until
+        // another batch or duration is chosen.
+        var all = {!! json_encode((object) ($durations ?? [])) !!}, oldDuration = {!! json_encode((string) old('bd_id')) !!};
+        var start = document.getElementById('start'), end = document.getElementById('end'), note = document.getElementById('end-note'),
+            box = document.getElementById('duration-box'), pick = document.getElementById('bd_id'), typed = false;
+
+        function list() { return all[batch.value] || []; }
+        function nice(ymd) { return new Date(ymd + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+        function fillDurations() {
+            pick.innerHTML = '';
+            list().forEach(function (d) {
+                var parts = [d.days + (d.days === 1 ? ' day' : ' days')];
+                if (d.fee !== null) parts.push('৳' + d.fee.toLocaleString('en-US'));
+                if (d.info) parts.push(d.info);
+                if (d.end) parts.push('ends ' + nice(d.end));
+                pick.add(new Option(parts.join(' · '), d.id === null ? '' : d.id));
+            });
+            box.hidden = !list().length;
+        }
+        function setEnd() {
+            if (typed) return;
+            var d = list()[pick.selectedIndex];
+            note.textContent = '';
+            if (!batch.value) { end.value = ''; return; }
+            if (!d) {
+                end.value = '';
+                note.textContent = 'This batch has no course duration saved. Choose the end date yourself.';
+            } else if (d.end) {
+                var over = start.value && d.end < start.value;
+                end.value = over ? '' : d.end;
+                note.textContent = over ? 'This course duration ended on ' + nice(d.end) + '. Choose the end date yourself.' : 'Fixed end date of this course.';
+            } else if (start.value) {
+                var t = new Date(start.value + 'T00:00:00Z');
+                if (isNaN(t)) return;
+                t.setUTCDate(t.getUTCDate() + d.days);
+                end.value = t.toISOString().slice(0, 10);
+                note.textContent = 'Calculated: start date + ' + d.days + (d.days === 1 ? ' day.' : ' days.');
+            } else { end.value = ''; }
+        }
+        function setPrice() {
+            var d = list()[pick.selectedIndex];
+            if (d && d.fee !== null) { price.value = d.fee; show(); }
+        }
+        batch.addEventListener('change', function () {
+            var p = batch.options[batch.selectedIndex].getAttribute('data-price');
+            typed = false;
+            fillDurations();
+            // several durations: start with the one that costs the batch's own price
+            list().some(function (d, i) { if (d.fee === +p) { pick.selectedIndex = i; return true; } });
+            if (p !== null) { price.value = p; show(); }
+            setPrice(); setEnd();
+        });
+        pick.addEventListener('change', function () { typed = false; setPrice(); setEnd(); });
+        start.addEventListener('change', setEnd);
+        end.addEventListener('input', function () { typed = end.value !== ''; note.textContent = ''; });
+
+        // Back on the form after an error: keep what was entered
+        if (batch.value) {
+            fillDurations();
+            if (oldDuration) pick.value = oldDuration;
+            typed = end.value !== '';
+            setEnd();
+        }
     })();
     </script>
 @endsection
