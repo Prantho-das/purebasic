@@ -202,6 +202,10 @@
     .cms-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--cms-primary); cursor: pointer; }
     .cms-check small { display: block; color: var(--cms-muted); font-weight: 400; }
     .cms-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--cms-border); border-radius: 10px; }
+    .cms-checks--ordered { grid-template-columns: 1fr; gap: 2px; max-width: 560px; }
+    .cms-check-row { display: flex; align-items: center; gap: 4px; min-height: 34px; }
+    .cms-check-row .cms-check { flex: 1; min-width: 0; }
+    .cms-check-row:not(.is-on) .cms-icon-btn { visibility: hidden; }
     .cms-segmented { display: inline-flex; border: 1px solid var(--cms-border-strong); border-radius: var(--cms-radius-sm); overflow: hidden; box-shadow: var(--cms-shadow); }
     .cms-segmented label { margin: 0; cursor: pointer; }
     .cms-segmented input { position: absolute; opacity: 0; pointer-events: none; }
