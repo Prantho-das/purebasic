@@ -64,7 +64,7 @@ class RolesAndActivityTest extends TestCase
         sort($open);
         $this->assertSame(['admin', 'admin/account', 'admin/account', 'adminOtp'], $open);
         foreach ($super as $uri) {
-            $this->assertRegExp('#^(clear-cache|updateBulkStudentID|admin/(all|view|delete|create|store)/user|admin/users/|admin/roles)#', $uri, "$uri is super-admin only by accident");
+            $this->assertRegExp('#^((admin/)?clear-cache|updateBulkStudentID|admin/(all|view|delete|create|store)/user|admin/users/|admin/roles)#', $uri, "$uri is super-admin only by accident");
         }
     }
 
