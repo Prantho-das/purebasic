@@ -28,6 +28,9 @@
                 <h2 class="au-title">Set a new password</h2>
                 <p class="au-text">We sent a code to <strong>{{ $student->mobile }}</strong>. Enter it with your new password.</p>
 
+                @if (session('success'))
+                    <div class="sp-alert sp-alert--ok" role="status"><span>{{ session('success') }}</span></div>
+                @endif
                 @if (session('error'))
                     <div class="sp-alert sp-alert--error" role="alert"><span>That code is not correct. Please check the SMS and try again.</span></div>
                 @endif
@@ -56,7 +59,12 @@
                         </button>
                     </div>
                 </form>
-                <p class="au-switch">Didn’t get the code? <a class="au-link" href="{{ route('reset_password') }}">Start again</a></p>
+                <p class="au-switch" id="otp-wait" @if (!$wait) hidden @endif>Didn’t get it? You can ask for a new code in <strong id="timer">{{ sprintf('%d:%02d', intdiv($wait, 60), $wait % 60) }}</strong></p>
+                <form action="{{ route('reset_otp.resend', $student->id) }}" method="post" class="au-switch" id="otp-resend" data-au-form @if ($wait) hidden @endif>
+                    @csrf
+                    Didn’t get the code? <button type="submit" class="au-link">Send a new code</button>
+                </form>
+                <p class="au-switch">Wrong number? <a class="au-link" href="{{ route('reset_password') }}">Start again</a></p>
             </div>
         </div>
     </div>
@@ -65,5 +73,21 @@
 @include('website.partials.auth_script')
 <script>
 document.getElementById('otp').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
+
+// Countdown to "Send a new code". Uses the clock, so it stays right when the phone sleeps or the tab is in the background.
+(function () {
+    var wait = {{ $wait }};
+    if (!wait) return;
+    var end = Date.now() + wait * 1000, timer = document.getElementById('timer');
+    var tick = setInterval(function () {
+        var left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        timer.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+        if (left === 0) {
+            clearInterval(tick);
+            document.getElementById('otp-wait').hidden = true;
+            document.getElementById('otp-resend').hidden = false;
+        }
+    }, 1000);
+})();
 </script>
 @endsection
