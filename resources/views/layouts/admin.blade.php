@@ -54,6 +54,11 @@
                 </form>
                 @endif
 
+                @if(\App\Support\AdminAccess::can(Auth::user(), 'super'))
+                <a data-post class="btn btn-secondary btn-sm ad-hide-sm" href="{{ route('admin.clear-cache') }}" role="button">
+                    <i class="fas fa-broom mr-1" aria-hidden="true"></i>Clear cache</a>
+                @endif
+
                 <a class="ad-iconbtn ad-hide-sm" href="{{ url('/') }}" target="_blank" rel="noopener"
                    title="View website" aria-label="View website (opens in a new tab)">
                     <i class="fas fa-external-link-alt" aria-hidden="true"></i>
@@ -73,6 +78,10 @@
                             <i class="fas fa-user fa-fw mr-2" aria-hidden="true"></i>My account</a>
                         <a class="dropdown-item" href="{{ url('/') }}" target="_blank" rel="noopener">
                             <i class="fas fa-external-link-alt fa-fw mr-2" aria-hidden="true"></i>View website</a>
+                        @if(\App\Support\AdminAccess::can(Auth::user(), 'super'))
+                        <a data-post class="dropdown-item d-md-none" href="{{ route('admin.clear-cache') }}">
+                            <i class="fas fa-broom fa-fw mr-2" aria-hidden="true"></i>Clear cache</a>
+                        @endif
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item" href="{{ route('logout') }}"
                            onclick="event.preventDefault(); document.getElementById('ad-logout-form').submit();">
@@ -118,6 +127,9 @@
     <script src="//cdn.datatables.net/1.10.21/js/jquery.dataTables.min.js"></script>
     <script src="{{asset('contents/admin')}}/summernote/dist/summernote.min.js"></script>
     <script src="{{ asset('contents/admin/js/admin.js') }}?v={{ @filemtime(public_path('contents/admin/js/admin.js')) }}"></script>
+    @if(is_array(session('toast')))
+        <script>window.adToast(@json(session('toast')[1]), @json(session('toast')[0]));</script>
+    @endif
     @yield('admin_js')
     <script>
         jQuery(document).ready(function () {
