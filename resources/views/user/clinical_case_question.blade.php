@@ -1,5 +1,6 @@
 @extends('layouts.register')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 
 
@@ -19,9 +20,6 @@
                     @foreach($modelTest->questions as $key=> $data)
                     
                     
-                        @php
-                            $question_segment = explode('\n', $data->question);
-                        @endphp
                         
                         <div class="question">
                             <input type="text" hidden="" value="{{$data->id}}"
@@ -35,19 +33,7 @@
                                     <label><h3><b>SBA</b></h3></label>
                                 @endif
 
-                                <label><b>{{$key+1}}. </b></label>
-                                
-                                <label style="display: inline;">
-                                    @foreach ($question_segment as $label)
-                                                @if(str_starts_with($label, 'src:'))
-                                                    <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
-                                                
-                                                @else
-                                                    <span><b>{{$label}}</b></span><br>
-                                                
-                                                @endif
-                                    @endforeach
-                                </label>
+                                <div class="q-line"><b>{{$key+1}}.</b><div class="q-rich">{!! \App\Support\RichText::question($data->question) !!}</div></div>
     
                                 @php
                                     $options = App\Option::where('question_id',$data->id)->get();

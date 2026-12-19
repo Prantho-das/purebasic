@@ -35,7 +35,7 @@
                 <li class="ad-card ad-q" id="q{{ $q->id }}">
                     <div class="ad-q__head">
                         <span class="ad-q__n tabular">{{ $i + 1 }}</span>
-                        <div class="ad-q__text">{{ $q->question }}</div>
+                        <div class="ad-q__text ad-rich">{!! \App\Support\RichText::question($q->question) !!}</div>
                         @if(!empty($q->is_free))@include('admin.components.chip', ['tone' => 'success', 'label' => 'Free'])@endif
                         @include('admin.components.chip', $q->is_multi ? ['tone' => 'neutral', 'label' => 'MCQ'] : ['tone' => 'info', 'label' => 'SBA'])
                     </div>

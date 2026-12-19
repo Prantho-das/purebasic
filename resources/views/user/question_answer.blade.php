@@ -1,5 +1,6 @@
 @extends('layouts.register')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 @php
     $totalQ      = $modelTestAnswer->total_mcq + $modelTestAnswer->total_sba;
@@ -367,8 +368,7 @@
                 @php
                     $options   = App\Option::where('question_id', $data->id)->get();
                     $letters   = ['A','B','C','D','E','F','G','H'];
-                    $qSegments = explode('\n', $data->question);
-                    $details   = explode('\n', $data->detailss ?? '');
+                    $details   = \App\Support\RichText::question($data->detailss);
                 @endphp
 
                 <div class="review-q-card">
@@ -377,15 +377,7 @@
                         <span class="review-q-type {{ $data->is_multi == 1 ? 'type-mcq' : 'type-sba' }}">
                             {{ $data->is_multi == 1 ? 'MCQ' : 'SBA' }}
                         </span>
-                        <div class="review-q-text">
-                            @foreach($qSegments as $seg)
-                                @if(str_starts_with($seg, 'src:'))
-                                    <img src="/{{ str_replace('src:', '', $seg) }}" style="max-width:100%;border-radius:6px;margin:4px 0">
-                                @else
-                                    {{ $seg }}
-                                @endif
-                            @endforeach
-                        </div>
+                        <div class="review-q-text q-rich">{!! \App\Support\RichText::question($data->question) !!}</div>
                     </div>
 
                     <div class="review-q-body">
@@ -448,7 +440,7 @@
 
                     {{-- Actions + details --}}
                     <div class="review-q-actions">
-                        @if(!empty(array_filter($details)))
+                        @if($details !== '')
                             <button class="review-action-btn btn-details"
                                     onclick="toggleDetails('detail-{{ $key }}', this)">
                                 <i class="fa-regular fa-circle-info"></i> Explanation
@@ -462,15 +454,7 @@
                         @endif
                     </div>
 
-                    <div class="review-details-panel" id="detail-{{ $key }}">
-                        @foreach($details as $dSeg)
-                            @if(str_starts_with($dSeg, 'src:'))
-                                <img src="/{{ str_replace('src:', '', $dSeg) }}">
-                            @else
-                                {{ $dSeg }}<br>
-                            @endif
-                        @endforeach
-                    </div>
+                    <div class="review-details-panel q-rich" id="detail-{{ $key }}">{!! $details !!}</div>
                 </div>
             @endforeach
 

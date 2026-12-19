@@ -243,6 +243,7 @@ Route::get('/student/checkEmail/{id}', 'WebsiteController@checkMailView')->name(
 Route::get('student/reset_password', 'StudentController@resetPassword')->name('reset_password');
 Route::post('student/reset_otp', 'StudentController@resetOtp')->name('password_opt');
 Route::get('/student/reset_otp/{id}/reset_password', 'StudentController@showResetPassword')->name('set_opt_password');
+Route::post('/student/reset_otp/{id}/resend', 'StudentController@resendResetOtp')->middleware('throttle:10,10')->name('reset_otp.resend');
 Route::post('/student/{id}/reset_pass_submit', 'StudentController@submitResetPass')->middleware('throttle:10,10')->name('reset_pass_submit'); // 10 code attempts per 10 minutes
 
 

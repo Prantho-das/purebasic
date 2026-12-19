@@ -60,6 +60,36 @@ class TransactionId
         return $q->exists();
     }
 
+    /**
+     * Why an admin can't put this ID on a student's enrolment, or null when it is free.
+     * Looks at submitted payments, enrolments and the payment history; rows of the same
+     * student and batch are the same payment, not a clash.
+     */
+    public static function enrolmentProblem($trx, $studentId, $batchId)
+    {
+        $trx = mb_strtolower(self::clean($trx));
+        if ($trx === '') {
+            return null;
+        }
+
+        $other = function ($w) use ($studentId, $batchId) {
+            $w->where('student_id', '!=', $studentId)->orWhere('batch_id', '!=', $batchId)->orWhereNull('batch_id');
+        };
+        if (self::taken($trx, ['student_id' => $studentId, 'batch_id' => $batchId])
+            || DB::table('batch_students')->whereRaw('LOWER(TRIM(`reference`)) = ?', [$trx])->where('enroll_status', '!=', 2)->where($other)->exists()
+            || DB::table('batch_subscription_history')->whereRaw('LOWER(TRIM(`reference_id`)) = ?', [$trx])->where($other)->exists()) {
+            return 'This transaction ID is already used for another payment.';
+        }
+
+        // Approving that payment later would add its amount a second time.
+        $waiting = DB::table('paidmembers')->where('student_id', $studentId)->where('batch_id', $batchId)
+            ->whereRaw('LOWER(TRIM(`transaction`)) = ?', [$trx])->where('is_approve', 0)
+            ->where(function ($w) {
+                $w->whereNull('status')->orWhere('status', '!=', 2);
+            })->exists();
+        return $waiting ? 'The student already sent a payment with this transaction ID and it is waiting for approval. Approve or reject it on the Payments page first.' : null;
+    }
+
     /** A validation rule closure for Validator / $this->validate. */
     public static function rule(array $except = null)
     {

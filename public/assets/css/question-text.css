@@ -1,0 +1,17 @@
+/* Exam question and explanation text (App\Support\RichText::question) on the exam, result and question bank pages. */
+.q-rich { min-width: 0; overflow-wrap: anywhere; }
+.q-rich > p, .q-rich > ul, .q-rich > ol, .q-rich > blockquote, .q-rich > table { margin: 0 0 .5em; }
+.q-rich > :last-child { margin-bottom: 0; }
+.q-rich ul, .q-rich ol { padding-left: 1.4em; }
+.q-rich ul { list-style: disc; }
+.q-rich ol { list-style: decimal; }
+.q-rich h2, .q-rich h3, .q-rich h4 { margin: .6em 0 .3em; font-size: 1.1em; font-weight: 700; }
+.q-rich blockquote { padding-left: 12px; border-left: 3px solid #d5dde5; }
+.q-rich img { display: block; max-width: 100%; height: auto; margin: 8px 0; }
+.q-rich table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.q-rich th, .q-rich td { padding: 4px 8px; border: 1px solid #d5dde5; }
+
+/* Number and question on one line (older exam pages and the question bank) */
+.q-line { display: flex; gap: 8px; margin: 0 0 12px; font-size: 1.15em; font-weight: 600; }
+.q-line > .q-rich { flex: 1; }
+.answerDetails .q-rich { text-align: left; }

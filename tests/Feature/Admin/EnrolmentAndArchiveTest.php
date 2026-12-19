@@ -90,7 +90,7 @@ class EnrolmentAndArchiveTest extends TestCase
     public function test_repaired_pages()
     {
         $e = $this->enrolment($this->student(), $this->batch());
-        $this->get('/admin/batch_student/' . $e . '/edit')->assertRedirect();
+        $this->get('/admin/batch_student/' . $e . '/edit')->assertOk()->assertSee('Edit enrolment');
 
         $qid = DB::table('questions')->insertGetId(['question' => 'Fixture question', 'modeltest_id' => 1]);
         DB::table('options')->insert(['question_id' => $qid, 'modeltest_id' => 1, 'option' => 'Option A', 'correct_or_not' => 1]);

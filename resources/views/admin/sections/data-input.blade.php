@@ -59,7 +59,7 @@
         'books'         => 'Books are shown in the order below. The section’s “See details” button uses the link set in Settings.',
         'testimonial'   => 'Pick reviews that students have already submitted. Add a photo to make the review stand out.',
         'hero_intro'    => 'Numbers are shown under the buttons. Pick “counted” to show a live count instead of a typed number.',
-        'batch_finder'  => 'Each track becomes a tab (and a row in the hero’s track card). Tick the course categories it holds.',
+        'batch_finder'  => 'Each track becomes a tab (and a row in the hero’s track card). Tick the course categories it holds and set their order with the arrows beside them.',
         'features'      => 'Each feature is a small card with an icon, a name and one line of text.',
         'cta_band'      => 'Up to 2 buttons look best.',
         'steps'         => 'Steps are numbered automatically, in the order below.',
@@ -199,6 +199,21 @@
             });
         });
 
+        // Batch finder: ticked categories stay on top, in order; only they can be moved. The form sends them in this order.
+        form.querySelectorAll('.cms-checks--ordered').forEach(function (box) {
+            var rows = Array.prototype.slice.call(box.children);
+            var isOn = function (row) { return row.querySelector('input').checked; };
+            var on = rows.filter(isOn);
+            var focused = box.contains(document.activeElement) ? document.activeElement : null;
+            on.concat(rows.filter(function (r) { return !isOn(r); })).forEach(function (row, i) {
+                if (box.children[i] !== row) box.insertBefore(row, box.children[i]);
+                row.classList.toggle('is-on', i < on.length);
+                row.querySelector('.cms-cat-up').disabled = i === 0;
+                row.querySelector('.cms-cat-down').disabled = i >= on.length - 1;
+            });
+            if (focused && document.activeElement !== focused) focused.focus();
+        });
+
         form.querySelectorAll('.cms-hero-slide').forEach(function (slide, s) {
             slide.querySelectorAll('.cms-hero-card').forEach(function (card, c) {
                 card.querySelectorAll('[data-name]').forEach(function (el) {
@@ -312,6 +327,16 @@
             node.scrollIntoView({ behavior: 'smooth', block: 'center' });
             var first = node.querySelector('select, input[type=text], input[type=url], textarea');
             if (first) first.focus({ preventScroll: true });
+            return;
+        }
+
+        var move = e.target.closest('.cms-cat-up, .cms-cat-down');
+        if (move) {
+            var row = move.closest('.cms-check-row'), up = move.classList.contains('cms-cat-up');
+            if (up) row.parentNode.insertBefore(row, row.previousElementSibling);
+            else row.parentNode.insertBefore(row.nextElementSibling, row);
+            refresh(); markDirty();
+            (move.disabled ? row.querySelector(up ? '.cms-cat-down' : '.cms-cat-up') : move).focus();
             return;
         }
 

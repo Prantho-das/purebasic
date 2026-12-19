@@ -7,6 +7,9 @@ use App\Services\Admin\AdminActionException;
 use App\Services\Admin\EnrolmentFilters;
 use App\Http\Controllers\Admin\Concerns\ReturnsToList;
 use App\Services\Admin\EnrolmentService;
+use App\Support\AdminAccess;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +61,8 @@ class BatchStudentController extends Controller
 
         $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
 
-        return view('admin.batch_student.index', compact('items', 'filters', 'tabs', 'batchData'));
+        return view('admin.batch_student.index', compact('items', 'filters', 'tabs', 'batchData')
+            + ['canManage' => AdminAccess::can(Auth::user(), 'enrolments.manage')]);
     }
 
     /** The old POST filter form: same filters, as a bookmarkable GET list. */
@@ -157,25 +161,87 @@ class BatchStudentController extends Controller
         return redirect($this->listUrl('admin/batch_student'))->with('success', $message);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function create()
+    /** Enrol a student by hand: dates, money and transaction ID (?student=ID fills in the student). */
+    public function create(Request $request)
     {
-        //
+        $this->onlyManagers();
+        $student = null;
+        if (ctype_digit((string) $request->query('student'))) {
+            $student = DB::table('students')->where('id', $request->query('student'))->first();
+        }
+
+        return view('admin.batch_student.form', [
+            'e' => null, 'student' => $student,
+            'batches' => DB::table('memberships')->select('id', 'plan', 'ammount')->orderBy('id', 'desc')->get(),
+            'values' => ['start' => date('Y-m-d'), 'end' => null, 'payable' => null, 'due' => 0],
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function store(Request $request)
+    public function store(Request $request, EnrolmentService $enrolments)
     {
-        //
+        $data = $this->details($request, [
+            'student' => 'required|max:20',
+            'batch_id' => 'required|integer|exists:memberships,id',
+            'start' => 'required|date_format:Y-m-d|after:1999-12-31|before:2038-01-01',
+            'paid_on' => 'nullable|date_format:Y-m-d|after:1999-12-31|before_or_equal:today',
+        ]);
+        $studentId = $this->findStudent((string) $data['student']);
+
+        try {
+            $enrolments->create($studentId, $data);
+        } catch (AdminActionException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+        return redirect()->route('admin.student.subscriptions', $studentId)->with('success', 'Student enrolled.');
+    }
+
+    /** Shared checks of the details form. */
+    private function details(Request $request, array $extra = [])
+    {
+        $data = $request->validate($extra + [
+            'start' => 'nullable|date_format:Y-m-d|after:1999-12-31|before:2038-01-01',
+            'end' => 'nullable|required_if:enroll_status,1|date_format:Y-m-d|after:1999-12-31|before:2038-01-01',
+            'payable' => 'required|numeric|min:0|max:10000000',
+            'due' => 'required|numeric|min:0|max:10000000',
+            'reference' => 'nullable|string|max:255',
+            'enroll_status' => 'required|in:0,1,2',
+        ], [
+            'end.required_if' => 'An approved enrolment needs an end date.',
+            'paid_on.before_or_equal' => 'The payment date cannot be in the future.',
+        ], [
+            'start' => 'start date', 'end' => 'end date', 'payable' => 'price', 'due' => 'outstanding balance',
+            'reference' => 'transaction ID', 'enroll_status' => 'status', 'batch_id' => 'batch', 'paid_on' => 'payment date',
+        ]) + ['start' => null, 'end' => null, 'reference' => null, 'paid_on' => null];
+
+        if ($data['start'] && $data['end'] && $data['end'] < $data['start']) {
+            throw ValidationException::withMessages(['end' => 'The end date is before the start date.']);
+        }
+        if ((float) $data['due'] > (float) $data['payable']) {
+            throw ValidationException::withMessages(['due' => 'The outstanding balance cannot be more than the price.']);
+        }
+        return $data;
+    }
+
+    /** A student from an ID or a full mobile number. */
+    private function findStudent($input)
+    {
+        $input = trim($input);
+        $mobile = preg_replace('/^88(?=0)/', '', preg_replace('/\D+/', '', $input));
+        $ids = strlen($mobile) >= 10
+            ? DB::table('students')->where('mobile', $mobile)->where('status', '!=', '0')->limit(2)->pluck('id')
+            : DB::table('students')->where('id', ctype_digit($input) ? $input : 0)->pluck('id');
+
+        if ($ids->count() !== 1) {
+            throw ValidationException::withMessages(['student' => $ids->isEmpty()
+                ? 'No student found with this ID or mobile number.'
+                : 'Several students use this mobile number. Enter the student ID instead.']);
+        }
+        return $ids->first();
+    }
+
+    private function onlyManagers()
+    {
+        abort_unless(AdminAccess::can(Auth::user(), 'enrolments.manage'), 403);
     }
 
     /**
@@ -189,32 +255,35 @@ class BatchStudentController extends Controller
         //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    /** Enrolment money and dates are edited on the student's page (Update subscription). */
+    /** Correct an enrolment's dates, money, transaction ID or status. */
     public function edit($id)
     {
-        $item = BatchStudent::find($id);
+        $this->onlyManagers();
+        $item = BatchStudent::with('course:id,plan')->find($id);
         if (!$item) {
             return redirect()->back()->with('error', 'This record no longer exists.');
         }
-        return redirect('/admin/student_info/' . $item->student_id);
+
+        return view('admin.batch_student.form', [
+            'e' => $item, 'student' => DB::table('students')->where('id', $item->student_id)->first(),
+            'batches' => collect(), 'values' => EnrolmentService::formValues($item),
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, EnrolmentService $enrolments)
     {
-        //
+        $item = BatchStudent::find($id);
+        if (!$item) {
+            return redirect('/admin/batch_student')->with('error', 'This record no longer exists.');
+        }
+        $data = $this->details($request);
+
+        try {
+            $enrolments->updateDetails($item->id, $data);
+        } catch (AdminActionException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+        return redirect()->route('admin.student.subscriptions', $item->student_id)->with('success', 'Enrolment details saved.');
     }
 
     /**

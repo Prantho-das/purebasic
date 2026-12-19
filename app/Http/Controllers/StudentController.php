@@ -214,19 +214,9 @@ class StudentController extends Controller
         }
 
         if ($login) {
-            $loginOPT = rand(1000, 9999);
-            $update = Student::where('id', $login->id)->update([
-                'otp' => $loginOPT,
-            ]);
-
-            if (!$is_email) {
-                $otp = new Otp;
-                $otp->otp($login->id);
-            } else {
-                Mail::send('website.mail.otp', ['otp' => $loginOPT], function ($mail) use ($login) {
-                    $mail->from('contact@purebasic.com.bd');
-                    $mail->to($login->email)->subject('Purebasic Password Reset OTP!');
-                });
+            // Asking again before the wait is over keeps the code already sent
+            if ($this->resetCodeWait($login->id) === 0) {
+                $this->sendResetCode($login, $is_email);
             }
 
             return redirect('/student/reset_otp/' . $login->id . '/reset_password');
@@ -236,14 +226,61 @@ class StudentController extends Controller
         }
     }
 
+    /** Seconds a student waits before asking for another password reset code. */
+    const RESET_CODE_WAIT = 120;
+
     public function showResetPassword($id)
     {
-        $student = Student::where('id', $id)->first();
-        $otp = new Otp;
-        $otp->otp($id);
-        $otp = $student->otp;
-        $number = $student->mobile;
-        return view('website.reset_otp', compact('student', 'otp', 'number'));
+        // Opening or refreshing this page never sends a code; only resetOtp and resendResetOtp do
+        if (session('reset_code.id') != $id) {
+            return redirect()->route('reset_password');
+        }
+
+        $student = Student::where('id', $id)->first() ?? abort(404);
+        $wait = $this->resetCodeWait($id);
+        return view('website.reset_otp', compact('student', 'wait'));
+    }
+
+    public function resendResetOtp($id)
+    {
+        if (session('reset_code.id') != $id) {
+            return redirect()->route('reset_password');
+        }
+
+        $student = Student::where('id', $id)->where('status', 1)->first() ?? abort(404);
+        if ($this->resetCodeWait($id) === 0) {
+            $this->sendResetCode($student, session('reset_code.by_email'));
+            session()->flash('success', 'We sent you a new code. The old one no longer works.');
+        }
+
+        return redirect()->route('set_opt_password', $id);
+    }
+
+    /** Seconds left before this visitor can ask for another reset code; 0 = can ask now. */
+    private function resetCodeWait($id)
+    {
+        if (session('reset_code.id') != $id) {
+            return 0;
+        }
+
+        return max(0, session('reset_code.sent_at') + self::RESET_CODE_WAIT - Carbon::now()->timestamp);
+    }
+
+    /** New reset code by SMS, and by email too when the student typed an email address. */
+    private function sendResetCode($student, $byEmail)
+    {
+        $student->otp = rand(1000, 9999);
+        $student->save();
+
+        app(Otp::class)->otp($student->id);
+        if ($byEmail) {
+            Mail::send('website.mail.otp', ['otp' => $student->otp], function ($mail) use ($student) {
+                $mail->from('contact@purebasic.com.bd');
+                $mail->to($student->email)->subject('Purebasic Password Reset OTP!');
+            });
+        }
+
+        session(['reset_code' => ['id' => $student->id, 'sent_at' => Carbon::now()->timestamp, 'by_email' => (bool) $byEmail]]);
     }
 
     public function submitResetPass(Request $request, $id)
@@ -264,6 +301,7 @@ class StudentController extends Controller
                 'password' => StudentPassword::make($request->password)
             ]);
 
+            session()->forget('reset_code');
             session()->flash('success', 'Password reset successfully please login');
             return redirect('/student/login');
         } else {

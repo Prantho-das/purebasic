@@ -45,7 +45,7 @@
                     <div class="ad-card__body">
                         <div class="form-group">
                             <label for="q-text">Question</label>
-                            <textarea id="q-text" name="name" rows="3" required class="form-control{{ $err('name') }}">{{ old('name', $q->question) }}</textarea>
+                            <textarea id="q-text" name="name" rows="3" required class="form-control{{ $err('name') }}" data-rich-text="120" data-rich-scripts>{{ \App\Support\RichText::questionEditable(old('name', $q->question)) }}</textarea>
                             {!! $msg('name') !!}
                         </div>
                         <fieldset class="form-group mb-0">
@@ -88,7 +88,7 @@
                     <div class="ad-card__body">
                         <div class="form-group">
                             <label for="q-details">Explanation</label>
-                            <textarea id="q-details" name="detailss" rows="4" class="form-control{{ $err('detailss') }}">{{ old('detailss', $q->detailss) }}</textarea>
+                            <textarea id="q-details" name="detailss" rows="4" class="form-control{{ $err('detailss') }}" data-rich-text="200" data-rich-scripts>{{ \App\Support\RichText::questionEditable(old('detailss', $q->detailss)) }}</textarea>
                             <small class="form-text text-muted">Shown to students on the solve sheet after the exam.</small>
                             {!! $msg('detailss') !!}
                         </div>

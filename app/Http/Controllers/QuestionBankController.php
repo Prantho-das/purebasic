@@ -290,9 +290,18 @@ class QuestionBankController extends Controller
             throw ValidationException::withMessages(['option' => 'A single-best-answer question needs exactly one correct option.']);
         }
         $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
+        // Shown unescaped to students, so only clean HTML is stored (App\Support\RichText)
+        $question = \App\Support\RichText::clean($request->input('name'));
+        $details = \App\Support\RichText::clean($request->input('detailss'));
+        if ($question === null) {
+            throw ValidationException::withMessages(['name' => 'Please enter the question.']);
+        }
+        if (strlen((string) $details) > 65535) {   // the column's size in bytes
+            throw ValidationException::withMessages(['detailss' => 'The explanation is too long.']);
+        }
         return [[
-            'question'   => trim($request->input('name')),
-            'detailss'   => $text('detailss'),
+            'question'   => $question,
+            'detailss'   => $details,
             'solve_link' => $text('solve_link'),
             'is_multi'   => $multi,
             'is_free'    => $request->input('is_free') ? 1 : 0,

@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Cleans HTML from the admin rich-text editor before it is stored.
  *
- * Allow-list: paragraphs, line breaks, bold/italic/underline/strike, headings (h2–h4), lists,
+ * Allow-list: paragraphs, line breaks, bold/italic/underline/strike, sub/superscript, headings (h2–h4), lists,
  * quotes, simple tables and links (http, https, mailto, tel only). Every other attribute is
  * dropped (no style, class, on* handlers). script/style/iframe/form elements are removed with
  * their content; any other tag is unwrapped and its text kept. External links open in a new tab
@@ -18,6 +18,7 @@ class RichText
 {
     const ALLOWED = [
         'p' => [], 'br' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [],
+        'sub' => [], 'sup' => [],
         'h2' => [], 'h3' => [], 'h4' => [], 'ul' => [], 'ol' => [], 'li' => [], 'blockquote' => [],
         'a' => ['href'], 'hr' => [],
         'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'],
@@ -84,6 +85,38 @@ class RichText
         return implode('', array_map(function ($p) {
             return '<p>' . nl2br(e(trim($p)), false) . '</p>';
         }, $paras));
+    }
+
+    /**
+     * Safe HTML for an exam question or explanation. Besides the editor's HTML this understands the
+     * older ways they were typed: inline tags with plain line breaks, and the two characters \n as a
+     * line break, with "src:uploads/..." on its own line as a picture.
+     */
+    public static function question($text)
+    {
+        $html = self::questionEditable($text);
+        $html = preg_replace_callback('#(^|>|\\\\n)\s*src:([^<>"\'\\\\]+?)\s*(?=<|\\\\n|$)#', function ($m) {
+            return $m[1] . '<img src="/' . ltrim($m[2], '/ ') . '" alt="">';
+        }, $html);
+        return str_replace('\n', '<br>', $html);
+    }
+
+    /** The same text for the rich-text editor: the typed \n and src: marks stay as they are. */
+    public static function questionEditable($text)
+    {
+        $text = trim(str_replace(["\r\n", "\r"], "\n", (string) $text));
+        // Only real formatting tags count: "<10%" or "<name@mail.com>" is text.
+        $tags = implode('|', array_merge(array_keys(self::ALLOWED), array_keys(self::RENAME), self::DROP_WITH_CONTENT, ['span', 'font']));
+        $tag = '/?(?:' . $tags . ')(?:\s[^>]*)?/?>';
+        if (!preg_match('#<' . $tag . '#i', $text)) {
+            return nl2br(e($text, false), false);
+        }
+        // Next to tags, any other "<" (SG <1.012) is text too; the HTML parser would swallow what follows it.
+        $text = preg_replace('#<(?!' . $tag . '|!--)#i', '&lt;', $text);
+        if (!preg_match('#<(p|div|h[1-6]|ul|ol|table|blockquote)\b#i', $text)) {
+            $text = nl2br($text, false);
+        }
+        return (string) self::clean($text);
     }
 
     /** Plain text of stored rich text (for previews and search). */

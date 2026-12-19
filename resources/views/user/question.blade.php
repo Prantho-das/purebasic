@@ -1,6 +1,7 @@
 @extends('layouts.register')
 @section('hide_mobile_nav', '1')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 @php
     $totalQ = $modelTest->questions->count();
@@ -389,7 +390,7 @@
                     <p class="exam-extra-title"><i class="fa-regular fa-stethoscope"></i> Select Discipline</p>
                     <div class="exam-extra-options">
                         @foreach(['Oral & Maxillofacial Surgery','Orthodontics','Prosthodontics','Conservative Dentistry & Endodontics','Pedodontics','Oral & Maxillofacial Pathology','Periodontology','Oral Anatomy','Dental Pharmacology','Dental Materials'] as $disc)
-                            <label class="exam-extra-opt" id="disc-{{ Str::slug($disc) }}">
+                            <label class="exam-extra-opt" id="disc-{{ \Illuminate\Support\Str::slug($disc) }}">
                                 <input type="radio" name="discipline" value="{{ $disc }}"
                                        form="question_paper"
                                        onchange="document.querySelectorAll('.exam-extra-opt[id^=disc-]').forEach(e=>e.classList.remove('checked')); this.closest('.exam-extra-opt').classList.add('checked')">
@@ -424,7 +425,6 @@
                     <div class="exam-q-body">
                         @foreach($modelTest->questions as $key => $data)
                             @php
-                                $segments = explode('\n', $data->question);
                                 $options  = App\Option::where('question_id', $data->id)->get();
                                 $letters  = ['A','B','C','D','E','F','G','H'];
                             @endphp
@@ -434,15 +434,7 @@
                                        name="questions[{{ $key }}][questionId]">
 
                                 {{-- Question text --}}
-                                <p class="exam-q-text">
-                                    @foreach($segments as $seg)
-                                        @if(str_starts_with($seg, 'src:'))
-                                            <img src="/{{ str_replace('src:', '', $seg) }}" style="max-width:100%;border-radius:8px;margin:8px 0">
-                                        @else
-                                            {{ $seg }}<br>
-                                        @endif
-                                    @endforeach
-                                </p>
+                                <div class="exam-q-text q-rich">{!! \App\Support\RichText::question($data->question) !!}</div>
 
                                 {{-- Options --}}
                                 <div class="exam-options">

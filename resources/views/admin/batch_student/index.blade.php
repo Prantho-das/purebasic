@@ -11,6 +11,7 @@
         'sub' => number_format($items->total()) . ' ' . str_plural('row', $items->total()) .
             (isset($filters['age']) ? ($filters['age'] === 'recent' ? ' · requested in the last 30 days' : ' · requested more than 30 days ago') : ''),
     ])
+        @if($canManage)<a href="{{ route('batch_student.create') }}" class="btn btn-primary btn-sm">Enrol a student</a>@endif
     @endcomponent
 
     @include('admin.inc.flash')
@@ -113,6 +114,7 @@
                                 @endif
                             </td>
                             <td class="ad-col-actions">
+                                @if($canManage)<a href="{{ route('batch_student.edit', $e->id) }}" class="btn btn-secondary btn-sm">Edit</a>@endif
                                 @if($e->enroll_status == 0)
                                     <a data-post data-confirm="Approve this enrolment? The student gets access to the batch." data-confirm-label="Approve"
                                        href="{{ route('batch_student_approve', $e->id) }}" class="btn btn-success btn-sm">Approve</a>

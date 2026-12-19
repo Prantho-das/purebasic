@@ -163,4 +163,28 @@ class NewHomeDesignTest extends TestCase
         $this->assertSame('', $s->refresh()->setting('map_embed'));
         $this->get('/')->assertDontSee('pbh-map--embed', false)->assertSee('Open in Google Maps');
     }
+
+    public function test_category_order_is_saved_shown_in_the_editor_and_used_on_the_homepage()
+    {
+        DB::table('batchpackages')->update(['showing_status' => 0]);
+        $ids = [];
+        foreach (['Zz One', 'Zz Two', 'Zz Three'] as $name) {
+            $ids[] = $id = DB::table('batch_categories')->insertGetId(['name' => $name, 'slug' => str_slug($name), 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            $this->course($name . ' course', $id);
+        }
+        $order = [$ids[2], $ids[0]];
+        $s = $this->section('batch_finder', 'Zz finder', [], []);
+        $this->actingAs($this->admin());
+        $this->post(route('admin.sections.save-data', $s->id), ['track_name' => ['Zz'], 'track_sub' => [''], 'track_icon' => ['tooth'],
+            'track_categories' => [0 => $order]])->assertSessionHasNoErrors();
+
+        $html = $this->get('/admin/sections/' . $s->id . '/data-input')->assertOk()->getContent();
+        $first = substr($html, 0, strpos($html, '<template id="tpl-item">'));
+        preg_match_all('#track_categories\[__I__\]\[\]" value="(\d+)" checked#', $first, $m);
+        $this->assertSame($order, array_map('intval', $m[1]));
+        $this->assertGreaterThan(strpos($first, 'Zz One ('), strpos($first, 'Zz Two ('));   // unticked ones come last
+
+        $track = HomeBatchFinder::build(HomeSection::find($s->id))['tracks'][0];
+        $this->assertSame($order, array_column($track['levels'], 'id'));
+    }
 }
