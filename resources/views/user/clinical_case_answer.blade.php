@@ -1,5 +1,6 @@
 @extends('layouts.register')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 
 
@@ -17,25 +18,10 @@
         </div>
                 @foreach($modelTest->questions as $key=> $data)
                 
-                        @php
-                            $question_segment = explode('\n', $data->question);
-                        @endphp
                         
                     <div class="answer">
                            <label><h3>{{$data->is_multi == 1 ? "MCQ" : "SBA"}}</h3></label> 
-                            <label><b>{{$key+1}}. </b></label>
-                           
-                           <label style="display: inline;">
-                                    @foreach ($question_segment as $label)
-                                                @if(str_starts_with($label, 'src:'))
-                                                    <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
-                                                
-                                                @else
-                                                    <span><b>{{$label}}</b></span><br>
-                                                
-                                                @endif
-                                    @endforeach
-                            </label>
+                            <div class="q-line"><b>{{$key+1}}.</b><div class="q-rich">{!! \App\Support\RichText::question($data->question) !!}</div></div>
 
                             @php
                             
@@ -105,21 +91,7 @@
                                 <a class="detailsButton" href="/solve_video/{{$modelTest->id}}/{{$data->id}}">Video</a>
                             @endif
 
-                            <div class="answerDetails" id="{{$key}}">
-                                @php
-                                    $details = explode('\n', $data->detailss);
-                                @endphp
-                                
-                                @foreach ($details as $label)
-                                    @if(str_starts_with($label, 'src:'))
-                                        <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
-                                    
-                                    @else
-                                        <label>{{$label}}</label><br>
-                                    
-                                    @endif
-                                @endforeach
-                            </div>
+                            <div class="answerDetails" id="{{$key}}"><div class="q-rich">{!! \App\Support\RichText::question($data->detailss) !!}</div></div>
                             
                     </div>
                 @endforeach

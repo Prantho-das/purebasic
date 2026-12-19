@@ -1,5 +1,6 @@
 @extends('layouts.register')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 
 
@@ -22,12 +23,10 @@
                             <div id="{{$key}}">
                                 @if($data->is_multi==1)
                                     <label><h3><b>MCQ</b></h3></label>
-                                    <label><h3><b>{{$key+1}}. </b>{{$data->question}}
-                                        </h3></label>
+                                    <div class="q-line"><b>{{$key+1}}.</b><div class="q-rich">{!! \App\Support\RichText::question($data->question) !!}</div></div>
                                 @else
                                     <label><h3><b>SBA</b></h3></label>
-                                    <label><h3><b>{{$key+1}}. </b>{{$data->question}}
-                                        </h3></label>
+                                    <div class="q-line"><b>{{$key+1}}.</b><div class="q-rich">{!! \App\Support\RichText::question($data->question) !!}</div></div>
                                 @endif
     
                                 @php

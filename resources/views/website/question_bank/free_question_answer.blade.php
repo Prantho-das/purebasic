@@ -1,5 +1,6 @@
 @extends('layouts.question_bank')
 @section('content')
+<link rel="stylesheet" href="{{ asset('assets/css/question-text.css') }}?v=1">
 
 
 
@@ -26,7 +27,7 @@
                     @if ($data->is_free == 1)
                         <div class="answer">
                                <label><b>Free Question - {{$data->is_multi == 1 ? "MCQ" : "SBA"}}</b></label> 
-                               <label><h3>{{$key+1}}. </b>{{$data->question}}</h3></label>
+                               <div class="q-line"><b>{{$key+1}}.</b><div class="q-rich">{!! \App\Support\RichText::question($data->question) !!}</div></div>
     
                                 @php
                                 
@@ -62,21 +63,7 @@
                                     <a class="detailsButton" href="/solve_video/{{$modelTest->id}}/{{$data->id}}">Video</a>
                                 @endif
     
-                                <div class="answerDetails" id="{{$key}}">
-                                    @php
-                                        $details = explode('\n', $data->detailss);
-                                    @endphp
-                                    
-                                    @foreach ($details as $label)
-                                        @if(str_starts_with($label, 'src:'))
-                                            <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
-                                        
-                                        @else
-                                            <label>{{$label}}</label><br>
-                                        
-                                        @endif
-                                    @endforeach
-                                </div>
+                                <div class="answerDetails" id="{{$key}}"><div class="q-rich">{!! \App\Support\RichText::question($data->detailss) !!}</div></div>
                                 
                         </div>
                         

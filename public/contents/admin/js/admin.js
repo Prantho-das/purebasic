@@ -104,6 +104,10 @@
         ['insert', ['link', 'table', 'hr']],
         ['misc', ['undo', 'redo']]
     ];
+    // data-rich-scripts: also superscript and subscript (Ca²⁺, H₂O)
+    var richToolbarScripts = richToolbar.map(function (g) {
+        return g[0] === 'font' ? ['font', ['bold', 'italic', 'underline', 'strikethrough', 'superscript', 'subscript', 'clear']] : g;
+    });
     window.adRichText = function (root) {
         if (!$.fn.summernote) { return; }
         $(root || document).find('textarea[data-rich-text]').addBack('textarea[data-rich-text]').each(function () {
@@ -112,7 +116,7 @@
             $t.data('rt-ready', true);
             $t.summernote({
                 height: parseInt($t.attr('data-rich-text'), 10) || 180,
-                toolbar: richToolbar,
+                toolbar: $t.is('[data-rich-scripts]') ? richToolbarScripts : richToolbar,
                 styleTags: ['p', 'h3', 'h4', 'blockquote'],
                 placeholder: $t.attr('placeholder') || '',
                 disableDragAndDrop: true,           // no pasted images: they would be stored inline
