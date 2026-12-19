@@ -17,6 +17,10 @@
 
     @include('admin.student_info._head')
 
+    @if($canManage)
+        <p><a href="{{ route('batch_student.create', ['student' => $s->id]) }}" class="btn btn-primary btn-sm">Enrol in a batch</a></p>
+    @endif
+
     @if($enrolments->isEmpty())
         <section class="ad-card">
             @include('admin.components.empty-state', ['icon' => 'fa-user-check', 'title' => 'Not enrolled in any batch'])
@@ -29,6 +33,7 @@
             <div class="ad-card__head">
                 <h2 class="ad-card__title" id="sub-{{ $e->id }}">{{ $e->plan ?: 'Batch #' . $e->batch_id }}</h2>
                 @include('admin.components.chip', ['tone' => $states[$e->state][0], 'label' => $states[$e->state][1]])
+                @if($canManage)<a href="{{ route('batch_student.edit', $e->id) }}" class="btn btn-secondary btn-sm">Edit details</a>@endif
             </div>
             <div class="ad-sub__facts">
                 <div><span class="ad-sub__k">Period</span>
