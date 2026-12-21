@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * One device per student. A device is a browser, known by a long-lived cookie.
+ *  - The first device a student signs in from becomes their allowed device.
+ *  - Another device is refused while one is allowed; the attempt is kept so an admin can allow it.
+ *  - An admin can block a device (never allowed), unblock it, switch the allowed device, or free
+ *    the slot so the next device the student signs in from becomes the allowed one.
+ * The rule can be turned off (business setting student_one_device): then every device may sign in.
+ */
+class StudentDevice
+{
+    const COOKIE = 'pb_device';
+    const SETTING = 'student_one_device';
+    const ALLOWED = 'allowed';
+    const OTHER = 'other';
+    const BLOCKED = 'blocked';
+    const HELP = 'WhatsApp +880 1673-652555';
+
+    public static function enabled()
+    {
+        return (string) get_business_setting(self::SETTING, '1') === '1';
+    }
+
+    public static function setEnabled($on)
+    {
+        DB::table('business_settings')->updateOrInsert(['type' => self::SETTING], ['value' => $on ? '1' : '0', 'updated_at' => Carbon::now()]);
+        Cache::forget('business_setting_' . self::SETTING);
+    }
+
+    /** This browser's device key; a new one is made (and sent as a cookie for 5 years) when it has none. */
+    public static function key(Request $request)
+    {
+        $key = (string) $request->cookie(self::COOKIE);
+        if (!preg_match('/^[A-Za-z0-9]{40}$/', $key)) {
+            $key = $request->attributes->get(self::COOKIE) ?: Str::random(40);
+            $request->attributes->set(self::COOKIE, $key);   // same key for the rest of this request
+            Cookie::queue(Cookie::make(self::COOKIE, $key, 60 * 24 * 365 * 5, '/', null, $request->isSecure(), true, false, 'lax'));
+        }
+        return $key;
+    }
+
+    /**
+     * May this student use this device? Registers the device as it goes.
+     *
+     * $claim false (before the login code is checked): only says whether it would be refused, and never
+     * takes the free slot, so typing someone's number on another device cannot take their slot.
+     *
+     * @return string|null null when allowed, else the reason to show the student
+     */
+    public static function check($studentId, Request $request, $claim = true)
+    {
+        $key = self::key($request);
+        $now = Carbon::now();
+        $device = DB::table('student_devices')->where('student_id', $studentId)->where('device_key', $key)->first();
+
+        if (!self::enabled()) {
+            if (!$claim) {
+                return null;
+            }
+            self::seen($studentId, $key, $device, $request, $now, $device ? null : self::OTHER);
+            return null;
+        }
+        if ($device && $device->status === self::BLOCKED) {
+            DB::table('student_devices')->where('id', $device->id)->update(['last_refused_at' => $now, 'ip' => $request->ip()]);
+            return 'This device is blocked for your account. To sign in here, contact us: ' . self::HELP . '.';
+        }
+        if ($device && $device->status === self::ALLOWED) {
+            if ($claim) {
+                self::seen($studentId, $key, $device, $request, $now);
+            }
+            return null;
+        }
+        if (!$claim && !DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->exists()) {
+            return null;   // the slot is free: it is taken once the login code is right
+        }
+
+        return DB::transaction(function () use ($studentId, $key, $device, $request, $now) {
+            // The student row is locked so two devices signing in at once cannot both take the slot
+            DB::table('students')->where('id', $studentId)->lockForUpdate()->first();
+            $taken = DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->exists();
+            if (!$taken) {
+                self::seen($studentId, $key, $device, $request, $now, self::ALLOWED);
+                return null;
+            }
+            $id = self::seen($studentId, $key, $device, $request, $now, $device ? null : self::OTHER);
+            DB::table('student_devices')->where('id', $id)->update(['last_refused_at' => $now]);
+            return 'Your account is already used on another device. One device is allowed per student. '
+                . 'To use this device instead, contact us: ' . self::HELP . '.';
+        });
+    }
+
+    /** Insert or refresh the device row; returns its id. $status only for a new row or a change. */
+    private static function seen($studentId, $key, $device, Request $request, Carbon $now, $status = null)
+    {
+        $ua = mb_substr((string) $request->userAgent(), 0, 500);
+        if ($device) {
+            $set = [];
+            if ($status && $status !== $device->status) {
+                $set['status'] = $status;
+            }
+            // last seen at most every 10 minutes: not a write on every page
+            if (!$device->last_seen_at || Carbon::parse($device->last_seen_at)->lt($now->copy()->subMinutes(10)) || $set) {
+                $set += ['last_seen_at' => $now, 'ip' => $request->ip(), 'user_agent' => $ua, 'label' => self::label($ua), 'updated_at' => $now];
+            }
+            if ($set) {
+                DB::table('student_devices')->where('id', $device->id)->update($set);
+            }
+            return $device->id;
+        }
+        return DB::table('student_devices')->insertGetId([
+            'student_id' => $studentId, 'device_key' => $key, 'label' => self::label($ua), 'user_agent' => $ua,
+            'ip' => $request->ip(), 'status' => $status ?: self::OTHER,
+            'first_seen_at' => $now, 'last_seen_at' => $now, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+    }
+
+    /** "Chrome on Android" from a user agent. */
+    public static function label($ua)
+    {
+        $os = 'Unknown system';
+        foreach (['iPhone' => 'iPhone', 'iPad' => 'iPad', 'Android' => 'Android', 'Windows' => 'Windows', 'Mac OS X' => 'Mac', 'CrOS' => 'Chromebook', 'Linux' => 'Linux'] as $needle => $name) {
+            if (stripos($ua, $needle) !== false) { $os = $name; break; }
+        }
+        $browser = 'Browser';
+        foreach (['Edg/' => 'Edge', 'OPR/' => 'Opera', 'SamsungBrowser' => 'Samsung Internet', 'UCBrowser' => 'UC Browser', 'FBAN' => 'Facebook app', 'FBAV' => 'Facebook app',
+                     'Firefox/' => 'Firefox', 'CriOS' => 'Chrome', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari'] as $needle => $name) {
+            if (stripos($ua, $needle) !== false) { $browser = $name; break; }
+        }
+        return $browser . ' on ' . $os;
+    }
+
+    // ----- admin actions ------------------------------------------------------------------------
+
+    /** Block a device: it can never sign in. If it was the allowed one, the student is signed out there. */
+    public static function block($deviceId)
+    {
+        return self::change($deviceId, self::BLOCKED);
+    }
+
+    /** Unblock: the device is known again but not allowed (it takes the slot if the slot is free when it signs in). */
+    public static function unblock($deviceId)
+    {
+        return self::change($deviceId, self::OTHER);
+    }
+
+    /** Make this the student's one device; the device allowed before is signed out. */
+    public static function allow($deviceId)
+    {
+        return DB::transaction(function () use ($deviceId) {
+            $d = DB::table('student_devices')->where('id', $deviceId)->lockForUpdate()->first();
+            if (!$d) {
+                return null;
+            }
+            DB::table('student_devices')->where('student_id', $d->student_id)->where('status', self::ALLOWED)->where('id', '!=', $d->id)
+                ->update(['status' => self::OTHER, 'changed_by' => Auth::id(), 'updated_at' => Carbon::now()]);
+            return self::change($deviceId, self::ALLOWED);
+        });
+    }
+
+    /** Free the slot: the next device the student signs in from becomes the allowed one (e.g. a new phone). */
+    public static function release($studentId)
+    {
+        return DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)
+            ->update(['status' => self::OTHER, 'changed_by' => Auth::id(), 'updated_at' => Carbon::now()]);
+    }
+
+    private static function change($deviceId, $status)
+    {
+        $d = DB::table('student_devices')->where('id', $deviceId)->first();
+        if ($d) {
+            DB::table('student_devices')->where('id', $d->id)->update(['status' => $status, 'changed_by' => Auth::id(), 'updated_at' => Carbon::now()]);
+        }
+        return $d;
+    }
+}

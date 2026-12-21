@@ -819,3 +819,16 @@ body.ad input[type="date"], body.ad input[type="time"], body.ad input[type="date
 .ad-cf-bar span { display: block; height: 100%; width: 0; background: var(--ad-primary); transition: width .3s; }
 .ad-cf-table td:nth-child(2) { min-width: 180px; }
 @media (max-width: 1099px) { .ad-cf-grid > aside { order: -1; } }
+
+/* Student devices (one device per student) */
+.ad-dev { list-style: none; margin: 0; padding: 0; }
+.ad-dev__item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-top: 1px solid var(--ad-border); }
+.ad-dev__item:first-child { border-top: 0; }
+.ad-dev__icon { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--ad-subtle); color: var(--ad-muted); font-size: 15px; }
+.ad-dev__item--allowed .ad-dev__icon { background: var(--ad-success-soft); color: var(--ad-success); }
+.ad-dev__item--blocked .ad-dev__icon { background: var(--ad-danger-soft); color: var(--ad-danger); }
+.ad-dev__main { flex: 1; min-width: 0; }
+.ad-dev__name { font-weight: 600; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ad-dev__actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.ad-dev__foot { padding: 14px 18px; border-top: 1px solid var(--ad-border); background: var(--ad-subtle); border-radius: 0 0 var(--ad-radius) var(--ad-radius); }
+.ad-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }

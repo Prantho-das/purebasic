@@ -35,6 +35,13 @@ class CheckMembershipAndLogin
             return redirect('/student/login');
         }
 
+        // One device per student: a device that was blocked, or replaced by another one, is signed out here.
+        // A student signed in before this rule existed has no device yet: this one becomes theirs.
+        if ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
+            $request->session()->flush();
+            return redirect('/student/login')->with('error', $refused);
+        }
+
         return $next($request);
     }
 }

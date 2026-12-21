@@ -190,6 +190,7 @@
             </section>
         </div>
 
+        <div>
         <section class="ad-card" aria-labelledby="det-title">
             <div class="ad-card__head"><h2 class="ad-card__title" id="det-title">Details</h2>
                 <a href="{{ url('/admin/updateProfile/user/' . $s->id) }}" class="ad-card__link">Edit</a></div>
@@ -203,5 +204,7 @@
                 @include('admin.components.empty-state', ['icon' => 'fa-id-card', 'title' => 'No details filled in'])
             @endif
         </section>
+        @include('admin.student_info._devices')
+        </div>
     </div>
 @endsection

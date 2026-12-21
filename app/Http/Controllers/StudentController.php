@@ -141,6 +141,10 @@ class StudentController extends Controller
         $student = Student::where('id', $id)->first() ?? abort(404);
 
         if ($student->otp == $request->otp) {
+            // One device per student: refused here, before any login token is made
+            if ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
+                return redirect('/student/login')->with('error', $refused);
+            }
             // Create api_token and return with login information
             $token = Str::random(60);
             $student->api_token = $token;
@@ -339,6 +343,10 @@ class StudentController extends Controller
         $loginOTP = rand(1000, 9999);
 
         if ($login) {
+            // Refused devices are told now, before a login code is sent
+            if ($refused = \App\Support\StudentDevice::check($login->id, $request, false)) {
+                return redirect('/student/login')->with('error', $refused)->withInput($request->only('email'));
+            }
             $isPassword = Student::where('id', $login->id)->value('password');
 
             if (!is_null($isPassword)) {
@@ -1378,6 +1386,9 @@ class StudentController extends Controller
         }
         if ($login) {
             if (StudentPassword::verify($login, $request->password)) {
+                if ($refused = \App\Support\StudentDevice::check($login->id, $request, false)) {
+                    return redirect('/student/login')->with('error', $refused)->withInput($request->only('email'));
+                }
                 $loginOTP = rand(1000, 9999);
                 $id = $login->id;
                 $update = Student::where('id', $login->id)->update([

@@ -25,4 +25,20 @@ abstract class TestCase extends BaseTestCase
         // No test may reach the real SMS gateway
         $this->app->instance(\App\Otp\Otp::class, new FakeSms);
     }
+
+    /** The browser's device cookie (one device per student). Tests may change it to act as another device. */
+    protected $deviceKey = 'TestDevice000000000000000000000000000000';
+
+    /**
+     * Every request carries the device cookie, as a browser would: the 5.7 test client keeps no cookies.
+     * The value is encrypted like the EncryptCookies middleware expects.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $name = \App\Support\StudentDevice::COOKIE;
+        if ($this->deviceKey !== null && !array_key_exists($name, $cookies)) {
+            $cookies[$name] = app('encrypter')->encrypt($this->deviceKey, \Illuminate\Cookie\Middleware\EncryptCookies::serialized($name));
+        }
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
 }
