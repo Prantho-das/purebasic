@@ -13,7 +13,7 @@
         $date = $n->updated_at ? \Carbon\Carbon::parse($n->updated_at) : null;
         return (object) [
             'id'     => $n->id,
-            'course' => \App\Batchpackage::tidy($n->batch_name),
+            'course' => $n->batch_id === 'public' ? 'Everyone' : \App\Batchpackage::tidy($n->batch_name),
             'title'  => \App\Batchpackage::tidy($n->name),
             'text'   => trim((string) $n->notice),
             'date'   => $date,
@@ -87,7 +87,7 @@
 
             <ol class="sp-notices" id="noticeList">
                 @foreach ($notices as $n)
-                    <li class="sp-notice {{ $n->new ? 'is-new' : '' }}" data-course="{{ $n->course }}">
+                    <li id="notice-{{ $n->id }}" class="sp-notice {{ $n->new ? 'is-new' : '' }}" data-course="{{ $n->course }}">
                         <div class="sp-notice__date" aria-hidden="true">
                             @if ($n->date)
                                 <strong>{{ $n->date->format('d') }}</strong><span>{{ $n->date->format('M Y') }}</span>

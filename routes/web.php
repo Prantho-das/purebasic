@@ -73,6 +73,7 @@ Route::group(['middleware' => 'membership_login'], function () {
 
 
     Route::get('/notice/{id}', 'StudentController@notice')->name('notice');
+    Route::post('/notices/read-all', 'StudentController@noticesReadAll')->name('notices.readAll');
     Route::get('/lecture/user/{id}', 'StudentController@lecture')->name('student.lecture');
     Route::get('/live_class/user/{id}', 'StudentController@liveClass')->name('student.live_class');
     Route::get('/discussion/user/{id}', 'StudentController@discussion')->name('student.discussion');

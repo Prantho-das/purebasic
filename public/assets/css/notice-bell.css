@@ -1,0 +1,93 @@
+/* Header notice bell (layouts/_notice_bell.blade.php).
+   Selectors start with .top-header-main .nb so the header's own list and link rules don't apply. */
+.top-header-main .nb { position: relative; display: inline-flex; align-items: center; font-family: "Poppins", sans-serif; }
+.top-header-main .nb--desktop { margin-right: -20px; }   /* the topbar's 38px gap is too wide next to the avatar */
+.top-header-main .nb--mobile { display: none; margin-left: auto; margin-right: 14px; }
+@media (max-width: 991px) {
+  .top-header-main .nb--mobile { display: inline-flex; }
+}
+
+.top-header-main .nb .nb__btn {
+  position: relative; width: 42px; height: 42px; padding: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(2, 179, 228, 0.08); border: 1.5px solid rgba(2, 179, 228, 0.25);
+  color: #011c1a; font-size: 18px; line-height: 1; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.top-header-main .nb .nb__btn:hover,
+.top-header-main .nb.open .nb__btn { background: rgba(2, 179, 228, 0.15); border-color: #02b3e4; }
+.top-header-main .nb .nb__btn:focus-visible { outline: 3px solid rgba(2, 179, 228, .4); outline-offset: 2px; }
+.top-header-main .nb .nb__badge {
+  position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 5px;
+  border-radius: 10px; background: #e11d48; color: #fff; border: 2px solid #fff;
+  font-size: 10.5px; font-weight: 600; line-height: 15px; text-align: center;
+}
+
+.top-header-main .nb .nb__panel {
+  display: none; position: absolute; top: calc(100% + 12px); right: -8px; z-index: 10000;
+  width: 380px; max-width: calc(100vw - 24px);
+  background: #fff; border: 1px solid #edf0f5; border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(16, 24, 40, 0.16); overflow: hidden;
+  animation: nbIn .16s ease;
+}
+.top-header-main .nb.open .nb__panel { display: block; }
+@keyframes nbIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 991px) {
+  .top-header-main .nb .nb__panel { position: fixed; top: 72px; left: 12px; right: 12px; width: auto; max-width: none; }
+}
+
+.top-header-main .nb .nb__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 16px 12px; border-bottom: 1px solid #f0f2f6;
+}
+.top-header-main .nb .nb__title { margin: 0; font-size: 15.5px; font-weight: 600; color: #111827; line-height: 1.3; }
+.top-header-main .nb .nb__sub { margin: 0; font-size: 12.5px; color: #6b7280; line-height: 1.4; }
+.top-header-main .nb .nb__mark {
+  border: 0; background: none; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+  font-size: 12.5px; font-weight: 500; color: #0384a8; white-space: nowrap; line-height: 1;
+}
+.top-header-main .nb .nb__mark:hover { background: #eef8fc; }
+.top-header-main .nb .nb__mark:disabled { opacity: .5; cursor: default; }
+
+.top-header-main .top-header-flex .nb .nb__list { display: block; gap: 0; list-style: none; margin: 0; padding: 4px 0; max-height: min(420px, 60vh); overflow-y: auto; }
+.top-header-main .top-header-flex .nb .nb__list li { display: block; margin: 0; padding: 0; }
+.top-header-main .nb .nb__list .nb__item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px;
+  color: #1f2937; font-size: 14px; text-decoration: none; transition: background .15s;
+}
+.top-header-main .nb .nb__list .nb__item:hover { background: #f7fafc; }
+.top-header-main .nb .nb__list .nb__item.is-unread { background: #f3fbfe; }
+.top-header-main .nb .nb__list .nb__item.is-unread:hover { background: #e9f7fc; }
+.top-header-main .nb .nb__icon {
+  flex: none; width: 36px; height: 36px; border-radius: 10px; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #eef2f6; color: #64748b; font-size: 15px;
+}
+.top-header-main .nb .is-unread .nb__icon { background: #e1f5fc; color: #0399c3; }
+.top-header-main .nb .nb__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.top-header-main .nb .nb__item-title { font-size: 13.5px; font-weight: 500; color: #111827; line-height: 1.35; }
+.top-header-main .nb .is-unread .nb__item-title { font-weight: 600; }
+.top-header-main .nb .nb__excerpt {
+  font-size: 12.5px; color: #6b7280; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.top-header-main .nb .nb__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+.top-header-main .nb .nb__course {
+  max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 1px 7px; border-radius: 6px; background: #f1f5f9; color: #475569;
+}
+.top-header-main .nb .nb__dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #02b3e4; }
+
+.top-header-main .nb .nb__empty { text-align: center; padding: 30px 20px 26px; }
+.top-header-main .nb .nb__empty-icon {
+  display: inline-flex; width: 48px; height: 48px; border-radius: 50%; align-items: center; justify-content: center;
+  background: #f1f5f9; color: #94a3b8; font-size: 20px; margin-bottom: 10px;
+}
+.top-header-main .nb .nb__empty-title { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: #111827; }
+.top-header-main .nb .nb__empty-text { margin: 0; font-size: 12.5px; color: #6b7280; }
+
+.top-header-main .nb .nb__all {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 12px 16px; border-top: 1px solid #f0f2f6; background: #fafbfc;
+  font-size: 13.5px; font-weight: 600; color: #0384a8; text-decoration: none;
+}
+.top-header-main .nb .nb__all:hover { background: #f0f9fc; }

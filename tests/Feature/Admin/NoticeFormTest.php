@@ -23,7 +23,12 @@ class NoticeFormTest extends TestCase
         $id = DB::table('notices')->insertGetId(['name' => 'Zz Public notice', 'batch_id' => 'public', 'notice' => 'Hello', 'status' => 1, 'created_at' => now()]);
         $this->get('/admin/edit/notice/' . $id)->assertOk()->assertSee('Zz Public notice')->assertSee('The website (everyone)');
         $this->get('/admin/view/notice/' . $id)->assertOk()->assertSee('Zz Public notice')->assertSee('Read by');
-        $this->get('/admin/view/notice/99999999')->assertNotFound();
+        $this->get('/admin/view/notice/99999999')->assertRedirect('/admin/all/notice')->assertSessionHas('error', 'Notice #99999999 doesn’t exist.');
+        // Deleted: edit / view say so instead of a bare 404
+        $this->post('/admin/delete/notice/' . $id)->assertSessionHas('success');
+        $this->get('/admin/edit/notice/' . $id)->assertRedirect('/admin/all/notice');
+        $this->assertContains('“Zz Public notice” was deleted', session('error'));
+        $this->get('/admin/all/notice')->assertSee('Zz Public notice” was deleted');
     }
 
     public function test_add_to_two_batches_makes_one_notice_each_and_logs_them()

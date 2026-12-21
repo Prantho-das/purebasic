@@ -105,12 +105,15 @@
 
 
                 </div>
+                @php
+                    $sessionId = Session::get('id');
+                    $headerStudent = $sessionId ? App\Student::where('id', $sessionId)->first() : null;
+                    $noticeBell = $headerStudent ? \App\Support\StudentNotices::summary($headerStudent->id) : null;
+                @endphp
+                @if ($noticeBell)
+                    @include('layouts._notice_bell', ['where' => 'desktop'])
+                @endif
                 <div class="topbar-buttons">
-
-                    @php
-                        $sessionId = Session::get('id');
-                        $headerStudent = $sessionId ? App\Student::where('id', $sessionId)->first() : null;
-                    @endphp
 
                     @if ($headerStudent)
                         {{-- Logged-in: avatar dropdown --}}
@@ -163,6 +166,9 @@
                 </div>
 
             </div>
+            @if ($noticeBell ?? null)
+                @include('layouts._notice_bell', ['where' => 'mobile'])
+            @endif
             <button type="button" class="header-bar" aria-label="Menu" aria-expanded="false" aria-controls="targetElement">
                 <span></span>
                 <span></span>
@@ -308,8 +314,51 @@
 </div>
 <!-- Sidebar area end here -->
 
+@if ($noticeBell ?? null)
+<link rel="stylesheet" href="{{ asset('assets/css/notice-bell.css') }}?v={{ @filemtime(public_path('assets/css/notice-bell.css')) }}">
 <script>
     (function() {
+        // ── Header notice bell: open/close, mark all as read
+        var bells = document.querySelectorAll('[data-nb]');
+        function closeAll(except) {
+            bells.forEach(function (b) {
+                if (b !== except) { b.classList.remove('open'); b.querySelector('[data-nb-btn]').setAttribute('aria-expanded', 'false'); }
+            });
+        }
+        bells.forEach(function (bell) {
+            var btn = bell.querySelector('[data-nb-btn]');
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var open = !bell.classList.contains('open');
+                closeAll(bell);
+                bell.classList.toggle('open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                var drop = document.querySelector('.header-user-dropdown');
+                if (drop) drop.classList.remove('open');
+            });
+            bell.querySelector('[data-nb-panel]').addEventListener('click', function (e) { e.stopPropagation(); });
+            var mark = bell.querySelector('[data-nb-read]');
+            if (mark) mark.addEventListener('click', function () {
+                mark.disabled = true;
+                var token = document.querySelector('meta[name="csrf-token"]');
+                fetch(mark.getAttribute('data-nb-read'), {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.getAttribute('content') : '' }
+                }).then(function (r) {
+                    if (!r.ok) throw new Error();
+                    // Both bells (desktop and phone) show the same notices
+                    bells.forEach(function (b) {
+                        b.querySelectorAll('.nb__item.is-unread').forEach(function (i) { i.classList.remove('is-unread'); });
+                        b.querySelectorAll('.nb__dot, [data-nb-badge], [data-nb-read]').forEach(function (x) { x.remove(); });
+                        b.querySelector('[data-nb-sub]').textContent = 'You’re all caught up';
+                        b.querySelector('[data-nb-btn]').setAttribute('aria-label', 'Notices');
+                    });
+                }).catch(function () { mark.disabled = false; });
+            });
+        });
+        document.addEventListener('click', function () { closeAll(null); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(null); });
+
         // ── Header user dropdown toggle
         var dropBtn = document.getElementById('headerUserBtn');
         var dropWrap = dropBtn ? dropBtn.closest('.header-user-dropdown') : null;
@@ -335,3 +384,4 @@
         }
     })();
 </script>
+@endif
