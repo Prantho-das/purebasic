@@ -1,0 +1,103 @@
+/* Payment completed (after a bKash payment) */
+.pc-page {
+  background: #f4f6f9;
+  min-height: 70vh;
+  padding: 48px 16px 64px;
+  font-family: "Poppins", sans-serif;
+  color: #1f2937;
+}
+.pc-wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 20px; }
+
+.pc-card {
+  background: #fff;
+  border: 1px solid #e5e9f0;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(16, 24, 40, .06);
+  padding: 36px 36px 30px;
+}
+.pc-card--plain { padding: 26px 28px; }
+
+.pc-head { text-align: center; margin-bottom: 26px; }
+.pc-tick {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: #e7f7ee; color: #16a34a; font-size: 28px;
+  box-shadow: 0 0 0 8px #f3fbf6;
+  margin-bottom: 18px;
+}
+.pc-head h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; color: #111827; }
+.pc-head p { font-size: 15.5px; color: #4b5563; margin: 0; }
+.pc-head strong { color: #111827; font-weight: 600; }
+
+.pc-details {
+  margin: 0 0 26px;
+  border: 1px solid #eef1f5; border-radius: 12px;
+  background: #fafbfc;
+}
+.pc-details > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 13px 18px;
+  border-top: 1px solid #eef1f5;
+}
+.pc-details > div:first-child { border-top: 0; }
+.pc-details dt { margin: 0; font-weight: 400; font-size: 14px; color: #6b7280; white-space: nowrap; }
+.pc-details dd { margin: 0; font-weight: 500; font-size: 14.5px; color: #111827; text-align: right; }
+.pc-sub { display: block; font-size: 12.5px; font-weight: 400; color: #16a34a; }
+.pc-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+
+.pc-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.pc-btn {
+  flex: 1 1 220px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; padding: 0 20px; border-radius: 10px;
+  font-size: 15px; font-weight: 600; text-decoration: none !important;
+  transition: background-color .15s, box-shadow .15s, color .15s;
+}
+.pc-btn svg { width: 20px; height: 20px; }
+.pc-btn--wa { background: #25d366; color: #fff !important; box-shadow: 0 4px 14px rgba(37, 211, 102, .3); }
+.pc-btn--wa:hover { background: #1ebe5b; }
+.pc-btn--primary { background: #02b3e4; color: #fff !important; }
+.pc-btn--primary:hover { background: #0399c3; }
+.pc-btn--ghost { background: #fff; color: #0384a8 !important; border: 1px solid #cfe3ea; }
+.pc-btn--ghost:hover { background: #f0f9fc; }
+.pc-btn:focus-visible { outline: 3px solid rgba(2, 179, 228, .4); outline-offset: 2px; }
+
+.pc-note { margin: 14px 0 0; font-size: 13px; color: #6b7280; text-align: center; }
+.pc-note + .pc-note { margin-top: 4px; }
+.pc-note--left { text-align: left; }
+.pc-note a { color: #0384a8; }
+
+.pc-card--plain h2 { font-size: 17px; font-weight: 600; margin: 0 0 16px; color: #111827; }
+.pc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pc-tile {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border: 1px solid #eef1f5; border-radius: 12px;
+  color: #1f2937 !important; text-decoration: none !important;
+  transition: border-color .15s, background-color .15s;
+}
+.pc-tile:hover { border-color: #bfe6f3; background: #f5fbfd; }
+.pc-tile i {
+  flex: none; width: 40px; height: 40px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #e6f7fc; color: #0399c3; font-size: 18px;
+}
+.pc-tile span, .pc-help__item span { font-size: 12.5px; color: #6b7280; line-height: 1.4; }
+.pc-tile b, .pc-help__item b { display: block; font-size: 14.5px; font-weight: 600; color: #111827; }
+
+.pc-help { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pc-help__item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; border-radius: 12px; background: #fff; border: 1px solid #e5e9f0;
+  text-decoration: none !important;
+}
+.pc-help__item:hover { border-color: #c9e9d6; }
+.pc-help__item i { font-size: 20px; color: #16a34a; flex: none; width: 24px; text-align: center; }
+
+@media (max-width: 575px) {
+  .pc-page { padding: 24px 12px 48px; }
+  .pc-card { padding: 28px 20px 24px; border-radius: 14px; }
+  .pc-card--plain { padding: 22px 18px; }
+  .pc-head h1 { font-size: 22px; }
+  .pc-details > div { padding: 12px 14px; }
+  .pc-tiles, .pc-help { grid-template-columns: 1fr; }
+}

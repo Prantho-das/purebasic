@@ -337,7 +337,13 @@ class AdminController extends Controller
                 $after ? $after->only(['fees', 'payable', 'paid', 'subscription_start', 'subscription_end', 'enroll_status', 'reference']) : null);
         });
 
-        return redirect('/admin/payment/user/' . $userId)->with('success', 'Subscription updated.');
+        $message = 'Subscription updated.';
+        if ($request->input('notify') === '1' && (!is_null($request->paid) || !is_null($request->addition))) {
+            $enrolmentId = BatchStudent::where('student_id', $userId)->where('batch_id', $batchId)->latest('id')->value('id');
+            $message .= $enrolmentId && \App\Support\EnrolmentConfirmation::send($enrolmentId)
+                ? ' Confirmation message sent to the student.' : ' The confirmation message could not be sent.';
+        }
+        return redirect('/admin/payment/user/' . $userId)->with('success', $message);
     }
 
  

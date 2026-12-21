@@ -5,13 +5,11 @@ namespace App\Services\Admin;
 use App\BatchStudent;
 use App\BatchSubscriptionHistory;
 use App\Membership;
-use App\Otp\Otp;
 use App\Paidmember;
 use App\Student;
+use App\Support\EnrolmentConfirmation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 /**
  * The one place where a manual payment (paidmembers row) is approved or rejected.
@@ -158,30 +156,13 @@ class PaymentService
             && $enrolment->subscription_end > date('Y-m-d H:i:s');
     }
 
-    /** Sends the approval SMS (Bangladesh) or e-mail. A failure never undoes the approval. */
+    /** Sends the enrolment confirmation, by SMS (Bangladesh) or e-mail. A failure never undoes the approval. */
     private function notifyApproved(Paidmember $payment)
     {
-        $student = Student::find($payment->student_id);
-        if (!$student) {
-            return false;
-        }
-        $msg = 'Welcome to Pure Basic family. Your payment ' . $payment->amount . ' is Approved. Now you can enjoy your course via Log in into your Account.';
-
-        try {
-            if ($student->country == 'Bangladesh') {
-                (new Otp)->sendMessage($student->mobile, $msg);
-            } elseif (!empty($student->email)) {
-                Mail::send('website.mail.message', ['msg' => $msg, 'name' => $student->name], function ($mail) use ($student) {
-                    $mail->from('contact@purebasic.com.bd');
-                    $mail->to($student->email)->subject('Purebasic Payment Confirmation!');
-                });
-            } else {
-                return false;
-            }
-            return true;
-        } catch (\Throwable $e) {
-            Log::warning('Payment approval notice failed', ['payment' => $payment->id, 'error' => $e->getMessage()]);
-            return false;
-        }
+        $enrolmentId = BatchStudent::where('student_id', $payment->student_id)->where('batch_id', $payment->batch_id)
+            ->latest('id')->value('id');
+        $amount = (float) $payment->amount;
+        $prefix = 'Your payment of Tk ' . ($amount == floor($amount) ? number_format($amount) : number_format($amount, 2)) . ' is approved.';
+        return $enrolmentId ? EnrolmentConfirmation::send($enrolmentId, $prefix) : false;
     }
 }

@@ -458,7 +458,7 @@ class StudentController extends Controller
         $data['levell'] = $request->levell;
         $data['fb'] = $request->fb;
         $data['address'] = $request->address;
-        $data['country'] = $request->country;
+        $data['country'] = trim((string) $request->country) !== '' ? trim($request->country) : 'Bangladesh'; // the default country
         $data['whatsapp_number'] = $request->whatsapp_number;
 
         if ($request->hasFile('photo')) {
@@ -896,9 +896,38 @@ class StudentController extends Controller
         return redirect('/student/profile/' . $id . '#payments');
     }
 
+    /** After a bKash payment: what was bought, the access period and the next steps. */
     function paymentCompleted()
     {
-        return view('user.payment_completed');
+        $studentId = session()->get('id');
+        $enrolments = DB::table('batch_students')->where('student_id', $studentId)->where('enroll_status', 1);
+        // The enrolment this payment activated (set by the bKash callback), else the latest one changed
+        $e = session()->has('enrolment')
+            ? (clone $enrolments)->where('id', session('enrolment'))->first()
+            : null;
+        $e = $e ?: $enrolments->orderBy('updated_at', 'desc')->orderBy('id', 'desc')->first();
+
+        $done = null;
+        if ($e) {
+            $batch = DB::table('memberships')->where('id', $e->batch_id)->first();
+            $payment = $e->reference
+                ? DB::table('batch_subscription_history')->where('student_id', $studentId)->where('reference_id', $e->reference)->orderBy('id', 'desc')->first()
+                : null;
+            $done = (object) [
+                'batchId' => $e->batch_id,
+                'name' => $batch ? \App\Batchpackage::tidy($batch->plan) : 'Your course',
+                'start' => $e->subscription_start ? Carbon::parse($e->subscription_start) : null,
+                'end' => $e->subscription_end ? Carbon::parse($e->subscription_end) : null,
+                'days' => \App\Support\EnrolmentConfirmation::daysLeft($e),
+                'paid' => $payment ? (float) $payment->paid : null,
+                'paidAt' => $payment ? Carbon::parse($payment->created_at) : null,
+                'reference' => $e->reference,
+                'group' => \App\Support\EnrolmentConfirmation::groupLink($e->batch_id),
+                'mobile' => DB::table('students')->where('id', $studentId)->value('mobile'),
+            ];
+        }
+
+        return view('user.payment_completed', ['done' => $done, 'studentId' => $studentId]);
     }
 
     function payment($id)

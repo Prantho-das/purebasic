@@ -89,6 +89,18 @@ class StudentProfileTest extends TestCase
         $this->assertSame('01700000002', $this->row('students', $s)->mobile);
     }
 
+    public function test_country_is_bangladesh_by_default()
+    {
+        // A new row without a country (e.g. sign-in by mobile number) gets the column default
+        $new = DB::table('students')->insertGetId(['mobile' => '01700000077', 'status' => '1']);
+        $this->assertSame('Bangladesh', $this->row('students', $new)->country);
+
+        // Saving the profile with the country left empty keeps Bangladesh
+        $s = $this->student(['mobile' => '01700000078', 'country' => 'India']);
+        $this->post('/admin/updateProfile/user/' . $s, $this->form(['mobile' => '01700000078', 'country' => '']))->assertSessionHasNoErrors();
+        $this->assertSame('Bangladesh', $this->row('students', $s)->country);
+    }
+
     public function test_an_existing_duplicate_mobile_does_not_block_other_edits()
     {
         $this->student(['mobile' => '01788888888']);

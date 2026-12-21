@@ -277,7 +277,8 @@ class BkashController extends Controller
 
         $now = Carbon::now();
 
-        DB::transaction(function () use ($type, $itemId, $studentId, $trxId, $paid, $now) {
+        $activated = null; // the enrolment this payment activated
+        DB::transaction(function () use ($type, $itemId, $studentId, $trxId, $paid, $now, &$activated) {
             // Second check inside the transaction, with the history table locked for this trxID.
             if (DB::table('batch_subscription_history')->where('reference_id', $trxId)->lockForUpdate()->exists()) {
                 return;
@@ -304,7 +305,7 @@ class BkashController extends Controller
                 if ($enrolmentId) {
                     DB::table('batch_students')->where('id', $enrolmentId)->update($values);
                 } else {
-                    DB::table('batch_students')->insert($values + [
+                    $enrolmentId = DB::table('batch_students')->insertGetId($values + [
                         'student_id' => $studentId, 'batch_id' => $duration->bd_batch_id,
                         'created_at' => $now->toDateTimeString(), 'created_by' => $studentId,
                     ]);
@@ -314,6 +315,7 @@ class BkashController extends Controller
                     'fees' => $duration->bd_fee, 'payable' => $duration->bd_fee, 'paid' => $paid,
                     'subscription_start' => $period['start'], 'subscription_end' => $subscriptionEnd, 'enroll_status' => 1, 'status' => 1,
                     'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString(), 'created_by' => $studentId]);
+                $activated = $enrolmentId;
             } else {
                 DB::table('videos')->updateOrInsert(['user_id' => $studentId, 'clinical_case_id' => $itemId], ['user_id' => $studentId, 'clinical_case_id' => $itemId,
                     'paid' => $paid, 'reference' => $trxId, 'status' => 1, 'is_approved' => 1, 'created_at' => $now->toDateTimeString(), 'updated_at' => $now->toDateTimeString()]);
@@ -323,6 +325,10 @@ class BkashController extends Controller
             }
         });
 
+        if ($activated) {
+            \App\Support\EnrolmentConfirmation::send($activated, 'Your payment of Tk ' . number_format($paid) . ' is received.');
+            return redirect($successUrl)->with('enrolment', $activated);
+        }
         return redirect($successUrl);
     }
 

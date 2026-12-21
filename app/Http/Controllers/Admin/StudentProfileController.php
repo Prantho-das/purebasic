@@ -246,6 +246,9 @@ class StudentProfileController extends Controller
             if ($col === 'name' || $col === 'mobile') {
                 $v = (string) $v;
             }
+            if ($col === 'country' && $v === null) {
+                $v = 'Bangladesh'; // the default country
+            }
             if ((string) $v !== (string) $s->$col) {
                 $update[$col] = $v;
             }
