@@ -1202,14 +1202,25 @@ class StudentController extends Controller
                 'notice_id' => $id,
             ]);
 
-            $notice = DB::table('notices')->where('id', $id);
-            $batch_id = $notice->value('batch_id');
-            $link = $notice->value('link');
+            $notice = DB::table('notices')->where('id', $id)->first(['batch_id', 'link']);
+            $link = $notice ? trim((string) $notice->link) : '';
 
-            $modified_link = str_replace('batch_id', $batch_id, $link);
-
-            return redirect($modified_link);
+            // No link (or a website notice): show it on the Notices page
+            if ($link === '') {
+                return redirect(route('notices') . '#notice-' . (int) $id);
+            }
+            return redirect(str_replace('batch_id', $notice->batch_id, $link));
         }
+    }
+
+    /** Header bell / Notices page: mark every notice of the student's courses as read. */
+    public function noticesReadAll(Request $request)
+    {
+        $n = \App\Support\StudentNotices::markAllRead(Session::get('id'));
+        if ($request->expectsJson()) {
+            return response()->json(['marked' => $n, 'unread' => 0]);
+        }
+        return back();
     }
 
     public function ask($user_id)

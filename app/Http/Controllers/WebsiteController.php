@@ -71,15 +71,7 @@ class WebsiteController extends Controller
 
 
         if (!empty($profile)) {
-            $all = DB::table('batch_students as a')
-                ->join('notices as b', function ($joinOne) {
-                    $joinOne->on('a.batch_id', '=', 'b.batch_id');
-                })->where('a.student_id', Session::get('id'))->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->count();
-
-            $read = DB::table('notification_history')
-                ->where('user_id', Session::get('id'))->count();
-
-            $new = $all - $read;
+            $new = \App\Support\StudentNotices::summary(Session::get('id'), 0)['unread'];
 
             if ($profile->user_type = "mentor") {
                 $question_count = DB::table('posts')->where('answer_count', 0)->count();
@@ -2283,11 +2275,8 @@ class WebsiteController extends Controller
         $read = [];
 
         if ($loggedIn) {
-            $all = DB::table('batch_students as a')
-                ->join('notices as b', function ($joinOne) {
-                    $joinOne->on('a.batch_id', '=', 'b.batch_id');
-                })->where('a.student_id', Session::get('id'))->where('a.enroll_status', 1)->where('a.subscription_end', '>=', NOW())->select('b.id', 'b.batch_name', 'b.name', 'b.notice', 'b.link', 'b.updated_at')->latest('b.updated_at')
-                ->get()->unique('id')->values();
+            // Website ("public") notices and those of the student's running courses (as the header bell)
+            $all = \App\Support\StudentNotices::visible(Session::get('id'));
 
             $read = DB::table('notification_history')
                 ->where('user_id', Session::get('id'))->pluck('notice_id')->toArray();

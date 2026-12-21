@@ -279,18 +279,39 @@ class NoticController extends Controller
     }
 
     public function view_notic($id){
-      $data = Notice::where('status', 1)->findOrFail($id);
+      $data = Notice::where('status', 1)->find($id);
+      if (!$data) {
+        return $this->noticeGone($id);
+      }
       $readCount = DB::table('notification_history')->where('notice_id', $id)->count();
       return view('admin.notice.view', compact('data', 'readCount'));
     }
 
     public function edit_notic($id){
-      return $this->noticeForm(Notice::where('status', 1)->findOrFail($id));
+      $data = Notice::where('status', 1)->find($id);
+      return $data ? $this->noticeForm($data) : $this->noticeGone($id);
+    }
+
+    /** A notice that no longer exists: back to the list, saying who deleted it and when (from the activity log). */
+    private function noticeGone($id){
+      $log = DB::table('admin_activity_log as l')->leftJoin('users as u', 'u.id', '=', 'l.user_id')
+        ->where('l.action', 'notice.delete')->where('l.subject_id', (int) $id)
+        ->orderBy('l.id', 'desc')->first(['l.before', 'l.created_at', 'u.name']);
+      if (!$log) {
+        return redirect('/admin/all/notice')->with('error', 'Notice #' . (int) $id . ' doesn’t exist.');
+      }
+      $title = json_decode((string) $log->before, true)['notice']['name'] ?? '';
+      return redirect('/admin/all/notice')->with('error', 'Notice #' . (int) $id . ($title !== '' ? ' “' . str_limit($title, 60) . '”' : '')
+        . ' was deleted ' . Carbon::parse($log->created_at)->format('d M Y, g:i A') . ($log->name ? ' by ' . $log->name : '')
+        . '. Its text is kept in the activity log.');
     }
 
     /** Save an edit. By default it shows as new to students again (their "read" marks are cleared, as before). */
     public function notic_Update(Request $request){
-      $data = Notice::where('status', 1)->findOrFail((int) $request->input('id'));
+      $data = Notice::where('status', 1)->find((int) $request->input('id'));
+      if (!$data) {
+        return $this->noticeGone((int) $request->input('id'));
+      }
       $this->validate($request, $this->noticeRules(), $this->noticeMessages());
 
       $fields = $this->noticeFields($request);
