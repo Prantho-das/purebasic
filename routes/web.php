@@ -476,6 +476,10 @@ Route::post('/admin/dues/bulk/{bulkId}/undo', 'Admin\\DuesController@bulkUndo')-
 Route::get('/admin/dues/{id}', 'Admin\DuesController@show')->where('id', '[0-9]+')->name('admin.dues.show');
 Route::post('/admin/dues/{id}', 'Admin\DuesController@store')->where('id', '[0-9]+')->name('admin.dues.store');
 Route::post('/admin/dues/settlements/{id}/undo', 'Admin\DuesController@undo')->where('id', '[0-9]+')->name('admin.dues.undo');
+// Enrolment confirmation SMS by hand: a whole batch, ticked students or one enrolment (before the resource: "confirmations" is not an id)
+Route::get('/admin/batch_student/confirmations', 'Admin\EnrolmentConfirmationController@index')->name('admin.confirmations');
+Route::post('/admin/batch_student/confirmations/send', 'Admin\EnrolmentConfirmationController@send')->name('admin.confirmations.send');
+Route::post('/admin/batch_student/{id}/confirmation', 'Admin\EnrolmentConfirmationController@sendOne')->where('id', '[0-9]+')->name('admin.confirmations.one');
 Route::resource('/admin/batch_student', 'Admin\BatchStudentController');
 //bt modificaiton
 Route::post('/admin/batch_student/enroll', 'Admin\BatchStudentController@loadData')->name('data-enroll');

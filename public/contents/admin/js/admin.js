@@ -46,6 +46,7 @@
     // pending: the link or form waiting for the dialog's answer.
     var pending = null;
     function go(target) {
+        if (typeof target === 'function') { $('#ad-confirm').modal('hide'); target(); return; }
         if (target.tagName === 'FORM') { target.setAttribute('data-confirmed', '1'); target.submit(); }
         else { submitAsPost(target.href); }
     }
@@ -65,6 +66,16 @@
         if (!message) { submitAsPost(link.href); return; }
         ask(link, message);
     });
+
+    // The same dialog from a script: adAsk('Send 40 messages?', 'Send', function () { ... }).
+    window.adAsk = function (message, label, onOk) {
+        if (!$('#ad-confirm').length || !$.fn.modal) {      // no dialog on this page: fall back
+            if (window.confirm(message)) { onOk(); }
+            return;
+        }
+        ask({ textContent: label || '', title: '', getAttribute: function (n) { return n === 'data-confirm-label' ? label : null; } }, message);
+        pending = onOk;
+    };
 
     function ask(link, message) {
 

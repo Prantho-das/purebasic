@@ -11,6 +11,7 @@
         'sub' => number_format($items->total()) . ' ' . str_plural('row', $items->total()) .
             (isset($filters['age']) ? ($filters['age'] === 'recent' ? ' · requested in the last 30 days' : ' · requested more than 30 days ago') : ''),
     ])
+        <a href="{{ route('admin.confirmations', isset($filters['batch']) ? ['batch' => $filters['batch']] : []) }}" class="btn btn-secondary btn-sm"><i class="fas fa-sms" aria-hidden="true"></i> Confirmation SMS</a>
         @if($canManage)<a href="{{ route('batch_student.create') }}" class="btn btn-primary btn-sm">Enrol a student</a>@endif
     @endcomponent
 
@@ -121,6 +122,10 @@
                                     <a data-post data-confirm="Reject this enrolment request?" data-confirm-label="Reject"
                                        href="{{ route('batch_student_reject', $e->id) }}" class="btn btn-secondary btn-sm">Reject</a>
                                 @elseif($e->enroll_status == 1)
+                                    @if($canManage && (!$end || $end->gt($now)))
+                                        <a data-post data-confirm="Send the enrolment confirmation SMS to {{ optional($e->student)->name ?: 'this student' }} now?" data-confirm-label="Send"
+                                           href="{{ route('admin.confirmations.one', $e->id) }}" class="btn btn-secondary btn-sm" title="Send the confirmation SMS">SMS</a>
+                                    @endif
                                     <a data-post data-confirm="Deactivate this enrolment? The student loses access to the batch." data-confirm-label="Deactivate"
                                        href="{{ route('batch_student_deactivate', $e->id) }}" class="btn btn-secondary btn-sm">Deactivate</a>
                                 @else
