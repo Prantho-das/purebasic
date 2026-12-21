@@ -800,3 +800,22 @@ body.ad input[type="date"], body.ad input[type="time"], body.ad input[type="date
 .ad-summary > div:first-child { padding-top: 0; }
 /* A card holding only fields: the last row's margin does not add to the card padding */
 .ad-card__body--fields > .form-row { margin-bottom: -1rem; }
+
+/* Confirmation SMS page */
+.ad-cf-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--ad-border); }
+.ad-cf-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ad-cf-chip { border: 1px solid var(--ad-border); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--ad-text); cursor: pointer; }
+.ad-cf-chip:hover { border-color: var(--ad-primary); color: var(--ad-primary); }
+.ad-cf-chip b { font-weight: 600; margin-left: 2px; }
+.ad-cf-search { max-width: 260px; }
+.ad-cf-check { width: 36px; }
+.ad-cf-check input { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; }
+.ad-cf-ok { color: var(--ad-success); font-size: 13px; white-space: nowrap; }
+.ad-cf-bad { color: var(--ad-danger); font-size: 13px; white-space: nowrap; }
+.ad-cf-bubble { background: #e9f7ef; border: 1px solid #cdebd9; border-radius: 12px 12px 12px 4px; padding: 12px 14px; font-size: 13.5px; line-height: 1.5; color: var(--ad-text); word-break: break-word; }
+.ad-cf-rule { margin: 16px 0; border-color: var(--ad-border); }
+.ad-cf-progress { margin-top: 12px; }
+.ad-cf-bar { height: 8px; border-radius: 999px; background: var(--ad-subtle); overflow: hidden; margin-bottom: 6px; }
+.ad-cf-bar span { display: block; height: 100%; width: 0; background: var(--ad-primary); transition: width .3s; }
+.ad-cf-table td:nth-child(2) { min-width: 180px; }
+@media (max-width: 1099px) { .ad-cf-grid > aside { order: -1; } }

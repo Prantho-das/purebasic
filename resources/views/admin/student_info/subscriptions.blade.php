@@ -33,7 +33,14 @@
             <div class="ad-card__head">
                 <h2 class="ad-card__title" id="sub-{{ $e->id }}">{{ $e->plan ?: 'Batch #' . $e->batch_id }}</h2>
                 @include('admin.components.chip', ['tone' => $states[$e->state][0], 'label' => $states[$e->state][1]])
-                @if($canManage)<a href="{{ route('batch_student.edit', $e->id) }}" class="btn btn-secondary btn-sm">Edit details</a>@endif
+                @if($canManage)
+                    @if((int) $e->enroll_status === 1 && (!$e->subscription_end || \Carbon\Carbon::parse($e->subscription_end)->isFuture()))
+                        <a data-post href="{{ route('admin.confirmations.one', $e->id) }}" class="btn btn-secondary btn-sm"
+                           data-confirm="Send the enrolment confirmation (days of access and the WhatsApp group) to this student now?" data-confirm-label="Send"
+                           title="Send the confirmation SMS again"><i class="fas fa-sms" aria-hidden="true"></i> Send confirmation</a>
+                    @endif
+                    <a href="{{ route('batch_student.edit', $e->id) }}" class="btn btn-secondary btn-sm">Edit details</a>
+                @endif
             </div>
             <div class="ad-sub__facts">
                 <div><span class="ad-sub__k">Period</span>
