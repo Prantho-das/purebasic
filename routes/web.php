@@ -283,6 +283,12 @@ Route::redirect('/admin/student_info_by_name', '/admin/student_info');
 Route::post('/admin/findUserByName/', 'AdminController@legacyFind');
 
 Route::get('/admin/admission-forms', 'Admin\AdmissionFormController@index')->name('admin.admission_forms');
+// One device per student (Admin\StudentDeviceController)
+Route::get('/admin/student-devices', 'Admin\StudentDeviceController@index')->name('admin.devices');
+Route::post('/admin/student-devices/setting', 'Admin\StudentDeviceController@setting')->name('admin.devices.setting');
+Route::post('/admin/student_info/{studentId}/devices/release', 'Admin\StudentDeviceController@release')->where('studentId', '[0-9]+')->name('admin.devices.release');
+Route::post('/admin/student_info/{studentId}/devices/{deviceId}/{action}', 'Admin\StudentDeviceController@action')
+    ->where(['studentId' => '[0-9]+', 'deviceId' => '[0-9]+'])->name('admin.devices.action');
 Route::get('/admin/student_info/{studentId}', 'Admin\StudentProfileController@show')->where('studentId', '[0-9]+')->name('admin.student');
 Route::post('/admin/enable/otpRequired/{id}', 'AdminController@enableOtp');
 Route::post('/admin/disable/otpRequired/{id}', 'AdminController@disableOtp');

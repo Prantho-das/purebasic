@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Support\StudentDevice;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\Admin\AdminFixtures;
+use Tests\TestCase;
+
+/** One device per student: the first device is theirs, others are refused, admins block / allow / free. */
+class OneDeviceLoginTest extends TestCase
+{
+    use DatabaseTransactions, AdminFixtures;
+
+    const PHONE = 'PhoneA0000000000000000000000000000000000';
+    const LAPTOP = 'LaptopB000000000000000000000000000000000';
+
+    private $s;
+
+    protected function setUp()
+    {
+        parent::setUp();
+        Cache::forget('business_setting_' . StudentDevice::SETTING);
+        StudentDevice::setEnabled(true);
+        $this->s = $this->student(['mobile' => '01700000501', 'country' => 'Bangladesh', 'otp' => '1234', 'password' => null]);
+    }
+
+    private function on($device)
+    {
+        $this->deviceKey = $device;
+        return $this;
+    }
+
+    /** Enter the login code on a device. */
+    private function verify($device)
+    {
+        DB::table('students')->where('id', $this->s)->update(['otp' => '1234']);
+        return $this->on($device)->post('/student/otp/verify/' . $this->s . '/login', ['otp' => '1234']);
+    }
+
+    private function devices()
+    {
+        return DB::table('student_devices')->where('student_id', $this->s)->orderBy('id')->get();
+    }
+
+    /** A signed-in session on a device, as after a login. */
+    private function signedIn($device)
+    {
+        return $this->on($device)->withSession(['id' => $this->s, 'api_token' => DB::table('students')->where('id', $this->s)->value('api_token')]);
+    }
+
+    public function test_first_device_becomes_the_students_and_another_is_refused()
+    {
+        $this->verify(self::PHONE)->assertRedirect('/home');
+        $this->assertNotNull(DB::table('students')->where('id', $this->s)->value('api_token'));
+        $this->assertSame(['allowed'], $this->devices()->pluck('status')->all());
+
+        $token = DB::table('students')->where('id', $this->s)->value('api_token');
+        $this->verify(self::LAPTOP)->assertRedirect('/student/login')
+            ->assertSessionHas('error', 'Your account is already used on another device. One device is allowed per student. To use this device instead, contact us: WhatsApp +880 1673-652555.');
+        // No new login token: the phone stays signed in
+        $this->assertSame($token, DB::table('students')->where('id', $this->s)->value('api_token'));
+        $laptop = $this->devices()->last();
+        $this->assertSame(['other', true], [$laptop->status, $laptop->last_refused_at !== null]);
+    }
+
+    public function test_a_refused_device_gets_no_login_code()
+    {
+        $this->verify(self::PHONE);
+        $sms = count(app(\App\Otp\Otp::class)->sent);
+        $this->on(self::LAPTOP)->get('/student/login/submit?email=01700000501')->assertRedirect('/student/login')->assertSessionHas('error');
+        $this->assertCount($sms, app(\App\Otp\Otp::class)->sent);
+    }
+
+    public function test_asking_for_a_code_does_not_take_the_free_slot()
+    {
+        // Someone types the student's number on their laptop: the code is sent, but the slot stays free
+        $this->on(self::LAPTOP)->get('/student/login/submit?email=01700000501')->assertRedirect('/student/otp/' . $this->s . '/login');
+        $this->assertSame(0, DB::table('student_devices')->where('student_id', $this->s)->where('status', 'allowed')->count());
+        $this->verify(self::PHONE)->assertRedirect('/home');
+        $this->assertSame(self::PHONE, DB::table('student_devices')->where('student_id', $this->s)->where('status', 'allowed')->value('device_key'));
+    }
+
+    public function test_a_student_signed_in_before_the_rule_keeps_their_device()
+    {
+        DB::table('students')->where('id', $this->s)->update(['api_token' => 'tok-before']);
+        $res = $this->signedIn(self::PHONE)->get('/student/profile/' . $this->s);
+        $this->assertNotSame(url('/student/login'), $res->headers->get('Location'));
+        $this->assertSame(['allowed'], $this->devices()->pluck('status')->all());
+    }
+
+    public function test_blocking_the_device_signs_the_student_out_there()
+    {
+        $this->verify(self::PHONE);
+        $phone = $this->devices()->first();
+        $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/' . $phone->id . '/block')->assertSessionHas('success');
+
+        $this->signedIn(self::PHONE)->get('/student/profile/' . $this->s)->assertRedirect('/student/login')
+            ->assertSessionHas('error', 'This device is blocked for your account. To sign in here, contact us: WhatsApp +880 1673-652555.');
+        // The slot is free: another device may sign in; the blocked one never
+        $this->verify(self::LAPTOP)->assertRedirect('/home');
+        $this->verify(self::PHONE)->assertRedirect('/student/login');
+
+        // Unblocked: known again, but the laptop is the student's device now
+        $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/' . $phone->id . '/unblock');
+        $this->assertSame('other', DB::table('student_devices')->where('id', $phone->id)->value('status'));
+        $this->verify(self::PHONE)->assertRedirect('/student/login');
+    }
+
+    public function test_admin_can_switch_the_device_or_free_the_slot()
+    {
+        $this->verify(self::PHONE);
+        $this->verify(self::LAPTOP);   // refused
+        $laptop = $this->devices()->last();
+
+        $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/' . $laptop->id . '/allow')->assertSessionHas('success');
+        $this->assertSame(['other', 'allowed'], $this->devices()->pluck('status')->all());
+        $this->verify(self::LAPTOP)->assertRedirect('/home');
+        $this->verify(self::PHONE)->assertRedirect('/student/login');
+
+        // New phone: free the slot, the next device takes it
+        $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/release')->assertSessionHas('success');
+        $this->verify('NewPhoneC0000000000000000000000000000000')->assertRedirect('/home');
+        $this->assertSame('NewPhoneC0000000000000000000000000000000', DB::table('student_devices')->where('student_id', $this->s)->where('status', 'allowed')->value('device_key'));
+        $this->assertSame(2, DB::table('admin_activity_log')->where('action', 'like', 'student.device_%')->count());
+    }
+
+    public function test_the_rule_can_be_turned_off()
+    {
+        $this->verify(self::PHONE);
+        $this->actingAs($this->admin())->post('/admin/student-devices/setting', ['enabled' => '0'])->assertSessionHas('success');
+        $this->assertFalse(StudentDevice::enabled());
+        $this->verify(self::LAPTOP)->assertRedirect('/home');
+    }
+
+    public function test_admin_pages_show_devices_and_refused_attempts()
+    {
+        $this->verify(self::PHONE);
+        $this->verify(self::LAPTOP);
+        DB::table('student_devices')->where('device_key', self::LAPTOP)->update(['label' => 'Chrome on Windows']);
+        DB::table('students')->where('id', $this->s)->update(['name' => 'Zz Device Student']);
+
+        $this->actingAs($this->admin())->get('/admin/student-devices')->assertOk()
+            ->assertSee('One device per student')->assertSee('Zz Device Student')->assertSee('Chrome on Windows')->assertSee('Allow this device');
+        $this->get('/admin/student_info/' . $this->s)->assertOk()->assertSee('Devices')->assertSee('Allow a new device')->assertSee('Refused');
+    }
+
+    public function test_device_labels()
+    {
+        $this->assertSame('Chrome on Android', StudentDevice::label('Mozilla/5.0 (Linux; Android 13; SM-A515F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36'));
+        $this->assertSame('Safari on iPhone', StudentDevice::label('Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1'));
+        $this->assertSame('Edge on Windows', StudentDevice::label('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 Edg/120.0'));
+    }
+}

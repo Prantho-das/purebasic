@@ -63,6 +63,10 @@ class StudentProfileController extends Controller
             'results' => $results,
             'examStats' => $examStats,
             'settlements' => $settlements,
+            'devices' => DB::getSchemaBuilder()->hasTable('student_devices')
+                ? DB::table('student_devices')->where('student_id', $s->id)
+                    ->orderByRaw("FIELD(status, 'allowed', 'other', 'blocked')")->orderBy('last_seen_at', 'desc')->get()
+                : collect(),
         ]);
     }
 
