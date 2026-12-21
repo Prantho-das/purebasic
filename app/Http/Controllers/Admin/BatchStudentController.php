@@ -7,6 +7,7 @@ use App\Services\Admin\AdminActionException;
 use App\Services\Admin\EnrolmentFilters;
 use App\Http\Controllers\Admin\Concerns\ReturnsToList;
 use App\Services\Admin\EnrolmentService;
+use App\Support\EnrolmentConfirmation;
 use App\Support\AdminAccess;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -152,10 +153,15 @@ class BatchStudentController extends Controller
 
     private function changeStatus(EnrolmentService $enrolments, $id, $action)
     {
+        $wasActive = (int) DB::table('batch_students')->where('id', $id)->value('enroll_status') === 1;
         try {
             $message = $enrolments->change($id, $action);
         } catch (AdminActionException $e) {
             return redirect($this->listUrl('admin/batch_student'))->with('error', $e->getMessage());
+        }
+        // Approving or activating gives access: tell the student (not again if it was active already).
+        if (!$wasActive && in_array($action, ['approve', 'activate'], true)) {
+            $message .= $this->confirmationNote(EnrolmentConfirmation::send($id));
         }
 
         return redirect($this->listUrl('admin/batch_student'))->with('success', $message);
@@ -212,11 +218,21 @@ class BatchStudentController extends Controller
         $studentId = $this->findStudent((string) $data['student']);
 
         try {
-            $enrolments->create($studentId, $data);
+            $id = $enrolments->create($studentId, $data);
         } catch (AdminActionException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
-        return redirect()->route('admin.student.subscriptions', $studentId)->with('success', 'Student enrolled.');
+        $message = 'Student enrolled.';
+        if ($request->input('notify') === '1' && (int) $data['enroll_status'] === 1) {
+            $message .= $this->confirmationNote(EnrolmentConfirmation::send($id));
+        }
+        return redirect()->route('admin.student.subscriptions', $studentId)->with('success', $message);
+    }
+
+    /** What the admin is told about the confirmation message. */
+    private function confirmationNote($sent)
+    {
+        return $sent ? ' Confirmation message sent to the student.' : ' The confirmation message could not be sent.';
     }
 
     /** Shared checks of the details form. */
@@ -307,7 +323,11 @@ class BatchStudentController extends Controller
         } catch (AdminActionException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
-        return redirect()->route('admin.student.subscriptions', $item->student_id)->with('success', 'Enrolment details saved.');
+        $message = 'Enrolment details saved.';
+        if ($request->input('notify') === '1' && (int) $data['enroll_status'] === 1) {
+            $message .= $this->confirmationNote(EnrolmentConfirmation::send($item->id));
+        }
+        return redirect()->route('admin.student.subscriptions', $item->student_id)->with('success', $message);
     }
 
     /**

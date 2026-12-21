@@ -22,7 +22,7 @@ class Otp
 
 	public function sendMessage($mobile, $message)
     {
-        $this->singleSms($mobile,$message);
+        return $this->singleSms($mobile,$message);
 
     }
 
@@ -38,7 +38,7 @@ class Otp
     $url = trim('https://smsplus.sslwireless.com', '/')."/api/v3/send-sms";
     $params = json_encode($params);
 
-    $this->callApi($url, $params);
+    return $this->callApi($url, $params);
 
 }
 	function callApi($url, $params){

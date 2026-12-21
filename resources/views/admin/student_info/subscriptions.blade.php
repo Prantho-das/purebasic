@@ -119,6 +119,11 @@
                             With a paid amount: a new period of that many days is added, the enrolment's fee and paid amount are replaced,
                             and a line is added to the history above. A blank fee keeps the current one.
                         </p>
+                        <div class="custom-control custom-checkbox mb-3">
+                            <input type="hidden" name="notify" value="0">
+                            <input type="checkbox" id="n-{{ $e->id }}" name="notify" value="1" class="custom-control-input" @if(old('batch') != $e->batch_id || old('notify') === '1') checked @endif>
+                            <label class="custom-control-label" for="n-{{ $e->id }}">Send confirmation message <span class="text-muted">(days of access and the batch’s WhatsApp group)</span></label>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-sm">Update subscription</button>
                     </form>
                 </details>

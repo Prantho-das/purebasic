@@ -68,6 +68,34 @@ class BkashPaymentTest extends TestCase
         $this->assertSame(1, DB::table('batch_subscription_history')->where('reference_id', 'TRX100')->count());
     }
 
+    public function test_a_paid_enrolment_sends_the_confirmation_once()
+    {
+        DB::table('students')->where('id', $this->studentId)->update(['country' => 'Bangladesh', 'mobile' => '01999999882']);
+        $this->fakeGateway(['payerReference' => $this->studentId . '_bdId_' . $this->durationId . '_3000', 'amount' => '3000', 'trxID' => 'TRX103']);
+
+        $this->get('/bkash-callback?paymentID=PAY1&status=success')->assertRedirect('/payment_completed');
+        $this->get('/bkash-callback?paymentID=PAY1&status=success')->assertRedirect('/payment_completed');
+
+        $sent = app(\App\Otp\Otp::class)->sent;
+        $this->assertCount(1, $sent);
+        $this->assertSame('(PURE BASIC) Your payment of Tk 3,000 is received. Your subscription for Fixture batch is activated for next 180 days.', $sent[0][1]);
+    }
+
+    public function test_the_completed_page_shows_the_enrolment_just_paid_for()
+    {
+        DB::table('memberships')->where('id', $this->batchId)->update(['plan' => '67th Online Post Graduation Batch']);
+        DB::table('batchpackages')->insert(['batch_id' => $this->batchId, 'title' => 'x', 'fild_6' => 'https://chat.whatsapp.com/Pc123', 'status' => 1]);
+        $this->fakeGateway(['payerReference' => $this->studentId . '_bdId_' . $this->durationId . '_3000', 'amount' => '3000', 'trxID' => 'TRX104']);
+        $this->get('/bkash-callback?paymentID=PAY1&status=success')->assertRedirect('/payment_completed')->assertSessionHas('enrolment');
+
+        $token = DB::table('students')->where('id', $this->studentId)->value('api_token');
+        $this->withSession(['id' => $this->studentId, 'api_token' => $token, 'enrolment' => $this->enrolments()[0]->id])
+            ->get('/payment_completed')->assertOk()
+            ->assertSee('Payment successful')->assertSee('67th Online Post Graduation Batch')
+            ->assertSee('TRX104')->assertSee('৳3,000')->assertSee('180 days left')
+            ->assertSee('https://chat.whatsapp.com/Pc123')->assertSee(url('batch/' . $this->batchId . '/subjects'));
+    }
+
     /** Old attack: reference "..._1" made bKash charge 1 taka for a 3000 taka course. */
     public function test_an_underpaid_payment_does_not_enrol()
     {

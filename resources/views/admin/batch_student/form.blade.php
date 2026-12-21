@@ -121,6 +121,12 @@
                             </select>
                             @if($errors->has('enroll_status'))<div class="invalid-feedback d-block">{{ $errors->first('enroll_status') }}</div>@endif
                         </div>
+                        <div class="custom-control custom-checkbox mb-3" id="notify-row">
+                            <input type="hidden" name="notify" value="0">
+                            <input type="checkbox" class="custom-control-input" id="notify" name="notify" value="1" @if(old('notify', $e ? '0' : '1') === '1') checked @endif>
+                            <label class="custom-control-label" for="notify">{{ $e ? 'Send the confirmation message again' : 'Send confirmation message' }}
+                                <span class="ad-cell-sub d-block">SMS (e-mail outside Bangladesh) with the days of access and the batch’s WhatsApp group. Only for an approved enrolment.</span></label>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-block">{{ $e ? 'Save details' : 'Enrol student' }}</button>
                         @if($overpaid > 0)
                             <p class="ad-cell-sub mt-3 mb-0">Overpaid by ৳{{ number_format($overpaid) }}. That is kept unless you change the price or balance.</p>
@@ -156,6 +162,10 @@
         }
         [price, due, start, end].forEach(function (f) { f.addEventListener('input', show); f.addEventListener('change', show); });
         show();
+        // The confirmation message is only for an approved enrolment
+        var status = document.getElementById('enroll_status'), notify = document.getElementById('notify');
+        function notifyState() { notify.disabled = status.value !== '1'; document.getElementById('notify-row').style.opacity = notify.disabled ? .55 : 1; }
+        status.addEventListener('change', notifyState); notifyState();
         if (!batch) return;
 
         // New enrolment: the end date (and price) follow the batch's course duration, as in the bKash checkout:

@@ -418,7 +418,7 @@
 											<div style="color:#555555;font-family:'Lato', Tahoma, Verdana, Segoe, sans-serif;line-height:150%;padding-top:15px;padding-right:15px;padding-bottom:30px;padding-left:15px;">
 												<div style="font-size: 12px; line-height: 18px; color: #555555; font-family: 'Lato', Tahoma, Verdana, Segoe, sans-serif;">
 													<p style="font-size: 14px; line-height: 21px; margin: 0;">
-													     <span style="color: #808080; font-size: 18px; line-height: 21px;">{{$msg}}</span><br>
+													     <span style="color: #808080; font-size: 18px; line-height: 21px;">{!! nl2br(e($msg)) !!}</span><br>
 													</p>
 												</div>
 											</div>

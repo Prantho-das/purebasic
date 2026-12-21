@@ -21,5 +21,8 @@ abstract class TestCase extends BaseTestCase
             fwrite(STDERR, "\nRefusing to run tests against database '{$connected}'. Expected '" . self::TEST_DATABASE . "'.\n");
             exit(1);
         }
+
+        // No test may reach the real SMS gateway
+        $this->app->instance(\App\Otp\Otp::class, new FakeSms);
     }
 }
