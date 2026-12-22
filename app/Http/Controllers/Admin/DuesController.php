@@ -28,7 +28,7 @@ class DuesController extends Controller
         $batch = ctype_digit((string) $request->query('batch')) ? (int) $request->query('batch') : null;
         $q = trim((string) $request->query('q', ''));
         $sub = in_array($request->query('sub'), ['over', 'running'], true) ? $request->query('sub') : '';
-        $sort = $request->query('sort') === 'largest' ? 'largest' : 'oldest';
+        $sort = in_array($request->query('sort'), ['largest', 'oldest'], true) ? $request->query('sort') : 'newest';
         $available = SettlementService::available();
         $bulkId = preg_match('/^[0-9a-f-]{36}$/', (string) $request->query('bulk')) ? $request->query('bulk') : null;
         $isSuperAdmin = AdminAccess::can(Auth::user(), 'dues.bulk');
@@ -44,9 +44,13 @@ class DuesController extends Controller
                     'st.name', 'st.mobile', 'm.plan')
                 ->selectRaw('(bs.payable - bs.paid) as due')
                 ->when($sort === 'largest', function ($w) {
-                    $w->orderByRaw('(bs.payable - bs.paid) desc');
-                }, function ($w) {
-                    $w->orderBy('bs.created_at')->orderBy('bs.id');
+                    $w->orderByRaw('(bs.payable - bs.paid) desc')->orderBy('bs.id', 'desc');
+                })
+                ->when($sort === 'oldest', function ($w) {
+                    $w->orderBy('bs.id');
+                })
+                ->when($sort === 'newest', function ($w) {
+                    $w->orderBy('bs.id', 'desc');
                 })
                 ->paginate(50);
         } else {
@@ -69,7 +73,7 @@ class DuesController extends Controller
                     ->paginate(50)
                 : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 50);
         }
-        $items->appends(array_filter(['tab' => $tab === 'settled' ? 'settled' : null, 'bulk' => $bulkId, 'batch' => $batch, 'q' => $q, 'sub' => $sub, 'sort' => $sort === 'largest' ? 'largest' : null]));
+        $items->appends(array_filter(['tab' => $tab === 'settled' ? 'settled' : null, 'bulk' => $bulkId, 'batch' => $batch, 'q' => $q, 'sub' => $sub, 'sort' => $sort === 'newest' ? null : $sort]));
 
         $batchData = DB::table('memberships')->select('id', 'plan')->orderBy('id', 'desc')->get();
 

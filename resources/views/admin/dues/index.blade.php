@@ -66,7 +66,8 @@
                 <div class="ad-filters__field">
                     <label for="f-sort">Order</label>
                     <select id="f-sort" name="sort" class="form-control">
-                        <option value="">Oldest first</option>
+                        <option value="">Newest first</option>
+                        <option value="oldest" @if($sort === 'oldest') selected @endif>Oldest first</option>
                         <option value="largest" @if($sort === 'largest') selected @endif>Largest due first</option>
                     </select>
                 </div>

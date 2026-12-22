@@ -75,7 +75,11 @@
                             </td>
                             <td>
                                 {{ $p->plan ?: '—' }}
-                                @if($p->bd_duration)<div class="ad-cell-sub">{{ $p->bd_duration }} days</div>@endif
+                                @if($p->bd_end)
+                                    <div class="ad-cell-sub">Package until {{ \Carbon\Carbon::parse($p->bd_end)->format('j M Y') }}</div>
+                                @elseif($p->bd_duration)
+                                    <div class="ad-cell-sub">{{ $p->bd_duration }}-day package</div>
+                                @endif
                             </td>
                             <td class="num">{{ $p->amount !== null ? number_format((float) $p->amount) : '—' }}</td>
                             <td>
@@ -97,6 +101,11 @@
                                 @elseif((int) $p->is_approve === 1)
                                     @include('admin.components.chip', ['tone' => 'success', 'label' => 'Approved'])
                                     @if($p->approved_at)<div class="ad-cell-sub tabular">{{ \Carbon\Carbon::parse($p->approved_at)->format('j M Y') }}</div>@endif
+                                    @if($p->overwritten)
+                                        <div class="ad-warn-text ad-cell-sub" title="The student sent a new payment for this batch after this one was approved, and the old website form wrote it over this row. This amount and transaction ID were never checked or added to the enrolment.">
+                                            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Replaced after approval, not checked
+                                        </div>
+                                    @endif
                                 @elseif((int) $p->is_approve === 2)
                                     @include('admin.components.chip', ['tone' => 'neutral', 'label' => 'Rejected'])
                                 @else

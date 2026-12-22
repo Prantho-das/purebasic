@@ -1497,10 +1497,7 @@ class WebsiteController extends Controller
             'batch_id' => 'required',
             'mar' => 'required',
             'taka' => 'required',
-            'transaction' => ['required', TransactionId::rule([
-                'student_id' => $request->id,
-                'batch_id' => $request->batch_id,
-            ])],
+            'transaction' => ['required', TransactionId::rule()],
 
         ], [
             'transaction.required' => 'plase enter your transaction',
@@ -1583,10 +1580,9 @@ class WebsiteController extends Controller
         }
 
 
-        $Paidmember = Paidmember::updateOrInsert([
-            'student_id' => $request->id,
-            'batch_id' => $request->batch_id,
-        ], $data);
+        // Each submission is its own payment, waiting for approval. (It used to overwrite the student's
+        // earlier row for this batch, so a renewal replaced an approved payment and showed as approved.)
+        $Paidmember = Paidmember::insert($data);
 
         $payableAmount = DB::table('batch_duration')
             ->select('bd_fee')

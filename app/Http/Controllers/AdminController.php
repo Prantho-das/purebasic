@@ -182,8 +182,7 @@ class AdminController extends Controller
                 $c->from('batch_students')->selectRaw('count(*)')->whereColumn('batch_students.student_id', 'students.id')
                     ->where('enroll_status', 1)->where('subscription_end', '>', $now);
             }, 'active_subscriptions')
-            ->orderByRaw("status = '0'")
-            ->orderBy('updated_at', 'desc')
+            ->orderBy('id', 'desc')   // newest registered first
             ->paginate(50)
             ->appends(array_filter(['status' => $status, 'q' => $q, 'with' => $withSubscription ? 'subscription' : null]));
 
