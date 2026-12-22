@@ -76,7 +76,10 @@ class PaymentFilters
             ->leftJoin('memberships as m', 'm.id', '=', 'p.batch_id')
             ->leftJoin('batch_duration as bd', 'bd.bd_id', '=', 'p.sub_id')
             ->select('p.id', 'p.student_id', 'p.batch_id', 'p.amount', 'p.mar', 'p.transaction', 'p.is_approve',
-                'p.status', 'p.created_at', 'p.approved_at', 'st.name', 'st.mobile', 'm.plan', 'bd.bd_duration')
+                'p.status', 'p.created_at', 'p.approved_at', 'st.name', 'st.mobile', 'm.plan', 'bd.bd_duration', 'bd.subscription_end as bd_end')
+            // Approved a day or more before it was "submitted": the old website form overwrote an approved row
+            // with a new payment, which then looked approved without anyone checking it.
+            ->selectRaw('(p.is_approve = 1 and p.approved_at is not null and p.created_at > p.approved_at + interval 1 day) as overwritten')
             // Same lookup as PaymentService::approve: the latest enrolment for this student and batch.
             ->selectRaw('(select b.id from batch_students b where b.student_id = p.student_id and b.batch_id = p.batch_id order by b.id desc limit 1) as enrolment_id')
             ->selectRaw('(select b.payable - b.paid from batch_students b where b.student_id = p.student_id and b.batch_id = p.batch_id order by b.id desc limit 1) as enrolment_due')

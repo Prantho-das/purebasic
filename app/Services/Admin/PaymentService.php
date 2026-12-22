@@ -63,9 +63,8 @@ class PaymentService
             $now = date('Y-m-d H:i:s');
 
             if (!self::hasActiveSubscription($enrolment)) {
-                $days = (int) $batch->subscription_days > 0 ? (int) $batch->subscription_days : 365;
                 $start = $now;
-                $end = date('Y-m-d H:i:s', strtotime("+{$days} day", strtotime($start)));
+                $end = self::accessEnd($payment, $batch, $start);
 
                 $history = new BatchSubscriptionHistory();
                 $history->reference_id = $enrolment->id;
@@ -149,6 +148,26 @@ class PaymentService
     }
 
     /** A subscription is running when it has an end date in the future. */
+    /**
+     * When access ends if this payment starts it: the package the student paid for (sub_id), as the
+     * bKash checkout and manual enrolment do: its fixed end date, else its length in days. Without a
+     * package of this batch: the batch's subscription days (365 when not set).
+     */
+    public static function accessEnd($payment, $batch, $start)
+    {
+        $package = $payment->sub_id ? DB::table('batch_duration')->where('bd_id', $payment->sub_id)->first() : null;
+        if ($package && (string) $package->bd_batch_id === (string) $payment->batch_id) {
+            if (!empty($package->subscription_end) && $package->subscription_end > $start) {
+                return date('Y-m-d H:i:s', strtotime($package->subscription_end));
+            }
+            if ((int) $package->bd_duration > 0) {
+                return date('Y-m-d H:i:s', strtotime('+' . (int) $package->bd_duration . ' day', strtotime($start)));
+            }
+        }
+        $days = (int) $batch->subscription_days > 0 ? (int) $batch->subscription_days : 365;
+        return date('Y-m-d H:i:s', strtotime("+{$days} day", strtotime($start)));
+    }
+
     public static function hasActiveSubscription($enrolment)
     {
         return !empty($enrolment->subscription_end)
