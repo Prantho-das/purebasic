@@ -37,7 +37,12 @@ class CheckMembershipAndLogin
 
         // One device per student: a device that was blocked, or replaced by another one, is signed out here.
         // A student signed in before this rule existed has no device yet: this one becomes theirs.
-        if ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
+        // A request without the device cookie (the browser's first since the rule, often several at once)
+        // only gets the cookie: checking each would register several keys for one browser and refuse it.
+        // It is checked from its next request, which brings the cookie; a new login is always checked.
+        if (!\App\Support\StudentDevice::presented($request)) {
+            \App\Support\StudentDevice::key($request);
+        } elseif ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
             $request->session()->flush();
             return redirect('/student/login')->with('error', $refused);
         }
