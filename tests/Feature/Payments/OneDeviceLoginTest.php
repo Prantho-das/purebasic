@@ -59,7 +59,7 @@ class OneDeviceLoginTest extends TestCase
 
         $token = DB::table('students')->where('id', $this->s)->value('api_token');
         $this->verify(self::LAPTOP)->assertRedirect('/student/login')
-            ->assertSessionHas('error', 'Your account is already used on another device. One device is allowed per student. To use this device instead, contact us: WhatsApp +880 1673-652555.');
+            ->assertSessionHas('error', 'Your account is already used on another device. One device is allowed per student. To use this device instead, contact us: WhatsApp +88 01638885050.');
         // No new login token: the phone stays signed in
         $this->assertSame($token, DB::table('students')->where('id', $this->s)->value('api_token'));
         $laptop = $this->devices()->last();
@@ -91,6 +91,32 @@ class OneDeviceLoginTest extends TestCase
         $this->assertSame(['allowed'], $this->devices()->pluck('status')->all());
     }
 
+    /** Regression: a signed-in browser's first requests without the cookie (often several at once) each made a key and refused the rest. */
+    public function test_a_signed_in_browser_without_the_cookie_is_not_refused_but_gets_one()
+    {
+        $this->verify(self::PHONE);
+        $before = $this->devices()->count();
+        $token = DB::table('students')->where('id', $this->s)->value('api_token');
+        $this->deviceKey = null;   // no cookie
+        foreach ([1, 2, 3] as $i) {
+            $res = $this->withSession(['id' => $this->s, 'api_token' => $token])->get('/student/profile/' . $this->s);
+            $this->assertNotSame(url('/student/login'), $res->headers->get('Location'));
+            $this->assertNotNull(collect($res->headers->getCookies())->first(function ($c) { return $c->getName() === StudentDevice::COOKIE; }));
+        }
+        $this->assertSame($before, $this->devices()->count());   // nothing registered, nothing refused
+        // With the cookie it is checked as usual: the phone holds the slot, so this other browser is refused
+        $this->signedIn(self::LAPTOP)->get('/student/profile/' . $this->s)->assertRedirect('/student/login');
+    }
+
+    public function test_device_cookie_is_shared_by_www_and_the_bare_domain()
+    {
+        $at = function ($url) { return StudentDevice::cookieDomain(\Illuminate\Http\Request::create($url)); };
+        $this->assertSame('.purebasic.com.bd', $at('https://www.purebasic.com.bd/home'));
+        $this->assertSame('.purebasic.com.bd', $at('http://purebasic.com.bd/'));
+        $this->assertNull($at('http://127.0.0.1:8000/'));
+        $this->assertNull($at('http://localhost/'));
+    }
+
     public function test_blocking_the_device_signs_the_student_out_there()
     {
         $this->verify(self::PHONE);
@@ -98,7 +124,7 @@ class OneDeviceLoginTest extends TestCase
         $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/' . $phone->id . '/block')->assertSessionHas('success');
 
         $this->signedIn(self::PHONE)->get('/student/profile/' . $this->s)->assertRedirect('/student/login')
-            ->assertSessionHas('error', 'This device is blocked for your account. To sign in here, contact us: WhatsApp +880 1673-652555.');
+            ->assertSessionHas('error', 'This device is blocked for your account. To sign in here, contact us: WhatsApp +88 01638885050.');
         // The slot is free: another device may sign in; the blocked one never
         $this->verify(self::LAPTOP)->assertRedirect('/home');
         $this->verify(self::PHONE)->assertRedirect('/student/login');

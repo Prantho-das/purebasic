@@ -25,7 +25,7 @@ class StudentDevice
     const ALLOWED = 'allowed';
     const OTHER = 'other';
     const BLOCKED = 'blocked';
-    const HELP = 'WhatsApp +880 1673-652555';
+    const HELP = 'WhatsApp +88 01638885050';
 
     public static function enabled()
     {
@@ -38,16 +38,39 @@ class StudentDevice
         Cache::forget('business_setting_' . self::SETTING);
     }
 
+    /** Did this request bring a device key (the browser has been here before)? */
+    public static function presented(Request $request)
+    {
+        return (bool) preg_match('/^[A-Za-z0-9]{40}$/', (string) $request->cookie(self::COOKIE));
+    }
+
     /** This browser's device key; a new one is made (and sent as a cookie for 5 years) when it has none. */
     public static function key(Request $request)
     {
         $key = (string) $request->cookie(self::COOKIE);
-        if (!preg_match('/^[A-Za-z0-9]{40}$/', $key)) {
+        if (!self::presented($request)) {
             $key = $request->attributes->get(self::COOKIE) ?: Str::random(40);
             $request->attributes->set(self::COOKIE, $key);   // same key for the rest of this request
-            Cookie::queue(Cookie::make(self::COOKIE, $key, 60 * 24 * 365 * 5, '/', null, $request->isSecure(), true, false, 'lax'));
+            // Same scope as the login session, and shared by www. and the bare domain, so one browser
+            // keeps one key (http/https or www/non-www must not look like another device).
+            $secure = config('session.secure');
+            Cookie::queue(Cookie::make(self::COOKIE, $key, 60 * 24 * 365 * 5, '/', self::cookieDomain($request),
+                $secure === null ? $request->isSecure() : (bool) $secure, true, false, 'lax'));
         }
         return $key;
+    }
+
+    /** The session's cookie domain if set, else the site's host without "www." (none for localhost / an IP). */
+    public static function cookieDomain(Request $request)
+    {
+        if (config('session.domain')) {
+            return config('session.domain');
+        }
+        $host = strtolower($request->getHost());
+        if (strpos($host, '.') === false || filter_var($host, FILTER_VALIDATE_IP)) {
+            return null;
+        }
+        return '.' . preg_replace('/^www\./', '', $host);
     }
 
     /**
@@ -88,6 +111,14 @@ class StudentDevice
         return DB::transaction(function () use ($studentId, $key, $device, $request, $now) {
             // The student row is locked so two devices signing in at once cannot both take the slot
             DB::table('students')->where('id', $studentId)->lockForUpdate()->first();
+            // Read again under the lock: another request of this same browser may have just registered it
+            $device = DB::table('student_devices')->where('student_id', $studentId)->where('device_key', $key)->first();
+            if ($device && $device->status === self::ALLOWED) {
+                return null;
+            }
+            if ($device && $device->status === self::BLOCKED) {
+                return 'This device is blocked for your account. To sign in here, contact us: ' . self::HELP . '.';
+            }
             $taken = DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->exists();
             if (!$taken) {
                 self::seen($studentId, $key, $device, $request, $now, self::ALLOWED);
