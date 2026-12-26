@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- About us. Content is edited in Admin → CMS → Pages; styles in about-us.css. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/about-us.css') }}?v=5">
+<link rel="stylesheet" href="{{ asset('assets/css/about-us.css') }}?v=6">
 
 @php
     $banner = $page['banner']; $intro = $page['intro']; $why = $page['why'];
@@ -46,6 +46,7 @@
     $cards = array_values(array_filter((array) $why['cards'], function ($c) { return trim($c['title'] ?? '') !== ''; }));
     $founderPhoto = !empty($founder['photo']) && is_file(storage_path('app/public/' . $founder['photo'])) ? asset('storage/' . $founder['photo']) : null;
     $credentials = (array) $founder['credentials'];
+    $founderCv = !empty($founder['cv']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($founder['cv']) ? asset('storage/' . $founder['cv']) : null;
 @endphp
 
 {{-- 1. Page banner: same as the site's other inner pages --}}
@@ -186,6 +187,12 @@
                                     @endforeach
                                 </ul>
                             @endif
+                            @if ($founderCv)
+                                <a href="{{ $founderCv }}" class="about-cv-btn" target="_blank" rel="noopener">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>
+                                    {{ $founder['cv_label'] ?: 'Download full CV (PDF)' }}
+                                </a>
+                            @endif
                             @if ($founder['show_quote'] && $founderQuote)
                                 <figure class="about-quote">
                                     <img src="{{ asset('assets/images/icons/quote.svg') }}" alt="" class="about-quote-mark">
@@ -216,6 +223,12 @@
                                 </ul>
                             @endif
                             @if ($founder['reg_no'])<div class="about-profile-foot">{{ $founder['reg_no'] }}</div>@endif
+                            @if ($founderCv)
+                                <a href="{{ $founderCv }}" class="about-cv-btn" target="_blank" rel="noopener">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>
+                                    {{ $founder['cv_label'] ?: 'Download full CV (PDF)' }}
+                                </a>
+                            @endif
                         </div>
                     </div>
                     <div class="col-lg-7 d-flex">
