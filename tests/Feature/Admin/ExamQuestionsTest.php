@@ -42,7 +42,7 @@ class ExamQuestionsTest extends TestCase
         $this->assertContains('Zz Which nerve?', $html);
         $this->assertContains('is-correct', $html);
         $this->get('/admin/add/questions/' . $this->exam)->assertOk()->assertSee('Add question 2');
-        $this->get('/admin/edit/questions/' . $id)->assertOk()->assertSee('value="Beta"');
+        $this->get('/admin/edit/questions/' . $id)->assertOk()->assertSee('data-opt-box')->assertSee('>Beta</div>');
         $this->get('/admin/questions/99999999')->assertNotFound();
     }
 
@@ -56,6 +56,35 @@ class ExamQuestionsTest extends TestCase
         $q = DB::table('questions')->where('question', 'Zz SBA')->first();
         $this->assertSame(0, (int) $q->is_multi);
         $this->assertSame(['A' => 1, 'B' => 0], DB::table('options')->where('question_id', $q->id)->orderBy('id')->pluck('correct_or_not', 'option')->map(function ($v) { return (int) $v; })->all());
+    }
+
+    public function test_options_can_be_bold()
+    {
+        $this->post('/admin/add/questions/' . $this->exam, ['name' => 'Zz Bold', 'is_multi' => 0, 'option' => [
+            ['text' => '', 'html' => '<strong>Femoral</strong> nerve &amp; L2&lt;L4<script>x()</script><span style="color:red"> zz</span>', 'correct' => 1],
+            ['text' => '', 'html' => '<b>  </b>Plain<br>'],
+        ]])->assertSessionHasNoErrors();
+        $q = DB::table('questions')->where('question', 'Zz Bold')->first();
+        $opts = DB::table('options')->where('question_id', $q->id)->orderBy('id')->pluck('option')->all();
+        $this->assertSame(['<b>Femoral</b> nerve & L2<L4 zz', 'Plain'], $opts);
+
+        // Shown bold, with the literal "<" still escaped; the edit box shows it the same way.
+        $this->assertSame('<b>Femoral</b> nerve &amp; L2&lt;L4 zz', \App\Support\RichText::option($opts[0]));
+        $this->get('/admin/edit/questions/' . $q->id)->assertOk()->assertSee('<b>Femoral</b> nerve &amp; L2&lt;L4 zz');
+        $this->get('/admin/questions/' . $this->exam)->assertOk()->assertSee('<b>Femoral</b>');
+
+        // Unknown or broken tags never reach the page; the app gets plain text.
+        $this->assertSame('&lt;i onclick=&quot;x&quot;&gt;a <b>b</b>', \App\Support\RichText::option('<i onclick="x">a <b>b'));
+        $this->assertSame('Femoral nerve & L2<L4 zz', \App\Support\RichText::optionPlain($opts[0]));
+        $this->assertSame(['<b>A</b>', '<b> Bold</b> rest'], \App\Support\RichText::splitFirstDot('<b>A. Bold</b> rest'));
+
+        // The 255-character limit counts visible text only.
+        $this->post('/admin/add/questions/' . $this->exam, ['name' => 'Zz Long', 'is_multi' => 0, 'option' => [
+            ['html' => '<b>' . str_repeat('a', 250) . '</b>', 'correct' => 1], ['html' => 'B'],
+        ]])->assertSessionHasNoErrors();
+        $this->post('/admin/add/questions/' . $this->exam, ['name' => 'Zz Too long', 'is_multi' => 0, 'option' => [
+            ['html' => str_repeat('a', 256), 'correct' => 1], ['html' => 'B'],
+        ]])->assertSessionHasErrors('option.0.text');
     }
 
     public function test_edit_keeps_option_ids()

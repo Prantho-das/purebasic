@@ -31,12 +31,16 @@ class QuestionRichTextTest extends TestCase
         return $id;
     }
 
-    private function assertShown($html, $withExplanation)
+    private function assertShown($html, $withExplanation, $boldOptions = false)
     {
         $this->assertContains('question-text.css', $html);
         $this->assertContains(self::TEXT, $html);
         $this->assertNotContains('zzbad', $html);
-        $this->assertContains('&lt;b&gt;raw&lt;/b&gt;', $html);   // options stay plain text
+        if ($boldOptions) {
+            $this->assertContains('Zz <b>raw</b>', $html);   // exam options may be bold
+        } else {
+            $this->assertContains('&lt;b&gt;raw&lt;/b&gt;', $html);   // question bank options stay plain text
+        }
         if ($withExplanation) {
             $this->assertRegExp('#<b>A\. True:</b> zz one<br>\s*<i>B\.</i> zz two#', $html);
         }
@@ -107,7 +111,7 @@ class QuestionRichTextTest extends TestCase
         $data = ['modelTest' => \App\Modeltest::find($exam), 'modelTestAnswer' => \App\Modeltest_answer::find($answer), 'answeredOptions' => []];
 
         foreach (['question' => false, 'quiz' => false, 'clinical_case_question' => false, 'question_answer' => true, 'clinical_case_answer' => true] as $view => $explains) {
-            $this->assertShown($this->page('user.' . $view, $data), $explains);
+            $this->assertShown($this->page('user.' . $view, $data), $explains, true);
         }
     }
 

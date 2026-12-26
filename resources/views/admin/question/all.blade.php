@@ -42,7 +42,7 @@
                     <ul class="ad-q__opts">
                         @foreach($opts as $k => $o)
                             <li class="{{ $o->correct_or_not ? 'is-correct' : '' }}">
-                                <span class="ad-q__letter">{{ $letters[$k] ?? '•' }}</span> {{ $o->option }}
+                                <span class="ad-q__letter">{{ $letters[$k] ?? '•' }}</span> {!! \App\Support\RichText::option($o->option) !!}
                                 @if($o->correct_or_not)<span class="sr-only">(correct)</span><i class="fas fa-check" aria-hidden="true"></i>@endif
                             </li>
                         @endforeach

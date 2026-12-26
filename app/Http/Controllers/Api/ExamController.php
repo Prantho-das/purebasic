@@ -207,6 +207,12 @@ class ExamController extends Controller
 
         //All Question with options
         $questions = Question::with('options')->where('modeltest_id',$id)->get();
+        // The app shows options as plain text: drop the bold / italic / underline tags the website shows
+        foreach ($questions as $question) {
+            foreach ($question->options as $option) {
+                $option->option = \App\Support\RichText::optionPlain($option->option);
+            }
+        }
         if(empty($questions))
             return $this->respondWithError('No questions found');
 

@@ -60,7 +60,7 @@
                                                                class="option_radio"
                                                                name="questions[{{$key}}][option][{{$data->is_multi == 1 ? $keyOpt : $key }}]"
                                                                value="{{$option->id}}" id="option1">
-                                                        <label>{{$option->option}}</label>
+                                                        <label>{!! \App\Support\RichText::option($option->option) !!}</label>
                                                     </div>
                                                 </div>
                                             </div>

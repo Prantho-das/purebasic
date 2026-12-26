@@ -458,7 +458,7 @@
                                                     @if(str_starts_with($optSeg, 'src:'))
                                                         <img src="/{{ str_replace('src:', '', $optSeg) }}" style="max-width:100%;border-radius:6px">
                                                     @else
-                                                        {{ $optSeg }}
+                                                        {!! \App\Support\RichText::option($optSeg) !!}
                                                     @endif
                                                 @endforeach
                                             </div>

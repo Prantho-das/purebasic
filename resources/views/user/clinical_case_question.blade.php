@@ -57,7 +57,7 @@
                                                     <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
                                                 
                                                 @else
-                                                    <span class="questionOption">{{$label}}</span><br>
+                                                    <span class="questionOption">{!! \App\Support\RichText::option($label) !!}</span><br>
                                                 
                                                 @endif
                                             @endforeach

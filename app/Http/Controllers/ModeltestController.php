@@ -551,14 +551,22 @@ class ModeltestController extends Controller
             'solve_link'      => 'nullable|string|max:255',
             'option'          => 'required|array',
             'option.*.text'   => 'nullable|string|max:255',
-        ], ['name.required' => 'Please enter the question.', 'option.*.text.max' => 'An option can be at most 255 characters.']);
+            'option.*.html'   => 'nullable|string|max:5000',
+        ], ['name.required' => 'Please enter the question.', 'option.*.text.max' => 'An option can be at most 255 characters.',
+            'option.*.html.max' => 'This option is too long.']);
 
         $multi = $request->input('is_multi') ? 1 : 0;
         $existing = $q ? Option::where('question_id', $q->id)->pluck('id')->map(function ($v) { return (int) $v; })->all() : [];
         $opts = [];
         $errors = [];
         foreach ((array) $request->input('option') as $k => $row) {
-            $text = trim((string) ($row['text'] ?? ''));
+            // The option editor sends HTML (bold, italic, underline…); kept as plain text with those tags only
+            $text = array_key_exists('html', (array) $row) ? \App\Support\RichText::cleanOption($row['html']) : trim((string) ($row['text'] ?? ''));
+            if (mb_strlen(\App\Support\RichText::optionPlain($text)) > 255) {
+                $errors['option.' . $k . '.text'] = 'An option can be at most 255 characters.';
+            } elseif (strlen($text) > 1000) {
+                $errors['option.' . $k . '.text'] = 'This option has too much formatting. Bold fewer separate words.';
+            }
             $oid = isset($row['id']) && in_array((int) $row['id'], $existing, true) ? (int) $row['id'] : null;
             if ($text === '') {
                 if ($oid && $taken) {

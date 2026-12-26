@@ -193,4 +193,136 @@ class RichText
         $el->parentNode->replaceChild($new, $el);
         return $new;
     }
+
+    // ----- exam options: one line of plain text with bold / italic / underline / sub / superscript ----------------
+
+    /** Formatting an exam option may keep. Options are stored as plain text with only these bare tags. */
+    const OPTION_TAGS = ['b', 'i', 'u', 'sub', 'sup'];
+    const OPTION_RENAME = ['strong' => 'b', 'em' => 'i'];
+
+    /**
+     * The option editor's HTML as stored: text (entities decoded, so "< 5 mm" stays as typed), the allowed
+     * tags without attributes, and a line break as the literal "\n" the exam pages already split on.
+     */
+    public static function cleanOption($html)
+    {
+        $html = trim((string) $html);
+        if ($html === '') {
+            return '';
+        }
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        $prev = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"?><div id="rt-root">' . $html . '</div>', LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        $root = $doc->getElementById('rt-root');
+        $out = $root ? self::optionNode($root) : '';
+
+        $out = str_replace("\xC2\xA0", ' ', $out);
+        $out = preg_replace('/[ \t\r\n]+/', ' ', $out);
+        // Drop empty or touching tags: <b></b>, <b> </b> → " ", </b><b> → ""
+        do {
+            $before = $out;
+            $out = preg_replace('#<(b|i|u|sub|sup)>(\s*)</\1>#', '$2', $out);
+            $out = preg_replace('#</(b|i|u|sub|sup)><\1>#', '', $out);
+        } while ($out !== $before);
+        $out = preg_replace('#^(\\\\n|\s)+|(\\\\n|\s)+$#', '', $out);
+        return trim($out);
+    }
+
+    private static function optionNode(\DOMNode $node)
+    {
+        $s = '';
+        foreach (iterator_to_array($node->childNodes) as $c) {
+            if ($c->nodeType === XML_TEXT_NODE || $c->nodeType === XML_CDATA_SECTION_NODE) {
+                $s .= $c->nodeValue;
+                continue;
+            }
+            if ($c->nodeType !== XML_ELEMENT_NODE) {
+                continue;
+            }
+            $tag = strtolower($c->nodeName);
+            $tag = self::OPTION_RENAME[$tag] ?? $tag;
+            if ($tag === 'br') {
+                $s .= '\n';
+            } elseif (in_array($tag, self::DROP_WITH_CONTENT, true)) {
+                continue;
+            } elseif (in_array($tag, self::OPTION_TAGS, true)) {
+                $inner = self::optionNode($c);
+                $s .= $inner === '' ? '' : '<' . $tag . '>' . $inner . '</' . $tag . '>';
+            } elseif (in_array($tag, ['p', 'div', 'li'], true)) {
+                $inner = self::optionNode($c);
+                $s .= ($s !== '' && $inner !== '' ? '\n' : '') . $inner;
+            } else {
+                $s .= self::optionNode($c);
+            }
+        }
+        return $s;
+    }
+
+    /**
+     * Safe HTML for (a part of) an option: everything is escaped, then only the bare allowed tags come back,
+     * and they are balanced so a part such as "<b>A" (the pages split "A. text" on the first dot) cannot
+     * make the rest of the page bold.
+     */
+    public static function option($text)
+    {
+        $s = e((string) $text);
+        $s = preg_replace_callback('#&lt;(/?)(b|i|u|sub|sup)&gt;#i', function ($m) { return '<' . $m[1] . strtolower($m[2]) . '>'; }, $s);
+        $parts = preg_split('#(</?(?:b|i|u|sub|sup)>)#', $s, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out = '';
+        $open = [];
+        foreach ($parts as $p) {
+            if (preg_match('#^<(/?)(b|i|u|sub|sup)>$#', $p, $m)) {
+                if ($m[1] === '') {
+                    $open[] = $m[2];
+                    $out .= $p;
+                } elseif (in_array($m[2], $open, true)) {
+                    while ($open) {          // close whatever was opened inside it first
+                        $t = array_pop($open);
+                        $out .= '</' . $t . '>';
+                        if ($t === $m[2]) break;
+                    }
+                }                            // a closing tag with nothing open is dropped
+            } else {
+                $out .= $p;
+            }
+        }
+        while ($open) {
+            $out .= '</' . array_pop($open) . '>';
+        }
+        return $out;
+    }
+
+    /**
+     * [before, after] the first dot, as the review pages split "A. text", with formatting that spans the dot
+     * kept on both sides ("<b>A. text</b>" gives "<b>A</b>" and "<b> text</b>"). Without a
+     * dot it returns [text], like explode().
+     */
+    public static function splitFirstDot($text)
+    {
+        $text = (string) $text;
+        $parts = explode('.', $text, 2);
+        if (count($parts) < 2) {
+            return [$text];
+        }
+        $open = [];
+        preg_match_all('#<(/?)(b|i|u|sub|sup)>#', $parts[0], $m, PREG_SET_ORDER);
+        foreach ($m as $t) {
+            if ($t[1] === '') {
+                $open[] = $t[2];
+            } elseif (($i = array_search($t[2], array_reverse($open, true), true)) !== false) {
+                array_splice($open, $i, 1);
+            }
+        }
+        $reopen = implode('', array_map(function ($t) { return '<' . $t . '>'; }, $open));
+        $close = implode('', array_map(function ($t) { return '</' . $t . '>'; }, array_reverse($open)));
+        return [$parts[0] . $close, $reopen . $parts[1]];
+    }
+
+    /** The option's words only (no formatting), e.g. for the mobile app or a length check. */
+    public static function optionPlain($text)
+    {
+        return preg_replace('#</?(b|i|u|sub|sup)>#i', '', (string) $text);
+    }
 }

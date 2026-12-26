@@ -404,7 +404,7 @@
                                 /* Split SBA option text (format "A. text") */
                                 $optText = $option->option;
                                 if ($data->is_multi == 0) {
-                                    $parts   = explode('.', $optText, 2);
+                                    $parts   = \App\Support\RichText::splitFirstDot($optText);
                                     $optText = count($parts) > 1 ? trim($parts[1]) : $optText;
                                 }
                                 $optSegs = explode('\n', $optText);
@@ -423,7 +423,7 @@
                                         @if(str_starts_with($optSeg, 'src:'))
                                             <img src="/{{ str_replace('src:', '', $optSeg) }}" style="max-width:100%;border-radius:6px">
                                         @else
-                                            {{ $optSeg }}
+                                            {!! \App\Support\RichText::option($optSeg) !!}
                                         @endif
                                     @endforeach
                                 </div>

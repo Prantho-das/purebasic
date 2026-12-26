@@ -38,7 +38,7 @@
                                                 <input type='{{$data->is_multi == 1 ? "checkbox" : "radio"}}'
                                                        name="questions[{{$key}}][option][{{$data->is_multi == 1 ? $keyOpt : $key }}]"
                                                        value="{{$option->id}}" id="option1" style="display: inline;">
-                                                <label class="questionOption" style="display: inline;">{{$option->option}}</label>
+                                                <label class="questionOption" style="display: inline;">{!! \App\Support\RichText::option($option->option) !!}</label>
                                         </div>
                                     </div>
                                 @endforeach

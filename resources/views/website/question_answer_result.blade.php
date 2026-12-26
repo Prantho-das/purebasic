@@ -92,7 +92,7 @@
                                                                name="questions[{{$key}}][option][{{$data->is_multi == 1 ? $keyOpt : $key }}]"
                                                                value="{{$option->id}}" id="option1">
                                                         <label
-                                                            style="margin: 0px;">{{$option->option}} {{$check_right_ans['answered_option_id'] == $option->id ? '*':'' }}</label>
+                                                            style="margin: 0px;">{!! \App\Support\RichText::option($option->option) !!} {{$check_right_ans['answered_option_id'] == $option->id ? '*':'' }}</label>
                                                     </div>
 
                                                 </div>
@@ -108,7 +108,7 @@
                                                 <div class="col-md-12 ">
                                                     <div class="radio radio-primary"
                                                          style="margin-left: 14px; font-size: 16px;">
-                                                        {{$rightKey+1}}. {{$right_ans->option}}
+                                                        {{$rightKey+1}}. {!! \App\Support\RichText::option($right_ans->option) !!}
                                                     </div>
                                                 </div>
                                             </div>
