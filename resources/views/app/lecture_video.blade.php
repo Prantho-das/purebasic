@@ -184,6 +184,7 @@ License: You must have a valid license purchased only from themeforest(the above
     <script>
         const player = new Plyr('#player');
     </script>
+    @include('partials.video_guard')
     <!--end::Global Theme Bundle-->
 </body>
 <!--end::Body-->

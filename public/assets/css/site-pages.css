@@ -510,6 +510,7 @@
 .sp-founder__creds li + li { margin-top: 4px; }
 .sp-founder__creds li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--sp-teal); }
 .sp-founder__reg { margin: 0 0 18px; font-size: 14px; color: #6b7785; }
+.sp-founder__cv { margin-right: 22px; }
 .sp-mentors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; }
 .sp-mentor {
     display: flex;

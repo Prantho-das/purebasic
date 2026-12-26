@@ -66,7 +66,7 @@
                                     $id = "f-$key-$name";
                                     $field_name = "s[$key][$name]";
                                     $value = $data[$name] ?? null;
-                                    $wide = in_array($field['type'], ['textarea', 'lines', 'cards', 'image']) || $name === 'heading';
+                                    $wide = in_array($field['type'], ['textarea', 'lines', 'cards', 'image', 'file']) || $name === 'heading';
                                 @endphp
                                 <div class="{{ $wide ? 'col-12' : 'col-md-6' }} cms-field">
                                     @switch($field['type'])
@@ -120,6 +120,26 @@
                                                         </div>
                                                     @endif
                                                 </div>
+                                            </div>
+                                            @break
+
+                                        @case('file')
+                                            <label for="{{ $id }}">{{ $field['label'] }}</label>
+                                            <div class="pg-doc">
+                                                @if ($value)
+                                                    <a class="pg-doc__current" href="{{ asset('storage/' . $value) }}" target="_blank" rel="noopener">
+                                                        <i class="far fa-file-pdf" aria-hidden="true"></i> {{ basename($value) }}
+                                                    </a>
+                                                @else
+                                                    <span class="pg-doc__none"><i class="far fa-file-pdf" aria-hidden="true"></i> No file yet</span>
+                                                @endif
+                                                <input type="file" accept="application/pdf,.pdf" class="pg-pdf {{ $errors->has("s.$key.$name") ? 'is-invalid' : '' }}" name="{{ $field_name }}" id="{{ $id }}">
+                                                @if ($value)
+                                                    <div class="custom-control custom-checkbox mt-2">
+                                                        <input type="checkbox" class="custom-control-input" id="{{ $id }}-rm" name="s[{{ $key }}][{{ $name }}_remove]" value="1">
+                                                        <label class="custom-control-label" for="{{ $id }}-rm">Remove this file</label>
+                                                    </div>
+                                                @endif
                                             </div>
                                             @break
 
@@ -199,6 +219,10 @@
     .pg-section.is-off .cms-tile-icon { opacity: .5; }
 
     .pg-image { display: flex; gap: 16px; align-items: flex-start; }
+    .pg-doc { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .pg-doc__current, .pg-doc__none { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--cms-border); border-radius: var(--cms-radius); background: var(--cms-subtle); font-size: 13px; word-break: break-all; }
+    .pg-doc__current i, .pg-doc__none i { color: #D93025; font-size: 16px; }
+    .pg-doc__none { color: var(--cms-faint); }
     .pg-image-preview { flex: 0 0 120px; height: 150px; border-radius: var(--cms-radius); border: 1px solid var(--cms-border); background: var(--cms-subtle); overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .pg-image-preview img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
     .pg-image-preview span { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--cms-faint); font-size: 12px; }

@@ -49,4 +49,5 @@
     <script>
         const player = new Plyr('#player');
     </script>
+    @include('partials.video_guard')
 @endsection

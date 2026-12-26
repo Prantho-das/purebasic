@@ -320,6 +320,17 @@
 }
 .about-portrait-chip svg { width: 16px; height: 16px; color: #4fd8f9; }
 .about-founder-story { padding-left: 24px; }
+/* Founder's CV (Admin → CMS → Pages → About us → Founder → CV) */
+.about-cv-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin: 0 0 24px; padding: 12px 20px; border-radius: 999px;
+    background: var(--ab-navy, #0e2a47); color: #fff !important; text-decoration: none !important;
+    font-size: 15px; font-weight: 600; line-height: 1.2;
+    box-shadow: 0 8px 20px rgba(11, 31, 51, .16); transition: transform .15s, box-shadow .15s;
+}
+.about-cv-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(11, 31, 51, .22); }
+.about-cv-btn svg { width: 20px; height: 20px; color: #4fd8f9; }
+.about-profile .about-cv-btn { margin: 18px 0 0; }
 .about-cred-grid {
     list-style: none;
     padding: 0;

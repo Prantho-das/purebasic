@@ -687,4 +687,5 @@
         player.on('pause', saveProgress);
         player.on('ended', saveProgress);
     </script>
+    @include('partials.video_guard')
 @endsection

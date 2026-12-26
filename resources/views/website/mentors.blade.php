@@ -1,7 +1,7 @@
 @extends('layouts.register')
 @section('content')
 {{-- Mentors (/mentors). Text: Admin → CMS → Pages → Mentors. Mentors: Admin → Mentors. Founder: CMS → Pages → About us. --}}
-<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=7">
+<link rel="stylesheet" href="{{ asset('assets/css/site-pages.css') }}?v=8">
 
 @php
     $photo = function ($file) {
@@ -12,6 +12,7 @@
     $founderPhoto = !empty($founder['photo']) && is_file(storage_path('app/public/' . $founder['photo']))
         ? asset('storage/' . $founder['photo']) : asset('assets/images/placeholder.svg');
     $credentials = array_filter((array) $founder['credentials']);
+    $founderCv = !empty($founder['cv']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($founder['cv']) ? asset('storage/' . $founder['cv']) : null;
     $showFounder = $page['founder']['_visible'] && trim((string) $founder['name']) !== '';
 @endphp
 
@@ -36,6 +37,11 @@
                         </ul>
                     @endif
                     @if ($founder['reg_no'])<p class="sp-founder__reg">{{ $founder['reg_no'] }}</p>@endif
+                    @if ($founderCv)
+                        <a href="{{ $founderCv }}" class="sp-link-arrow sp-founder__cv" target="_blank" rel="noopener">{{ $founder['cv_label'] ?: 'Download full CV (PDF)' }}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M5 20h14"/></svg>
+                        </a>
+                    @endif
                     <a href="{{ route('aboutUs') }}" class="sp-link-arrow">More about Pure Basic
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
                     </a>

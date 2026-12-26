@@ -63,6 +63,7 @@ class PageController extends Controller
 
         $request->validate($this->rules($page), [
             'image'   => 'Please choose an image file (JPG, PNG or WEBP).',
+            'mimes'   => 'Please choose a :values file.',
             'max'     => 'This is too long or too large (the limit is :max).',
             'integer' => 'Please enter a whole number.',
             'min'     => 'The number must be at least :min.',
@@ -88,6 +89,20 @@ class PageController extends Controller
                         if ($file && $file->isValid()) {
                             if ($current) Storage::disk('public')->delete($current);
                             $current = $file->store('pages', 'public');
+                        } elseif (!empty($input[$name . '_remove']) && $current) {
+                            Storage::disk('public')->delete($current);
+                            $current = null;
+                        }
+                        $values[$name] = $current;
+                        break;
+
+                    case 'file':   // a PDF, kept under storage/app/public/pages/files with a readable name
+                        $current = $old[$key][$name] ?? null;
+                        $file = $request->file("s.$key.$name");
+                        if ($file && $file->isValid()) {
+                            if ($current) Storage::disk('public')->delete($current);
+                            $base = \Illuminate\Support\Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: $name;
+                            $current = $file->storeAs('pages/files', mb_substr($base, 0, 60) . '-' . \Illuminate\Support\Str::random(6) . '.pdf', 'public');
                         } elseif (!empty($input[$name . '_remove']) && $current) {
                             Storage::disk('public')->delete($current);
                             $current = null;
@@ -165,6 +180,9 @@ class PageController extends Controller
                 switch ($field['type']) {
                     case 'image':
                         $rules[$path] = 'nullable|image|mimes:jpeg,jpg,png,webp|max:3072';
+                        break;
+                    case 'file':
+                        $rules[$path] = 'nullable|file|mimes:pdf|max:10240';
                         break;
                     case 'number':
                         $rules[$path] = 'nullable|integer|min:' . ($field['min'] ?? 0) . '|max:' . ($field['max'] ?? 1000);
