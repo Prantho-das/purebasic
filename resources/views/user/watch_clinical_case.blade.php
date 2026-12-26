@@ -57,4 +57,5 @@
             document.getElementById('overlay').style.opacity = "1.0";
         });
     </script>
+    @include('partials.video_guard')
 @endsection

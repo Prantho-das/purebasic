@@ -68,4 +68,5 @@
     player.on('ended', function () { cover.classList.remove('is-hidden'); });
 })();
 </script>
+    @include('partials.video_guard')
 @endsection

@@ -9,13 +9,14 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Admin\AdminFixtures;
 use Tests\TestCase;
 
-/** One device per student: the first device is theirs, others are refused, admins block / allow / free. */
+/** Device limit per student: the first devices are theirs, others are refused, admins block / allow / free. */
 class OneDeviceLoginTest extends TestCase
 {
     use DatabaseTransactions, AdminFixtures;
 
     const PHONE = 'PhoneA0000000000000000000000000000000000';
     const LAPTOP = 'LaptopB000000000000000000000000000000000';
+    const TABLET = 'TabletC000000000000000000000000000000000';
 
     private $s;
 
@@ -24,6 +25,8 @@ class OneDeviceLoginTest extends TestCase
         parent::setUp();
         Cache::forget('business_setting_' . StudentDevice::SETTING);
         StudentDevice::setEnabled(true);
+        Cache::forget('business_setting_' . StudentDevice::LIMIT_SETTING);
+        StudentDevice::setLimit(1);   // these tests check the mechanics with one slot; the limit of 2 is tested below
         $this->s = $this->student(['mobile' => '01700000501', 'country' => 'Bangladesh', 'otp' => '1234', 'password' => null]);
     }
 
@@ -169,8 +172,48 @@ class OneDeviceLoginTest extends TestCase
         DB::table('students')->where('id', $this->s)->update(['name' => 'Zz Device Student']);
 
         $this->actingAs($this->admin())->get('/admin/student-devices')->assertOk()
-            ->assertSee('One device per student')->assertSee('Zz Device Student')->assertSee('Chrome on Windows')->assertSee('Allow this device');
-        $this->get('/admin/student_info/' . $this->s)->assertOk()->assertSee('Devices')->assertSee('Allow a new device')->assertSee('Refused');
+            ->assertSee('Device limit: 1 device')->assertSee('Zz Device Student')->assertSee('Chrome on Windows')->assertSee('Allow this device');
+        $this->get('/admin/student_info/' . $this->s)->assertOk()->assertSee('Devices')->assertSee('Allow new devices')->assertSee('Refused');
+    }
+
+    public function test_two_devices_by_default_and_a_third_is_refused()
+    {
+        Cache::forget('business_setting_' . StudentDevice::LIMIT_SETTING);
+        DB::table('business_settings')->where('type', StudentDevice::LIMIT_SETTING)->delete();
+        $this->assertSame(2, StudentDevice::limit());
+
+        $this->verify(self::PHONE)->assertRedirect('/home');
+        $this->verify(self::LAPTOP)->assertRedirect('/home');
+        $this->assertSame(['allowed', 'allowed'], $this->devices()->pluck('status')->all());
+        $this->verify(self::TABLET)->assertRedirect('/student/login')->assertSessionHas('error',
+            'Your account is already used on 2 devices. Up to 2 devices are allowed per student. To use this device instead, contact us: WhatsApp +88 01638885050.');
+        // Both allowed devices keep working
+        $this->signedIn(self::PHONE)->get('/student/profile/' . $this->s)->assertStatus(200);
+        $this->signedIn(self::LAPTOP)->get('/student/profile/' . $this->s)->assertStatus(200);
+    }
+
+    public function test_allowing_a_third_device_signs_out_the_least_recently_used()
+    {
+        StudentDevice::setLimit(2);
+        $this->verify(self::PHONE);
+        $this->verify(self::LAPTOP);
+        $this->verify(self::TABLET);   // refused
+        DB::table('student_devices')->where('device_key', self::PHONE)->update(['last_seen_at' => now()->subDays(3), 'label' => 'Old phone']);
+        $tablet = DB::table('student_devices')->where('device_key', self::TABLET)->first();
+
+        $this->actingAs($this->admin())->post('/admin/student_info/' . $this->s . '/devices/' . $tablet->id . '/allow')
+            ->assertSessionHas('success', $tablet->label . ' is now allowed for this student. To make room, Old phone was signed out.');
+        $this->assertSame([self::LAPTOP, self::TABLET], DB::table('student_devices')->where('student_id', $this->s)->where('status', 'allowed')->orderBy('id')->pluck('device_key')->all());
+    }
+
+    public function test_admin_sets_the_limit()
+    {
+        $this->actingAs($this->admin())->post('/admin/student-devices/setting', ['limit' => 3])
+            ->assertSessionHas('success', 'Each student can now sign in on up to 3 devices.');
+        $this->assertSame(3, StudentDevice::limit());
+        $this->post('/admin/student-devices/setting', ['limit' => 9])->assertSessionHasErrors('limit');
+        $this->assertSame(3, StudentDevice::limit());
+        $this->get('/admin/student-devices')->assertSee('Device limit: 3 devices');
     }
 
     public function test_device_labels()

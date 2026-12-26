@@ -1,7 +1,11 @@
-{{-- A student's devices (one device per student). Needs $s and $devices (newest first). --}}
+{{-- A student's devices (up to StudentDevice::limit() allowed). Needs $s and $devices (newest first). --}}
 @php
     $canManageDevices = \App\Support\AdminAccess::can(Auth::user(), 'students.manage');
     $hasAllowed = $devices->contains('status', \App\Support\StudentDevice::ALLOWED);
+    $devLimit = \App\Support\StudentDevice::limit();
+    $allowedNow = $devices->where('status', \App\Support\StudentDevice::ALLOWED);
+    $full = $allowedNow->count() >= $devLimit;
+    $oldest = $allowedNow->sortBy('last_seen_at')->first();
     $seen = function ($t) { return $t ? \Carbon\Carbon::parse($t)->diffForHumans() : '—'; };
     $icon = function ($label) {
         return preg_match('/iPhone|Android/i', $label) ? 'fa-mobile-alt' : (preg_match('/iPad/i', $label) ? 'fa-tablet-alt' : 'fa-desktop');
@@ -9,14 +13,14 @@
 @endphp
 <section class="ad-card" aria-labelledby="dev-title">
     <div class="ad-card__head">
-        <h2 class="ad-card__title" id="dev-title">Devices</h2>
+        <h2 class="ad-card__title" id="dev-title">Devices <span class="ad-cell-sub">{{ $allowedNow->count() }} of {{ $devLimit }} allowed</span></h2>
         @if(!\App\Support\StudentDevice::enabled())
             @include('admin.components.chip', ['tone' => 'neutral', 'label' => 'Rule off'])
         @endif
     </div>
     @if($devices->isEmpty())
         @include('admin.components.empty-state', ['icon' => 'fa-mobile-alt', 'title' => 'No device yet',
-            'text' => 'The first device the student signs in from becomes their device.'])
+            'text' => 'The first ' . \App\Support\StudentDevice::limitText($devLimit) . ' the student signs in from become theirs.'])
     @else
         <ul class="ad-dev">
             @foreach($devices as $d)
@@ -46,7 +50,7 @@
                         <div class="ad-dev__actions">
                             @if($d->status === 'other')
                                 <a data-post href="{{ route('admin.devices.action', [$s->id, $d->id, 'allow']) }}" class="btn btn-primary btn-sm"
-                                   data-confirm="Make {{ $d->label }} this student’s device?{{ $hasAllowed ? ' The device they use now is signed out.' : '' }}" data-confirm-label="Allow">Allow</a>
+                                   data-confirm="Allow {{ $d->label }} for this student?{{ $full && $oldest ? ' All ' . $devLimit . ' slots are taken, so ' . $oldest->label . ' (used least recently) is signed out.' : '' }}" data-confirm-label="Allow">Allow</a>
                             @endif
                             @if($d->status === 'blocked')
                                 <a data-post href="{{ route('admin.devices.action', [$s->id, $d->id, 'unblock']) }}" class="btn btn-secondary btn-sm"
@@ -64,9 +68,9 @@
     @if($canManageDevices && $hasAllowed)
         <div class="ad-dev__foot">
             <a data-post href="{{ route('admin.devices.release', $s->id) }}" class="btn btn-secondary btn-sm btn-block"
-               data-confirm="Let the student use a new device? They are signed out now, and the next device they sign in from becomes their device." data-confirm-label="Allow a new device">
-                <i class="fas fa-exchange-alt" aria-hidden="true"></i> Allow a new device</a>
-            <p class="ad-cell-sub mb-0 mt-2">For a new phone or browser: the next device the student signs in from becomes theirs.</p>
+               data-confirm="Free all device slots? The student is signed out on every device, and the next {{ \App\Support\StudentDevice::limitText($devLimit) }} they sign in from become theirs." data-confirm-label="Free the slots">
+                <i class="fas fa-exchange-alt" aria-hidden="true"></i> Allow new devices</a>
+            <p class="ad-cell-sub mb-0 mt-2">For new phones or browsers: the next devices the student signs in from (up to {{ $devLimit }}) become theirs.</p>
         </div>
     @endif
 </section>

@@ -11,17 +11,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * One device per student. A device is a browser, known by a long-lived cookie.
- *  - The first device a student signs in from becomes their allowed device.
- *  - Another device is refused while one is allowed; the attempt is kept so an admin can allow it.
- *  - An admin can block a device (never allowed), unblock it, switch the allowed device, or free
- *    the slot so the next device the student signs in from becomes the allowed one.
+ * A limited number of devices per student (business setting student_device_limit, default 2).
+ * A device is a browser, known by a long-lived cookie.
+ *  - The first devices a student signs in from, up to the limit, become their allowed devices.
+ *  - Another device is refused while all slots are taken; the attempt is kept so an admin can allow it.
+ *  - An admin can block a device (never allowed), unblock it, allow it (the least recently used allowed
+ *    device makes room when all slots are taken), or free the slots so the next devices become allowed.
  * The rule can be turned off (business setting student_one_device): then every device may sign in.
  */
 class StudentDevice
 {
     const COOKIE = 'pb_device';
     const SETTING = 'student_one_device';
+    const LIMIT_SETTING = 'student_device_limit';
+    const DEFAULT_LIMIT = 2;
+    const MAX_LIMIT = 5;
     const ALLOWED = 'allowed';
     const OTHER = 'other';
     const BLOCKED = 'blocked';
@@ -36,6 +40,43 @@ class StudentDevice
     {
         DB::table('business_settings')->updateOrInsert(['type' => self::SETTING], ['value' => $on ? '1' : '0', 'updated_at' => Carbon::now()]);
         Cache::forget('business_setting_' . self::SETTING);
+    }
+
+    /** How many devices each student may use (1–MAX_LIMIT). */
+    public static function limit()
+    {
+        $n = (int) get_business_setting(self::LIMIT_SETTING, (string) self::DEFAULT_LIMIT);
+        return $n >= 1 && $n <= self::MAX_LIMIT ? $n : self::DEFAULT_LIMIT;
+    }
+
+    public static function setLimit($n)
+    {
+        $n = max(1, min(self::MAX_LIMIT, (int) $n));
+        DB::table('business_settings')->updateOrInsert(['type' => self::LIMIT_SETTING], ['value' => (string) $n, 'updated_at' => Carbon::now()]);
+        Cache::forget('business_setting_' . self::LIMIT_SETTING);
+        return $n;
+    }
+
+    /** "1 device" / "2 devices" */
+    public static function limitText($n = null)
+    {
+        $n = $n ?: self::limit();
+        return $n . ' ' . str_plural('device', $n);
+    }
+
+    private static function allowedCount($studentId)
+    {
+        return DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->count();
+    }
+
+    /** What a refused device is told. */
+    public static function fullMessage()
+    {
+        $n = self::limit();
+        return ($n === 1
+                ? 'Your account is already used on another device. One device is allowed per student. '
+                : 'Your account is already used on ' . $n . ' devices. Up to ' . $n . ' devices are allowed per student. ')
+            . 'To use this device instead, contact us: ' . self::HELP . '.';
     }
 
     /** Did this request bring a device key (the browser has been here before)? */
@@ -104,8 +145,8 @@ class StudentDevice
             }
             return null;
         }
-        if (!$claim && !DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->exists()) {
-            return null;   // the slot is free: it is taken once the login code is right
+        if (!$claim && self::allowedCount($studentId) < self::limit()) {
+            return null;   // a slot is free: it is taken once the login code is right
         }
 
         return DB::transaction(function () use ($studentId, $key, $device, $request, $now) {
@@ -119,15 +160,13 @@ class StudentDevice
             if ($device && $device->status === self::BLOCKED) {
                 return 'This device is blocked for your account. To sign in here, contact us: ' . self::HELP . '.';
             }
-            $taken = DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)->exists();
-            if (!$taken) {
+            if (self::allowedCount($studentId) < self::limit()) {
                 self::seen($studentId, $key, $device, $request, $now, self::ALLOWED);
                 return null;
             }
             $id = self::seen($studentId, $key, $device, $request, $now, $device ? null : self::OTHER);
             DB::table('student_devices')->where('id', $id)->update(['last_refused_at' => $now]);
-            return 'Your account is already used on another device. One device is allowed per student. '
-                . 'To use this device instead, contact us: ' . self::HELP . '.';
+            return self::fullMessage();
         });
     }
 
@@ -185,21 +224,30 @@ class StudentDevice
         return self::change($deviceId, self::OTHER);
     }
 
-    /** Make this the student's one device; the device allowed before is signed out. */
+    /**
+     * Allow this device. When all slots are taken, the allowed device used least recently is signed out
+     * to make room. Returns the labels of the devices signed out ([] when a slot was free).
+     */
     public static function allow($deviceId)
     {
         return DB::transaction(function () use ($deviceId) {
             $d = DB::table('student_devices')->where('id', $deviceId)->lockForUpdate()->first();
             if (!$d) {
-                return null;
+                return [];
             }
-            DB::table('student_devices')->where('student_id', $d->student_id)->where('status', self::ALLOWED)->where('id', '!=', $d->id)
-                ->update(['status' => self::OTHER, 'changed_by' => Auth::id(), 'updated_at' => Carbon::now()]);
-            return self::change($deviceId, self::ALLOWED);
+            $others = DB::table('student_devices')->where('student_id', $d->student_id)->where('status', self::ALLOWED)
+                ->where('id', '!=', $d->id)->orderByRaw('last_seen_at is null desc')->orderBy('last_seen_at')->orderBy('id')->get();
+            $out = $others->take(max(0, $others->count() - (self::limit() - 1)));
+            if ($out->count()) {
+                DB::table('student_devices')->whereIn('id', $out->pluck('id')->all())
+                    ->update(['status' => self::OTHER, 'changed_by' => Auth::id(), 'updated_at' => Carbon::now()]);
+            }
+            self::change($deviceId, self::ALLOWED);
+            return $out->pluck('label')->all();
         });
     }
 
-    /** Free the slot: the next device the student signs in from becomes the allowed one (e.g. a new phone). */
+    /** Free the slots: the next devices the student signs in from become the allowed ones (e.g. a new phone). */
     public static function release($studentId)
     {
         return DB::table('student_devices')->where('student_id', $studentId)->where('status', self::ALLOWED)
