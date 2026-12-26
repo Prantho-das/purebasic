@@ -49,7 +49,7 @@
                                                     <p><img src="/{{str_replace('src:', '', $label)}}" width="50%"></p>
                                                 
                                                 @else
-                                                    <span class="questionOption">{{$label}}</span><br>
+                                                    <span class="questionOption">{!! \App\Support\RichText::option($label) !!}</span><br>
                                                 
                                                 @endif
                                             @endforeach
@@ -58,11 +58,11 @@
                                     
                                 @else
                                     @php
-                                        $split = explode(".", $option->option);
+                                        $split = \App\Support\RichText::splitFirstDot($option->option);
                                         $option_segment = explode('\n', $split[1]);
                                     @endphp
                                     <p>
-                                        <span class="badge {{$option->correct_or_not == 1 ? 'greenBg' : ''}}">{{$split[0]}}.</span>
+                                        <span class="badge {{$option->correct_or_not == 1 ? 'greenBg' : ''}}">{!! \App\Support\RichText::option($split[0]) !!}.</span>
                                         <span>&nbsp</span>
                                         
                                         <label style="display: inline;">        
@@ -72,7 +72,7 @@
                                                     <p><img src="/{{str_replace('src:', '', $label) . '.jpeg'}}" width="50%"></p>
                                                 
                                                 @else
-                                                    <span class="questionOption">{{$label}}</span><br>
+                                                    <span class="questionOption">{!! \App\Support\RichText::option($label) !!}</span><br>
                                                 
                                                 @endif
                                             @endforeach
