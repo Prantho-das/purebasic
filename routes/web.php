@@ -644,6 +644,12 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
     Route::get('pages', 'Admin\PageController@index')->name('pages.index');
     Route::get('pages/{slug}/edit', 'Admin\PageController@edit')->name('pages.edit');
     Route::post('pages/{slug}', 'Admin\PageController@update')->name('pages.update');
+    Route::get('static-pages', 'Admin\StaticPageController@index')->name('static-pages.index');
+    Route::get('static-pages/create', 'Admin\StaticPageController@create')->name('static-pages.create');
+    Route::post('static-pages', 'Admin\StaticPageController@store')->name('static-pages.store');
+    Route::get('static-pages/{id}/edit', 'Admin\StaticPageController@edit')->where('id', '[0-9]+')->name('static-pages.edit');
+    Route::post('static-pages/{id}', 'Admin\StaticPageController@update')->where('id', '[0-9]+')->name('static-pages.update');
+    Route::post('static-pages/{id}/delete', 'Admin\StaticPageController@destroy')->where('id', '[0-9]+')->name('static-pages.destroy');
 
     Route::get('messages', 'Admin\MessageController@index')->name('messages.index');
     Route::get('messages/{message}', 'Admin\MessageController@show')->name('messages.show');
@@ -696,3 +702,7 @@ Route::get('course-content/{slug}', 'CourseDocumentPageController@show')->defaul
 
 
 Route::post('subscribers', 'SubscriberController@store')->name('subscribers.store');
+
+// Static pages from Admin → Website content → Static pages, at /{slug}. Keep this last: the
+// fallback only answers addresses no route above has (App\Support\StaticPages).
+Route::fallback('StaticPageController@show');
