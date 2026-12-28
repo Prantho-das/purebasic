@@ -23,14 +23,7 @@
         @endslot
     @endcomponent
 
-    @if($errors->any())
-        <div class="cms-alert cms-alert-error" role="alert">
-            <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
-            <div><strong>Nothing was saved. Please fix:</strong>
-                <ul class="mb-0 pl-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
-            </div>
-        </div>
-    @endif
+    {{-- validation errors are listed by cms-header (admin.inc.cms-alerts) --}}
 
     <form id="sp-form" method="post" enctype="multipart/form-data" novalidate
           action="{{ $isNew ? route('admin.static-pages.store') : route('admin.static-pages.update', $page->id) }}">
@@ -68,7 +61,7 @@
                         @if($errors->has('html'))<div class="cms-error">{{ $errors->first('html') }}</div>@endif
                     </div>
                     <div class="cms-field mb-0">
-                        <label for="sp-file">Or upload an .html file <span class="text-muted font-weight-normal">(replaces the HTML above)</span></label>
+                        <label for="sp-file">Or upload an .html file <span class="text-muted font-weight-normal">(up to {{ $SP::sizeText($SP::maxUploadBytes()) }}; replaces the HTML above)</span></label>
                         <input id="sp-file" name="html_file" type="file" accept=".html,.htm,text/html" class="form-control-file{{ $err('html_file') }}">
                         @if($errors->has('html_file'))<div class="cms-error">{{ $errors->first('html_file') }}</div>@endif
                         <div class="cms-hint">Images, CSS and scripts must use full web addresses (https://…) or files already on the site, e.g. {{ url('/uploads/…') }}.</div>

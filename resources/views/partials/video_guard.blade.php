@@ -2,7 +2,7 @@
     Video protection on pages that play lectures. Include after the player is created.
     A website cannot stop screen recording (the operating system or a second phone can always record),
     so this deters and traces instead:
-      - a watermark with the student's name, mobile and ID moves over the video (also in full screen),
+      - a watermark with the student's ID (the number on their profile) moves over the video (also in full screen),
         so a recording shows who made it;
       - the video pauses and is covered when the page is hidden or loses focus (most recorders and
         screenshot tools take the focus), and on the PrintScreen key;
@@ -12,8 +12,9 @@
 --}}
 @php
     $vgStudent = session('id') ? \App\Student::find(session('id')) : null;
+    // only the student ID (as on the profile, e.g. 005902; made the same way when it isn't set yet)
     $vgMark = $vgStudent
-        ? trim(($vgStudent->name ?: 'Student') . ' · ' . ($vgStudent->mobile ?: '') . ' · ID ' . $vgStudent->id, ' ·')
+        ? 'ID ' . (trim((string) $vgStudent->student_id) !== '' ? trim($vgStudent->student_id) : sprintf('%06d', $vgStudent->id))
         : 'purebasic.com.bd';
 @endphp
 <style>

@@ -119,6 +119,28 @@ class StaticPagesTest extends TestCase
         $this->get('/zz-new')->assertNotFound();
     }
 
+    public function test_large_html_files_and_clear_upload_errors()
+    {
+        $this->actingAs($this->admin());
+        $upload = function ($name, $bytes) {
+            $path = tempnam(sys_get_temp_dir(), 'zzsp');
+            file_put_contents($path, '<p>Zz big</p>' . str_repeat('a', $bytes));
+            return new UploadedFile($path, $name, 'text/html', null, true);
+        };
+
+        // 3 MB (over the old 2 MB limit) is fine
+        $this->save(['slug' => 'zz-big', 'html' => '', 'html_file' => $upload('big.html', 3 * 1048576)])->assertSessionHasNoErrors();
+        $this->assertSame(3 * 1048576 + 13, strlen(DB::table('static_pages')->where('slug', 'zz-big')->value('html')));
+
+        $this->save(['slug' => 'zz-huge', 'html_file' => $upload('huge.html', 10485760)])->assertSessionHasErrors('html_file');
+        $this->save(['slug' => 'zz-pdf', 'html_file' => $upload('page.pdf', 10)])->assertSessionHasErrors('html_file');
+
+        // the error is listed once
+        $res = $this->followingRedirects()->from(route('admin.static-pages.create'))->save(['slug' => 'zz-pdf2', 'html_file' => $upload('page.pdf', 10)]);
+        $this->assertSame(1, substr_count($res->getContent(), 'Nothing was saved'));
+        $this->assertSame(0, DB::table('static_pages')->whereIn('slug', ['zz-huge', 'zz-pdf', 'zz-pdf2'])->count());
+    }
+
     public function test_unknown_addresses_still_get_the_normal_404()
     {
         $this->get('/zz-nothing-here')->assertNotFound();
