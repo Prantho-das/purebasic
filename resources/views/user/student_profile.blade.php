@@ -123,6 +123,12 @@
                                     <h5>Quick Overview</h5>
                                 </div>
                                 <div class="profile-card-body">
+                                    @php
+                                        // Most older accounts have no sign-up date: their first enrolment stands in for it.
+                                        $memberSince = $profile->created_at ?: \Illuminate\Support\Facades\DB::table('batch_students')
+                                            ->where('student_id', $profile->id)->whereNotNull('created_at')->min('created_at');
+                                        $memberSinceText = $memberSince ? \Carbon\Carbon::parse($memberSince)->format('M d, Y') : null;
+                                    @endphp
 
                                     @if ($profile->student_id)
                                         <div class="overview-stat">
@@ -139,16 +145,7 @@
                                         <div class="overview-stat-text">
                                             <div class="stat-label">Account Status</div>
                                             <div class="stat-value">
-                                                @if ($profile->status == 1)
-                                                    <span class="profile-status-badge badge-active"><span
-                                                            class="dot"></span> Active</span>
-                                                @elseif($profile->is_approve == 0)
-                                                    <span class="profile-status-badge badge-pending"><span
-                                                            class="dot"></span> Pending</span>
-                                                @else
-                                                    <span class="profile-status-badge badge-inactive"><span
-                                                            class="dot"></span> Inactive</span>
-                                                @endif
+                                                @include('user._account_status', ['profile' => $profile])
                                             </div>
                                         </div>
                                     </div>
@@ -158,7 +155,7 @@
                                         <div class="overview-stat-text">
                                             <div class="stat-label">Member Since</div>
                                             <div class="stat-value">
-                                                {{ $profile->created_at ? \Carbon\Carbon::parse($profile->created_at)->format('M d, Y') : '—' }}
+                                                {{ $memberSinceText ?: '—' }}
                                             </div>
                                         </div>
                                     </div>
@@ -330,6 +327,22 @@
                                             <span class="info-label">Phone Number</span>
                                             <span
                                                 class="info-value {{ empty($profile->mobile) ? 'info-value--empty' : '' }}">{{ $profile->mobile ?? 'Not provided' }}</span>
+                                        </div>
+
+                                        <div class="profile-info-item">
+                                            <span class="info-label">WhatsApp</span>
+                                            <span
+                                                class="info-value {{ empty($profile->whatsapp_number) ? 'info-value--empty' : '' }}">{{ $profile->whatsapp_number ?: 'Not provided' }}</span>
+                                        </div>
+
+                                        <div class="profile-info-item">
+                                            <span class="info-label">Account Status</span>
+                                            <span class="info-value">@include('user._account_status', ['profile' => $profile])</span>
+                                        </div>
+
+                                        <div class="profile-info-item">
+                                            <span class="info-label">Member Since</span>
+                                            <span class="info-value {{ $memberSinceText ? '' : 'info-value--empty' }}">{{ $memberSinceText ?: 'Not recorded' }}</span>
                                         </div>
 
                                         <div class="profile-info-item">
