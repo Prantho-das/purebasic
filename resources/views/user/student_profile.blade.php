@@ -113,8 +113,8 @@
                 <div class="tab-panel" id="panel-overview">
                     <div class="row">
 
-                        {{-- Left sidebar --}}
-                        <div class="col-lg-4 col-md-12">
+                        {{-- Left sidebar (as tall as the right column on wide screens) --}}
+                        <div class="col-lg-4 col-md-12 ov-side">
 
                             {{-- Quick Overview --}}
                             <div class="profile-card profile-overview-card">
@@ -214,6 +214,95 @@
                         {{-- Right main --}}
                         <div class="col-lg-8 col-md-12">
 
+                            {{-- My Courses is on its own tab (not repeated here) --}}
+                        {{-- ── Exam Performance ────────────────────────── --}}
+                        <div class="profile-card">
+                            <div class="profile-card-header">
+                                <div class="card-header-icon"><i class="fa-regular fa-file-pen"></i></div>
+                                <h5>Exam Performance</h5>
+                            </div>
+                            <div class="profile-card-body">
+
+                                {{-- Stat cards --}}
+                                <div class="an-stat-row">
+                                    <div class="an-stat-card">
+                                        <div class="an-stat-icon an-blue"><i class="fa-regular fa-list-check"></i></div>
+                                        <div>
+                                            <div class="an-stat-val">{{ $examAnalytics['attempted'] }}</div>
+                                            <div class="an-stat-lbl">Exams Taken</div>
+                                        </div>
+                                    </div>
+                                    <div class="an-stat-card">
+                                        <div class="an-stat-icon an-green"><i class="fa-regular fa-circle-check"></i></div>
+                                        <div>
+                                            <div class="an-stat-val">{{ $examAnalytics['totalCorrect'] }}</div>
+                                            <div class="an-stat-lbl">Correct</div>
+                                        </div>
+                                    </div>
+                                    <div class="an-stat-card">
+                                        <div class="an-stat-icon an-red"><i class="fa-regular fa-circle-xmark"></i></div>
+                                        <div>
+                                            <div class="an-stat-val">{{ $examAnalytics['totalWrong'] }}</div>
+                                            <div class="an-stat-lbl">Wrong</div>
+                                        </div>
+                                    </div>
+                                    <div class="an-stat-card">
+                                        <div class="an-stat-icon an-gray"><i class="fa-regular fa-minus-circle"></i></div>
+                                        <div>
+                                            <div class="an-stat-val">{{ $examAnalytics['totalUnanswered'] }}</div>
+                                            <div class="an-stat-lbl">Unanswered</div>
+                                        </div>
+                                    </div>
+                                    <div class="an-stat-card">
+                                        <div class="an-stat-icon an-yellow"><i class="fa-regular fa-gauge-high"></i></div>
+                                        <div>
+                                            <div class="an-stat-val">{{ $examAnalytics['avgScore'] }}%</div>
+                                            <div class="an-stat-lbl">Avg Score</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @if ($examAnalytics['attempted'] > 0)
+                                    <div class="an-charts-row">
+                                        <div class="an-chart-box an-chart-sm">
+                                            <p class="an-chart-label">Answer Breakdown</p>
+                                            <canvas id="profileExamPie"></canvas>
+                                        </div>
+                                        <div class="an-chart-box an-chart-lg">
+                                            <p class="an-chart-label">Score % — Last 10 Exams</p>
+                                            <div class="an-canvas-tall"><canvas id="profileExamBar"></canvas></div>
+                                        </div>
+                                    </div>
+                                @else
+                                    <p style="text-align:center;color:#94a3b8;padding:24px 0;font-size:14px">
+                                        No submitted exams yet. Complete an exam to see your analytics.
+                                    </p>
+                                @endif
+
+                            </div>
+                        </div>
+
+                        {{-- ── Watched vs Total Lectures (chart; the per-course bars are on Analytics) ── --}}
+                        @if (!empty($lectureAnalytics))
+                            <div class="profile-card">
+                                <div class="profile-card-header">
+                                    <div class="card-header-icon"><i class="fa-regular fa-play-circle"></i></div>
+                                    <h5>Lecture Progress</h5>
+                                    <a href="#" class="profile-tab-link" data-tab="analytics" style="margin-left:auto;color:#02b3e4;font-weight:600;font-size:13px">Details →</a>
+                                </div>
+                                <div class="profile-card-body">
+                                    {{-- Lecture bar chart --}}
+                                    @if (count($lectureAnalytics) > 0)
+                                        <div class="an-chart-box">
+                                            <p class="an-chart-label">Watched vs Total Lectures (per Course)</p>
+                                            <div class="an-canvas-tall"><canvas id="profileLectureChart"></canvas></div>
+                                        </div>
+                                    @endif
+
+                                </div>
+                            </div>
+                        @endif
+
                             {{-- Personal snapshot --}}
                             <div class="profile-card">
                                 <div class="profile-card-header">
@@ -262,80 +351,6 @@
                                         </div>
 
                                     </div>
-                                </div>
-                            </div>
-
-                            {{-- Courses snapshot --}}
-                            @php
-                                $totalCourses = 0;
-                                foreach ($courses as $chunk) {
-                                    foreach ($chunk as $c) {
-                                        if (!empty($c->course)) {
-                                            $totalCourses++;
-                                        }
-                                    }
-                                }
-                            @endphp
-                            <div class="profile-card">
-                                <div class="profile-card-header">
-                                    <div class="card-header-icon"><i class="fa-regular fa-book-open"></i></div>
-                                    <h5>My Courses</h5>
-                                    <span class="card-header-meta">{{ $totalCourses }} enrolled</span>
-                                    <a href="#" class="profile-tab-link" data-tab="courses"
-                                        style="color:#02b3e4;font-weight:600;font-size:12px;margin-left:12px">View all
-                                        →</a>
-                                </div>
-                                <div class="profile-card-body">
-                                    @if ($totalCourses === 0)
-                                        <div class="profile-empty-state">
-                                            <i class="fa-regular fa-folder-open"></i>
-                                            <p>No enrollments yet. <a href="/batches/category/1">Browse courses</a>.</p>
-                                        </div>
-                                    @else
-                                        {{-- Show first 2 courses only in overview --}}
-                                        @php $shownCount = 0; @endphp
-                                        @foreach ($courses as $chunk)
-                                            @foreach ($chunk as $course)
-                                                @if (!empty($course->course) && $shownCount < 2)
-                                                    @php
-                                                        $shownCount++;
-                                                        $ovEnd = substr((string) $course->subscription_end, 0, 10);
-                                                        $ovExpired = $course->enroll_status == 1 && (int) $ovEnd > 0 && $ovEnd < date('Y-m-d');
-                                                    @endphp
-                                                    <div class="enrolled-course-item">
-                                                        <div class="d-flex justify-content-between align-items-start">
-                                                            <p class="course-title">{{ $course->course->plan }}</p>
-                                                            @if ($ovExpired)
-                                                                <span class="profile-status-badge badge-inactive"
-                                                                    style="flex-shrink:0;margin-left:8px"><span
-                                                                        class="dot"></span> Expired</span>
-                                                            @elseif ($course->enroll_status == 1)
-                                                                <span class="profile-status-badge badge-active"
-                                                                    style="flex-shrink:0;margin-left:8px"><span
-                                                                        class="dot"></span> Active</span>
-                                                            @elseif($course->enroll_status == 0)
-                                                                <span class="profile-status-badge badge-pending"
-                                                                    style="flex-shrink:0;margin-left:8px"><span
-                                                                        class="dot"></span> Pending</span>
-                                                            @else
-                                                                <span class="profile-status-badge badge-inactive"
-                                                                    style="flex-shrink:0;margin-left:8px"><span
-                                                                        class="dot"></span> Inactive</span>
-                                                            @endif
-                                                        </div>
-                                                        <p class="course-graduation">{{ $course->course->graduation }}</p>
-                                                    </div>
-                                                @endif
-                                            @endforeach
-                                        @endforeach
-                                        @if ($totalCourses > 2)
-                                            <p style="text-align:center;font-size:12px;color:#6c757d;margin-top:8px">
-                                                + {{ $totalCourses - 2 }} more &nbsp;
-                                                <a href="#" class="profile-tab-link" data-tab="courses"
-                                                    style="color:#02b3e4;font-weight:600">View all courses →</a>
-                                            </p>
-                                        @endif
-                                    @endif
                                 </div>
                             </div>
 
@@ -780,14 +795,6 @@
                                     </div>
                                 @endif
 
-                                {{-- Lecture bar chart --}}
-                                @if (count($lectureAnalytics) > 0)
-                                    <div class="an-chart-box" style="margin-top:20px">
-                                        <p class="an-chart-label">Watched vs Total Lectures (per Course)</p>
-                                        <canvas id="profileLectureChart" height="110"></canvas>
-                                    </div>
-                                @endif
-
                             </div>
                         </div>
                     @endif
@@ -861,73 +868,15 @@
         </div>
     </div>
 @endif
-                    {{-- ── Exam Performance ────────────────────────── --}}
-                    <div class="profile-card" style="margin-top:20px">
-                        <div class="profile-card-header">
-                            <div class="card-header-icon"><i class="fa-regular fa-file-pen"></i></div>
-                            <h5>Exam Performance</h5>
-                        </div>
-                        <div class="profile-card-body">
-
-                            {{-- Stat cards --}}
-                            <div class="an-stat-row">
-                                <div class="an-stat-card">
-                                    <div class="an-stat-icon an-blue"><i class="fa-regular fa-list-check"></i></div>
-                                    <div>
-                                        <div class="an-stat-val">{{ $examAnalytics['attempted'] }}</div>
-                                        <div class="an-stat-lbl">Exams Taken</div>
-                                    </div>
-                                </div>
-                                <div class="an-stat-card">
-                                    <div class="an-stat-icon an-green"><i class="fa-regular fa-circle-check"></i></div>
-                                    <div>
-                                        <div class="an-stat-val">{{ $examAnalytics['totalCorrect'] }}</div>
-                                        <div class="an-stat-lbl">Correct</div>
-                                    </div>
-                                </div>
-                                <div class="an-stat-card">
-                                    <div class="an-stat-icon an-red"><i class="fa-regular fa-circle-xmark"></i></div>
-                                    <div>
-                                        <div class="an-stat-val">{{ $examAnalytics['totalWrong'] }}</div>
-                                        <div class="an-stat-lbl">Wrong</div>
-                                    </div>
-                                </div>
-                                <div class="an-stat-card">
-                                    <div class="an-stat-icon an-gray"><i class="fa-regular fa-minus-circle"></i></div>
-                                    <div>
-                                        <div class="an-stat-val">{{ $examAnalytics['totalUnanswered'] }}</div>
-                                        <div class="an-stat-lbl">Unanswered</div>
-                                    </div>
-                                </div>
-                                <div class="an-stat-card">
-                                    <div class="an-stat-icon an-yellow"><i class="fa-regular fa-gauge-high"></i></div>
-                                    <div>
-                                        <div class="an-stat-val">{{ $examAnalytics['avgScore'] }}%</div>
-                                        <div class="an-stat-lbl">Avg Score</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            @if ($examAnalytics['attempted'] > 0)
-                                <div class="an-charts-row">
-                                    <div class="an-chart-box an-chart-sm">
-                                        <p class="an-chart-label">Answer Breakdown</p>
-                                        <canvas id="profileExamPie"></canvas>
-                                    </div>
-                                    <div class="an-chart-box an-chart-lg">
-                                        <p class="an-chart-label">Score % — Last 10 Exams</p>
-                                        <canvas id="profileExamBar" height="120"></canvas>
-                                    </div>
-                                </div>
-                            @else
-                                <p style="text-align:center;color:#94a3b8;padding:24px 0;font-size:14px">
-                                    No submitted exams yet. Complete an exam to see your analytics.
+                    @if (empty($lectureAnalytics) && empty($chapterAnalytics))
+                        <div class="profile-card">
+                            <div class="profile-card-body">
+                                <p style="text-align:center;color:#94a3b8;padding:24px 0;font-size:14px;margin:0">
+                                    No lectures watched yet. Your progress per course and chapter will show here.
                                 </p>
-                            @endif
-
+                            </div>
                         </div>
-                    </div>
-
+                    @endif
                 </div>{{-- /panel-analytics --}}
 
 
@@ -1394,6 +1343,18 @@
         }
 
         /* Charts */
+        /* Overview: the sidebar card runs the full height of the right column */
+        @media (min-width: 992px) {
+            .ov-side { display: flex; flex-direction: column; }
+            .ov-side .profile-overview-card { flex: 1 1 auto; }
+            /* the five exam numbers on one line in the right column */
+            #panel-overview .an-stat-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+            #panel-overview .an-stat-card { padding: 10px; gap: 8px; }
+            #panel-overview .an-stat-icon { width: 32px; height: 32px; font-size: 14px; }
+            #panel-overview .an-stat-val { font-size: 18px; }
+        }
+        .an-canvas-tall { position: relative; height: 260px; }
+
         .an-charts-row {
             display: flex;
             gap: 16px;
@@ -1667,7 +1628,7 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
 });
             // ──────────────────────────────────────────────
             // ANALYTICS CHARTS
-            // Initialise charts lazily when the Analytics tab is first opened
+            // Exam Performance and Watched vs Total Lectures, on the Overview tab
             // ──────────────────────────────────────────────
             var chartsReady = false;
 
@@ -1698,6 +1659,7 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                             },
                             options: {
                                 responsive: true,
+                                maintainAspectRatio: false,
                                 plugins: {
                                     legend: {
                                         position: 'bottom'
@@ -1735,18 +1697,49 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                             },
                             options: {
                                 responsive: true,
-                                cutout: '65%',
+                                cutout: '55%',
                                 plugins: {
                                     legend: {
                                         position: 'bottom',
                                         labels: {
                                             font: {
                                                 size: 11
+                                            },
+                                            // "Correct 168": the number also when its slice is too thin to hold it
+                                            generateLabels: function(chart) {
+                                                var items = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+                                                var data = chart.data.datasets[0].data;
+                                                items.forEach(function(it) {
+                                                    it.text += ' ' + Number(data[it.index]).toLocaleString();
+                                                });
+                                                return items;
                                             }
                                         }
                                     }
                                 }
-                            }
+                            },
+                            // the count on each slice of the ring (skipped when the slice is under 5%)
+                            plugins: [{
+                                id: 'sliceNumbers',
+                                afterDatasetsDraw: function(chart) {
+                                    var meta = chart.getDatasetMeta(0);
+                                    var data = chart.data.datasets[0].data;
+                                    var total = data.reduce(function(a, b) { return a + b; }, 0);
+                                    if (!total) return;
+                                    var ctx = chart.ctx;
+                                    ctx.save();
+                                    ctx.font = '700 12px Poppins, system-ui, sans-serif';
+                                    ctx.fillStyle = '#fff';
+                                    ctx.textAlign = 'center';
+                                    ctx.textBaseline = 'middle';
+                                    meta.data.forEach(function(arc, i) {
+                                        if (!data[i] || data[i] / total < 0.05 || !chart.getDataVisibility(i)) return;
+                                        var p = arc.getCenterPoint();
+                                        ctx.fillText(Number(data[i]).toLocaleString(), p.x, p.y);
+                                    });
+                                    ctx.restore();
+                                }
+                            }]
                         });
                     }
 
@@ -1773,6 +1766,7 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                             },
                             options: {
                                 responsive: true,
+                                maintainAspectRatio: false,
                                 plugins: {
                                     legend: {
                                         display: false
@@ -1802,12 +1796,9 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                 @endif
             }
 
-            // Trigger chart init when analytics tab is clicked
-            document.querySelectorAll('[data-tab="analytics"]').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    setTimeout(initCharts, 50);
-                });
-            });
+            // The charts are on Overview, the tab shown first. Chart.js resizes them by itself if
+            // another tab was opened first and Overview is shown later.
+            initCharts();
 
         })();
     </script>
