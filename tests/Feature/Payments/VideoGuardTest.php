@@ -12,12 +12,20 @@ class VideoGuardTest extends TestCase
 {
     use DatabaseTransactions, AdminFixtures;
 
-    public function test_watermark_names_the_signed_in_student()
+    public function test_watermark_shows_only_the_student_id()
     {
-        $s = $this->student(['name' => 'Zz Guard Student', 'mobile' => '01700000777']);
+        $s = $this->student(['name' => 'Zz Guard Student', 'mobile' => '01700000777', 'student_id' => '00Z777']);
         session(['id' => $s]);
         $html = view('partials.video_guard')->render();
-        $this->assertContains('"Zz Guard Student \u00b7 01700000777 \u00b7 ID ' . $s . '"', $html);
+        $this->assertContains('"ID 00Z777"', $html);
+        $this->assertNotContains('Zz Guard Student', $html);
+        $this->assertNotContains('01700000777', $html);
+
+        // no student ID saved yet: the same 6-digit form as the profile
+        $t = $this->student(['student_id' => null]);
+        session(['id' => $t]);
+        $html = view('partials.video_guard')->render();
+        $this->assertContains('"ID ' . sprintf('%06d', $t) . '"', $html);
         $this->assertContains('vg-mark', $html);
         $this->assertContains('pauseVideo', $html);
         $this->assertContains('@media print', $html);

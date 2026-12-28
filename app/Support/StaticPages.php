@@ -20,6 +20,41 @@ class StaticPages
 {
     const LAYOUTS = ['full', 'site'];
 
+    /** Largest page we keep (HTML with images inside it as data: URLs gets big quickly). */
+    const MAX_BYTES = 10485760;   // 10 MB
+
+    /** Bytes in a php.ini size such as "2M" or "1G" (0 = no limit). */
+    public static function iniBytes($value)
+    {
+        $value = trim((string) $value);
+        $n = (float) $value;
+        switch (strtolower(substr($value, -1))) {
+            case 'g': $n *= 1024;
+            case 'm': $n *= 1024;
+            case 'k': $n *= 1024;
+        }
+        return (int) $n;
+    }
+
+    /** The biggest .html file this server takes: our limit, or PHP's upload limits if smaller. */
+    public static function maxUploadBytes()
+    {
+        $max = self::MAX_BYTES;
+        foreach (['upload_max_filesize', 'post_max_size'] as $key) {
+            $php = self::iniBytes(ini_get($key));
+            if ($php > 0 && $php < $max) {
+                $max = $php;
+            }
+        }
+        return $max;
+    }
+
+    /** "10 MB", "2 MB", "512 KB". */
+    public static function sizeText($bytes)
+    {
+        return $bytes >= 1048576 ? rtrim(rtrim(number_format($bytes / 1048576, 1), '0'), '.') . ' MB' : ceil($bytes / 1024) . ' KB';
+    }
+
     /** First path segments the site keeps for itself, whatever routes exist now. */
     const RESERVED = ['admin', 'api', 'app', 'login', 'logout', 'register', 'password', 'storage', 'uploads', 'assets',
         'contents', 'css', 'js', 'images', 'vendor', 'public', 'index.php', 'robots.txt', 'favicon.ico', 'sitemap.xml'];

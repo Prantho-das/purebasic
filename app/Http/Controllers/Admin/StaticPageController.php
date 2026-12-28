@@ -8,6 +8,7 @@ use App\Support\StaticPages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Admin → Website content → Static pages: paste HTML (or upload an .html file), choose an
@@ -89,23 +90,35 @@ class StaticPageController extends Controller
 
     private function validated(Request $request, $exceptId)
     {
+        $limit = StaticPages::sizeText(StaticPages::MAX_BYTES);
         $request->validate([
             'title' => 'required|string|max:150',
             'slug' => 'nullable|string|max:100',
-            'html' => 'nullable|string|max:2000000',
-            'html_file' => 'nullable|file|max:2048|mimes:html,htm,txt',
+            'html' => 'nullable|string|max:' . StaticPages::MAX_BYTES,
             'layout' => 'required|in:' . implode(',', StaticPages::LAYOUTS),
             'meta_description' => 'nullable|string|max:300',
             'status' => 'required|in:0,1',
         ], [
-            'html_file.mimes' => 'Upload an .html file.',
-            'html_file.max' => 'The HTML file can be at most 2 MB.',
-            'html.max' => 'The HTML can be at most 2 MB.',
+            'html.max' => 'The HTML can be at most ' . $limit . '.',
         ]);
 
         $html = (string) $request->input('html', '');
-        if ($request->hasFile('html_file')) {
-            $html = (string) file_get_contents($request->file('html_file')->getRealPath());
+        $file = $request->file('html_file');
+        if ($file) {
+            // checked here rather than with rules, so each problem gets a message that says what to do
+            if (!$file->isValid()) {
+                $tooBig = in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+                throw ValidationException::withMessages(['html_file' => $tooBig
+                    ? 'This server takes files up to ' . StaticPages::sizeText(StaticPages::maxUploadBytes()) . ' (PHP upload_max_filesize). Paste the HTML into the box instead, or raise that limit on the server.'
+                    : 'The file didn’t upload. Please try again.']);
+            }
+            if (!in_array(strtolower($file->getClientOriginalExtension()), ['html', 'htm'], true)) {
+                throw ValidationException::withMessages(['html_file' => 'Upload an .html or .htm file.']);
+            }
+            if ($file->getSize() > StaticPages::MAX_BYTES) {
+                throw ValidationException::withMessages(['html_file' => 'The HTML file is ' . StaticPages::sizeText($file->getSize()) . '; the limit is ' . $limit . '. Put large images in a folder on the site and link to them instead of keeping them inside the HTML.']);
+            }
+            $html = (string) file_get_contents($file->getRealPath());
             $html = preg_replace('/^\xEF\xBB\xBF/', '', $html);   // drop a UTF-8 byte-order mark
         }
         $slug = StaticPages::slugify($request->input('slug') ?: $request->input('title'));
@@ -124,7 +137,7 @@ class StaticPageController extends Controller
             $errors['layout'] = 'This HTML is a whole page (it has <html>). Choose “Full page”, or paste only the part inside <body>.';
         }
         if ($errors) {
-            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+            throw ValidationException::withMessages($errors);
         }
 
         $meta = trim((string) $request->input('meta_description', ''));
