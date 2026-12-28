@@ -634,6 +634,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
     Route::post('sections/{section}/move', 'Admin\SectionController@move')->name('sections.move');
     Route::resource('sections', 'Admin\SectionController');
     Route::post('menus/{menu}/toggle', 'Admin\MenuController@toggle')->name('menus.toggle');
+    Route::post('menus/{menu}/visibility', 'Admin\MenuController@visibility')->name('menus.visibility');
     Route::post('menus/{menu}/move/{direction}', 'Admin\MenuController@move')->where('direction', 'up|down')->name('menus.move');
     Route::resource('menus', 'Admin\MenuController');
     Route::get('sections/{section}/data-input', 'Admin\SectionController@dataInput')->name('sections.data-input');

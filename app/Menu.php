@@ -13,8 +13,18 @@ class Menu extends Model
 {
     protected $fillable = [
         'name', 'slug', 'menu_type', 'parent_id', 'sort_order', 'link_type',
-        'custom_url', 'model_name', 'route_name', 'batch_id', 'class_id', 'book_id', 'is_active','batch_category_id'
+        'custom_url', 'model_name', 'route_name', 'batch_id', 'class_id', 'book_id', 'is_active','batch_category_id',
+        'visibility',
     ];
+
+    /** Who sees an item (menus.visibility). */
+    const VISIBILITY = [
+        'all'     => ['label' => 'Everyone',                  'short' => 'Everyone',      'hint' => 'Logged in or not.'],
+        'guest'   => ['label' => 'Only when not logged in',   'short' => 'Logged out',    'hint' => 'e.g. Login, Register. Hidden once a student logs in.'],
+        'student' => ['label' => 'Only logged-in students',   'short' => 'Logged in',     'hint' => 'e.g. My exams, Question bank. Hidden from visitors.'],
+    ];
+
+    private static $viewer;
 
     protected $casts = [
         'is_active' => 'boolean',
@@ -30,10 +40,41 @@ class Menu extends Model
         return $this->hasMany(Menu::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
     }
 
-    /** Sub-items shown on the website: switched-off ones are left out (the admin list uses children). */
+    /** Sub-items shown on the website: switched-off ones, and ones not for this visitor, are left out (the admin list uses children). */
     public function visibleChildren()
     {
-        return $this->children()->where('is_active', true);
+        return $this->children()->where('is_active', true)->whereIn('visibility', self::visibleValues());
+    }
+
+    /**
+     * The items of one menu (header, other, footer) for the person viewing the page: shown ones,
+     * for everyone or for this visitor's state (logged in or not), with their sub-items.
+     */
+    public static function forSite($type)
+    {
+        return static::ofType($type)->root()->active()->whereIn('visibility', self::visibleValues())
+            ->orderBy('sort_order')->orderBy('id')->with('visibleChildren')->get();
+    }
+
+    /** Is a student logged in? The same test the header uses for its avatar menu. Once per request. */
+    public static function viewerIsStudent()
+    {
+        if (self::$viewer === null || self::$viewer['id'] !== session('id')) {
+            $id = session('id');
+            self::$viewer = ['id' => $id, 'student' => $id ? Student::where('id', $id)->exists() : false];
+        }
+        return self::$viewer['student'];
+    }
+
+    /** visibility values shown to this visitor. */
+    public static function visibleValues()
+    {
+        return ['all', self::viewerIsStudent() ? 'student' : 'guest'];
+    }
+
+    public function getVisibilityLabelAttribute()
+    {
+        return self::VISIBILITY[$this->visibility ?: 'all']['short'] ?? 'Everyone';
     }
 
     public function allChildren()

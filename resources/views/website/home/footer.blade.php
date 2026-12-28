@@ -1,7 +1,7 @@
 {{-- Homepage footer (new design). Links come from Website → Menus (footer menu); social links from Settings. --}}
 @php
     $siteName = get_business_setting('site_name') ?: 'Pure Basic';
-    $footerMenu = \App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get();
+    $footerMenu = \App\Menu::forSite('footer');
     $footerLinks = [];
     foreach ($footerMenu as $m) {
         if ($m->url && $m->url !== '#') $footerLinks[] = $m;

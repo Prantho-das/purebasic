@@ -36,6 +36,18 @@
     </td>
     <td class="muted">{{ $kids->count() ? $kids->count() . ' sub-item' . ($kids->count() > 1 ? 's' : '') : '—' }}</td>
     <td>
+        {{-- Who sees it: saved as soon as it is changed --}}
+        <form method="POST" action="{{ route('admin.menus.visibility', $item->id) }}" class="menu-vis-form">
+            @csrf
+            <select name="visibility" class="form-control form-control-sm menu-vis-select is-{{ $item->visibility ?: 'all' }}" aria-label="Who sees {{ $item->name }}" onchange="this.form.submit()">
+                @foreach (\App\Menu::VISIBILITY as $key => $v)
+                    <option value="{{ $key }}" {{ ($item->visibility ?: 'all') === $key ? 'selected' : '' }}>{{ $v['short'] }}</option>
+                @endforeach
+            </select>
+            <noscript><button type="submit" class="btn btn-light btn-sm">Save</button></noscript>
+        </form>
+    </td>
+    <td>
         <form method="POST" action="{{ route('admin.menus.toggle', $item->id) }}">
             @csrf
             <button type="submit" class="cms-switch {{ $item->is_active ? 'on' : '' }}" aria-pressed="{{ $item->is_active ? 'true' : 'false' }}"

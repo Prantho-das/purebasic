@@ -72,7 +72,7 @@
                             }
                         }
                     </style>
-                    @foreach (\App\Menu::ofType('footer')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
+                    @foreach (\App\Menu::forSite('footer') as $headerMenu)
                         <div class="col-lg-2 col-md-6">
                             <div class="f-item link">
                                 <h4 class="widget-title">{{ $headerMenu->name }}</h4>

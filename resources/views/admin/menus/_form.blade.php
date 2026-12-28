@@ -151,6 +151,20 @@
                 <input type="number" id="sort_order" name="sort_order" min="0" class="form-control {{ $err('sort_order') }}" style="max-width:120px" value="{{ old('sort_order', $menu->sort_order ?? 0) }}" required>
                 <div class="cms-hint">Lower numbers come first.</div>
             </div>
+            @php $vis = old('visibility', $menu->visibility ?: 'all'); @endphp
+            <div class="cms-field">
+                <span class="cms-label" id="vis-label">Who sees it</span>
+                <div class="menu-vis" role="radiogroup" aria-labelledby="vis-label">
+                    @foreach (\App\Menu::VISIBILITY as $key => $v)
+                        <label class="menu-vis-opt">
+                            <input type="radio" name="visibility" value="{{ $key }}" {{ $vis === $key ? 'checked' : '' }}>
+                            <span><strong>{{ $v['label'] }}</strong><small>{{ $v['hint'] }}</small></span>
+                        </label>
+                    @endforeach
+                </div>
+                @if ($errors->has('visibility'))<div class="cms-error">{{ $errors->first('visibility') }}</div>@endif
+                <div class="cms-hint">A sub-item is only seen when its parent is seen too.</div>
+            </div>
             <label class="cms-check">
                 <input type="checkbox" name="is_active" value="1" {{ old('is_active', $isNew ? true : $menu->is_active) ? 'checked' : '' }}>
                 <span>Show on the website<small>Untick to hide without deleting.</small></span>
@@ -295,4 +309,13 @@ document.addEventListener('DOMContentLoaded', function () {
     @media (prefers-reduced-motion: reduce) { .is-flash { animation: none; } }
     .url-noresults { padding: 16px 12px; font-size: 13px; color: var(--cms-muted); text-align: center; }
     @media (max-width: 575px) { .url-item-path { display: none; } .url-picker-head .cms-search { max-width: none; } }
+</style>
+
+<style>
+    .menu-vis { display: grid; gap: 6px; }
+    .menu-vis-opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--cms-border); border-radius: var(--cms-radius-sm); padding: 8px 12px; margin: 0; cursor: pointer; font-weight: 400; }
+    .menu-vis-opt:has(input:checked) { border-color: var(--cms-primary); background: var(--cms-primary-soft); }
+    .menu-vis-opt input { margin-top: 4px; }
+    .menu-vis-opt strong { display: block; font-size: 13.5px; color: var(--cms-text); }
+    .menu-vis-opt small { display: block; font-size: 12px; color: var(--cms-muted); }
 </style>
