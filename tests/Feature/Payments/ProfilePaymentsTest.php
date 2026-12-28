@@ -60,4 +60,17 @@ class ProfilePaymentsTest extends TestCase
         $other = $this->student(['mobile' => '01700000099']);
         $this->as($me)->get('/payment_history/' . $other)->assertRedirect('/home');
     }
+
+    public function test_overview_shows_exam_performance_and_the_lecture_chart()
+    {
+        $me = $this->student();
+        $html = $this->as($me)->get('/student/profile/' . $me)->assertOk()->getContent();
+        $start = strpos($html, 'id="panel-overview"');
+        $end = strpos($html, '{{-- /panel-overview --}}') ?: strpos($html, 'id="panel-personal"');
+        $overview = substr($html, $start, $end - $start);
+        $this->assertContains('Exam Performance', $overview);
+        $this->assertContains('Exams Taken', $overview);
+        $this->assertNotContains('Exam Performance', substr($html, strpos($html, 'id="panel-analytics"'), 20000));
+        $this->assertContains('initCharts();', $html);   // drawn on load, not only when Analytics opens
+    }
 }
