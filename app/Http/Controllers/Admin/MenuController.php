@@ -31,6 +31,16 @@ class MenuController extends Controller
         return view('admin.menus.index', compact('menus', 'locations', 'total'));
     }
 
+    /** Who sees the item: everyone, only visitors who aren't logged in, or only logged-in students. */
+    public function visibility(Request $request, Menu $menu)
+    {
+        $this->validate($request, ['visibility' => 'required|in:' . implode(',', array_keys(Menu::VISIBILITY))]);
+        $menu->update(['visibility' => $request->input('visibility')]);
+        $who = ['all' => 'everyone', 'guest' => 'visitors who are not logged in', 'student' => 'logged-in students'][$menu->visibility];
+        return redirect()->to(route('admin.menus.index') . '#menu-' . $menu->id)
+            ->with('success', '"' . $menu->name . '" is now shown to ' . $who . '.');
+    }
+
     public function toggle(Menu $menu)
     {
         $menu->update(['is_active' => !$menu->is_active]);
@@ -194,6 +204,7 @@ class MenuController extends Controller
             'class_id' => 'required_if:model_name,Class|nullable|exists:lecture_sheets,id',
             'batch_category_id' => 'required_if:model_name,BatchCategory|nullable|exists:batch_categories,id',
             'book_id' => 'required_if:model_name,Book|nullable|exists:books,id',
+            'visibility' => 'nullable|in:' . implode(',', array_keys(Menu::VISIBILITY)),
         ]);
 
         // Ensure only relevant ID is set
@@ -209,6 +220,7 @@ class MenuController extends Controller
         $data['book_id'] = $request->model_name === 'Book' ? $request->book_id : null;
         $data['batch_category_id'] = $request->model_name === 'BatchCategory' ? $request->batch_category_id : null;
         unset($data['route_name']); // No longer needed
+        $data['visibility'] = $request->input('visibility') ?: 'all';
 
         Menu::create($data);
 
@@ -240,6 +252,7 @@ class MenuController extends Controller
             'class_id' => 'required_if:model_name,Class|nullable|exists:lecture_sheets,id',
             'batch_category_id' => 'required_if:model_name,BatchCategory|nullable|exists:batch_categories,id',
             'book_id' => 'required_if:model_name,Book|nullable|exists:books,id',
+            'visibility' => 'nullable|in:' . implode(',', array_keys(Menu::VISIBILITY)),
         ]);
 
         $data = $request->all();
@@ -253,6 +266,7 @@ class MenuController extends Controller
         $data['book_id'] = $request->model_name === 'Book' ? $request->book_id : null;
         $data['batch_category_id'] = $request->model_name === 'BatchCategory' ? $request->batch_category_id : null;
         unset($data['route_name']);
+        $data['visibility'] = $request->input('visibility') ?: 'all';
 
         $menu->update($data);
 

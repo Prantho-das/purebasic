@@ -3,7 +3,7 @@
 @include('admin.inc.cms-style')
 <style>
     .cms-row-off td > * { opacity: .55; }
-    .cms-row-off td:nth-child(1) > *, .cms-row-off td:nth-child(4) > *, .cms-row-off td:last-child > * { opacity: 1; }
+    .cms-row-off td:nth-child(1) > *, .cms-row-off td:nth-child(4) > *, .cms-row-off td:nth-child(5) > *, .cms-row-off td:last-child > * { opacity: 1; }
     .cms-col-order { width: 92px; white-space: nowrap; }
     .menu-move { display: flex; align-items: center; gap: 4px; }
     .menu-move form { margin: 0; }
@@ -19,6 +19,13 @@
             <a href="{{ route('admin.menus.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add menu item</a>
         @endslot
     @endcomponent
+
+    @if ($total > 0)
+        <div class="cms-help">
+            <strong>Who sees it:</strong> <em>Everyone</em>, <em>Logged out</em> (only visitors who aren’t logged in, e.g. Login or Register)
+            or <em>Logged in</em> (only students who are logged in). Changing it saves at once.
+        </div>
+    @endif
 
     @if ($total === 0)
         <div class="cms-card">
@@ -50,7 +57,7 @@
             @else
                 <div class="cms-table-wrap">
                     <table class="cms-table">
-                        <thead><tr><th class="cms-col-order">Order</th><th>Item</th><th>Sub-items</th><th>Status</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
+                        <thead><tr><th class="cms-col-order">Order</th><th>Item</th><th>Sub-items</th><th>Who sees it</th><th>Status</th><th class="cms-col-actions"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach ($items as $item)
                                 @include('admin.menus._row', ['item' => $item, 'depth' => 0, 'isFirst' => $loop->first, 'isLast' => $loop->last])
@@ -63,4 +70,10 @@
         @endif
     @endforeach
 </div>
+<style>
+    .menu-vis-form { margin: 0; }
+    .cms-page .menu-vis-select { min-height: 32px; height: 32px; padding: 2px 8px; font-size: 13px; width: auto; min-width: 120px; }
+    .cms-page .menu-vis-select.is-guest { border-color: #fedf89; background-color: #fffaeb; color: #b54708; }
+    .cms-page .menu-vis-select.is-student { border-color: #abefc6; background-color: #ecfdf3; color: #067647; }
+</style>
 @endsection

@@ -2,7 +2,7 @@
 @php
     $siteName = get_business_setting('site_name') ?: 'Pure Basic';
     $logo = get_business_setting('site_logo');
-    $menu = \App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get();
+    $menu = \App\Menu::forSite('header');
     $sessionId = Session::get('id');
     $student = $sessionId ? \App\Student::where('id', $sessionId)->first() : null;
     $hasFinder = \App\HomeSection::where('is_active', 1)->where('section_type', 'batch_finder')->exists();

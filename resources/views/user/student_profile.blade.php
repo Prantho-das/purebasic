@@ -1705,12 +1705,14 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                                             font: {
                                                 size: 11
                                             },
-                                            // "Correct 168": the number also when its slice is too thin to hold it
+                                            // "Correct 168 (25%)": count and share, also when a slice is too thin to hold its label
                                             generateLabels: function(chart) {
                                                 var items = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
                                                 var data = chart.data.datasets[0].data;
+                                                var total = data.reduce(function(a, b) { return a + b; }, 0);
                                                 items.forEach(function(it) {
-                                                    it.text += ' ' + Number(data[it.index]).toLocaleString();
+                                                    var n = data[it.index];
+                                                    it.text += ' ' + Number(n).toLocaleString() + (total ? ' (' + Math.round(n * 100 / total) + '%)' : '');
                                                 });
                                                 return items;
                                             }
@@ -1718,7 +1720,7 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                                     }
                                 }
                             },
-                            // the count on each slice of the ring (skipped when the slice is under 5%)
+                            // each slice's share in % on the ring (skipped when the slice is under 5%)
                             plugins: [{
                                 id: 'sliceNumbers',
                                 afterDatasetsDraw: function(chart) {
@@ -1735,7 +1737,7 @@ document.querySelectorAll('.an-load-more-btn').forEach(function(btn) {
                                     meta.data.forEach(function(arc, i) {
                                         if (!data[i] || data[i] / total < 0.05 || !chart.getDataVisibility(i)) return;
                                         var p = arc.getCenterPoint();
-                                        ctx.fillText(Number(data[i]).toLocaleString(), p.x, p.y);
+                                        ctx.fillText(Math.round(data[i] * 100 / total) + '%', p.x, p.y);
                                     });
                                     ctx.restore();
                                 }

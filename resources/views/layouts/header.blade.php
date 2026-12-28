@@ -186,7 +186,7 @@
             <div class="header-flex">
                 <div class="left-box">
                     <ul>
-                        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
+                        @foreach (\App\Menu::forSite('header') as $headerMenu)
                             <li>
                                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
                                     @if (count($headerMenu->visibleChildren))
@@ -211,7 +211,7 @@
                 </div>
                 <div class="right-box">
                     <ul>
-                        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
+                        @foreach (\App\Menu::forSite('other') as $headerMenu)
                             <li>
                                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
                                     @if (count($headerMenu->visibleChildren))
@@ -244,7 +244,7 @@
 <!-- Sidebar area start here -->
 <div id="targetElement" class="sidebar-area">
     <ul>
-        @foreach (\App\Menu::ofType('header')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
+        @foreach (\App\Menu::forSite('header') as $headerMenu)
             <li>
                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
                     @if (count($headerMenu->visibleChildren))
@@ -263,7 +263,7 @@
                 @endif
             </li>
         @endforeach
-        @foreach (\App\Menu::ofType('other')->root()->active()->orderBy('sort_order')->with('visibleChildren')->get() as $headerMenu)
+        @foreach (\App\Menu::forSite('other') as $headerMenu)
             <li>
                 <a href="{{ $headerMenu->url ?? '#' }}">{{ $headerMenu->name ?? 'Menu Item' }}
                     @if (count($headerMenu->visibleChildren))
