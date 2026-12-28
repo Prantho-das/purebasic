@@ -113,103 +113,15 @@
                 <div class="tab-panel" id="panel-overview">
                     <div class="row">
 
-                        {{-- Left sidebar (as tall as the right column on wide screens) --}}
-                        <div class="col-lg-4 col-md-12 ov-side">
+                        {{-- Main (the Quick Overview sidebar was removed; its details are in Personal Information) --}}
+                        <div class="col-12">
+                            @php
+                                // Most older accounts have no sign-up date: their first enrolment stands in for it.
+                                $memberSince = $profile->created_at ?: \Illuminate\Support\Facades\DB::table('batch_students')
+                                    ->where('student_id', $profile->id)->whereNotNull('created_at')->min('created_at');
+                                $memberSinceText = $memberSince ? \Carbon\Carbon::parse($memberSince)->format('M d, Y') : null;
+                            @endphp
 
-                            {{-- Quick Overview --}}
-                            <div class="profile-card profile-overview-card">
-                                <div class="profile-card-header">
-                                    <div class="card-header-icon"><i class="fa-regular fa-id-card"></i></div>
-                                    <h5>Quick Overview</h5>
-                                </div>
-                                <div class="profile-card-body">
-                                    @php
-                                        // Most older accounts have no sign-up date: their first enrolment stands in for it.
-                                        $memberSince = $profile->created_at ?: \Illuminate\Support\Facades\DB::table('batch_students')
-                                            ->where('student_id', $profile->id)->whereNotNull('created_at')->min('created_at');
-                                        $memberSinceText = $memberSince ? \Carbon\Carbon::parse($memberSince)->format('M d, Y') : null;
-                                    @endphp
-
-                                    @if ($profile->student_id)
-                                        <div class="overview-stat">
-                                            <div class="overview-stat-icon"><i class="fa-regular fa-hashtag"></i></div>
-                                            <div class="overview-stat-text">
-                                                <div class="stat-label">Student ID</div>
-                                                <div class="stat-value">{{ $profile->student_id }}</div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    <div class="overview-stat">
-                                        <div class="overview-stat-icon"><i class="fa-regular fa-user-check"></i></div>
-                                        <div class="overview-stat-text">
-                                            <div class="stat-label">Account Status</div>
-                                            <div class="stat-value">
-                                                @include('user._account_status', ['profile' => $profile])
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="overview-stat">
-                                        <div class="overview-stat-icon"><i class="fa-regular fa-calendar-plus"></i></div>
-                                        <div class="overview-stat-text">
-                                            <div class="stat-label">Member Since</div>
-                                            <div class="stat-value">
-                                                {{ $memberSinceText ?: '—' }}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    @if ($profile->whatsapp_number)
-                                        <div class="overview-stat">
-                                            <div class="overview-stat-icon"><i class="fa-brands fa-whatsapp"></i></div>
-                                            <div class="overview-stat-text">
-                                                <div class="stat-label">WhatsApp</div>
-                                                <div class="stat-value">{{ $profile->whatsapp_number }}</div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    @if ($profile->fb)
-                                        <div class="overview-stat">
-                                            <div class="overview-stat-icon"><i class="fa-brands fa-facebook-f"></i></div>
-                                            <div class="overview-stat-text">
-                                                <div class="stat-label">Facebook</div>
-                                                <div class="stat-value">
-                                                    <a href="{{ $profile->fb }}" target="_blank" rel="noopener">View
-                                                        Profile</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    @if ($profile->country)
-                                        <div class="overview-stat">
-                                            <div class="overview-stat-icon"><i class="fa-regular fa-globe"></i></div>
-                                            <div class="overview-stat-text">
-                                                <div class="stat-label">Country</div>
-                                                <div class="stat-value">{{ $profile->country }}</div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                    @if ($profile->taka)
-                                        <div class="overview-stat">
-                                            <div class="overview-stat-icon"><i class="fa-regular fa-wallet"></i></div>
-                                            <div class="overview-stat-text">
-                                                <div class="stat-label">Wallet Balance</div>
-                                                <div class="stat-value">৳ {{ number_format($profile->taka) }}</div>
-                                            </div>
-                                        </div>
-                                    @endif
-
-                                </div>
-                            </div>{{-- /quick overview --}}
-
-                        </div>{{-- /col-lg-4 --}}
-
-                        {{-- Right main --}}
-                        <div class="col-lg-8 col-md-12">
 
                             {{-- My Courses is on its own tab (not repeated here) --}}
                         {{-- ── Exam Performance ────────────────────────── --}}
@@ -312,6 +224,11 @@
                                     <div class="profile-info-grid">
 
                                         <div class="profile-info-item">
+                                            <span class="info-label">Student ID</span>
+                                            <span class="info-value">{{ trim((string) $profile->student_id) !== '' ? $profile->student_id : sprintf('%06d', $profile->id) }}</span>
+                                        </div>
+
+                                        <div class="profile-info-item">
                                             <span class="info-label">Full Name</span>
                                             <span
                                                 class="info-value {{ empty($profile->name) ? 'info-value--empty' : '' }}">{{ $profile->name ?? 'Not provided' }}</span>
@@ -367,7 +284,7 @@
                                 </div>
                             </div>
 
-                        </div>{{-- /col-lg-8 --}}
+                        </div>{{-- /col-12 --}}
                     </div>{{-- /row --}}
                 </div>{{-- /panel-overview --}}
 
@@ -1356,10 +1273,8 @@
         }
 
         /* Charts */
-        /* Overview: the sidebar card runs the full height of the right column */
+        /* Overview: the five exam numbers on one line */
         @media (min-width: 992px) {
-            .ov-side { display: flex; flex-direction: column; }
-            .ov-side .profile-overview-card { flex: 1 1 auto; }
             /* the five exam numbers on one line in the right column */
             #panel-overview .an-stat-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
             #panel-overview .an-stat-card { padding: 10px; gap: 8px; }
