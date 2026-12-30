@@ -112,6 +112,15 @@ Route::group(['middleware' => 'membership_login'], function () {
 
     Route::get('/student/batch/{id}/enroll', 'StudentController@batchEnroll')->name('batch_enroll');
 
+    // Practice exams (App\Support\PracticeExams)
+    Route::get('/practice-exams', 'PracticeExamController@index')->name('practice.index');
+    Route::get('/practice-exams/{id}', 'PracticeExamController@show')->where('id', '[0-9]+')->name('practice.show');
+    Route::post('/practice-exams/{id}/start', 'PracticeExamController@start')->where('id', '[0-9]+')->name('practice.start');
+    Route::get('/practice-exams/attempt/{id}', 'PracticeExamController@attempt')->where('id', '[0-9]+')->name('practice.attempt');
+    Route::post('/practice-exams/attempt/{id}/save', 'PracticeExamController@save')->where('id', '[0-9]+')->name('practice.save');
+    Route::post('/practice-exams/attempt/{id}/submit', 'PracticeExamController@submit')->where('id', '[0-9]+')->name('practice.submit');
+    Route::get('/practice-exams/attempt/{id}/result', 'PracticeExamController@result')->where('id', '[0-9]+')->name('practice.result');
+
     // Offline classes: book a seat (App\Support\OfflineClasses)
     Route::get('/offline-classes', 'OfflineBookingController@index')->name('offline.index');
     Route::post('/offline-classes/{id}/book', 'OfflineBookingController@book')->where('id', '[0-9]+')->middleware('throttle:20,10')->name('offline.book');
@@ -682,6 +691,23 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
     Route::post('popup-notices/{id}', 'Admin\PopupNoticeController@update')->where('id', '[0-9]+')->name('popup-notices.update');
     Route::post('popup-notices/{id}/toggle', 'Admin\PopupNoticeController@toggle')->where('id', '[0-9]+')->name('popup-notices.toggle');
     Route::post('popup-notices/{id}/delete', 'Admin\PopupNoticeController@destroy')->where('id', '[0-9]+')->name('popup-notices.destroy');
+
+    Route::get('practice-exams', 'Admin\PracticeExamController@index')->name('practice-exams.index');
+    Route::get('practice-exams/create', 'Admin\PracticeExamController@create')->name('practice-exams.create');
+    Route::post('practice-exams', 'Admin\PracticeExamController@store')->name('practice-exams.store');
+    Route::get('practice-exams/{id}/edit', 'Admin\PracticeExamController@edit')->where('id', '[0-9]+')->name('practice-exams.edit');
+    Route::post('practice-exams/{id}', 'Admin\PracticeExamController@update')->where('id', '[0-9]+')->name('practice-exams.update');
+    Route::post('practice-exams/{id}/toggle', 'Admin\PracticeExamController@toggle')->where('id', '[0-9]+')->name('practice-exams.toggle');
+    Route::post('practice-exams/{id}/delete', 'Admin\PracticeExamController@destroy')->where('id', '[0-9]+')->name('practice-exams.destroy');
+    Route::get('practice-exams/{id}/results', 'Admin\PracticeExamController@results')->where('id', '[0-9]+')->name('practice-exams.results');
+    Route::get('practice-exams/{id}/questions', 'Admin\PracticeExamController@questions')->where('id', '[0-9]+')->name('practice-exams.questions');
+    Route::get('practice-exams/{id}/questions/add', 'Admin\PracticeExamController@createQuestion')->where('id', '[0-9]+')->name('practice-exams.questions.create');
+    Route::post('practice-exams/{id}/questions/add', 'Admin\PracticeExamController@storeQuestion')->where('id', '[0-9]+')->name('practice-exams.questions.store');
+    Route::get('practice-exams/question/{qid}', 'Admin\PracticeExamController@editQuestion')->where('qid', '[0-9]+')->name('practice-exams.question.edit');
+    Route::post('practice-exams/question/{qid}', 'Admin\PracticeExamController@updateQuestion')->where('qid', '[0-9]+')->name('practice-exams.question.update');
+    Route::post('practice-exams/question-delete/{qid}', 'Admin\PracticeExamController@destroyQuestion')->where('qid', '[0-9]+')->name('practice-exams.question.destroy');
+    Route::get('practice-exams/{id}/copy', 'Admin\PracticeExamController@copyForm')->where('id', '[0-9]+')->name('practice-exams.copy');
+    Route::post('practice-exams/{id}/copy', 'Admin\PracticeExamController@copy')->where('id', '[0-9]+')->name('practice-exams.copy.store');
 
     Route::get('offline-classes', 'Admin\OfflineClassController@index')->name('offline-classes.index');
     Route::post('offline-classes/settings', 'Admin\OfflineClassController@settings')->name('offline-classes.settings');

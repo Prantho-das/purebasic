@@ -145,6 +145,26 @@
                                     .profile-offline__go { font-weight: 600; color: #0378a6; white-space: nowrap; }
                                 </style>
                             @endif
+                            @php $practice = \App\Support\PracticeExams::visibleFor($profile->id); @endphp
+                            @if ($practice->count())
+                                {{-- Practice exams open to the student (App\Support\PracticeExams) --}}
+                                <a href="{{ route('practice.index') }}" class="profile-offline">
+                                    <span class="profile-offline__icon"><i class="fa-regular fa-stopwatch"></i></span>
+                                    <span class="profile-offline__text"><strong>Practice exams</strong>
+                                        <span>{{ $practice->count() }} timed {{ \Illuminate\Support\Str::plural('exam', $practice->count()) }} by subject and chapter: practise as often as you like.</span></span>
+                                    <span class="profile-offline__go">Open <i class="fa-regular fa-arrow-right"></i></span>
+                                </a>
+                                @if (!($offline !== null && $offline->count()))
+                                <style>
+                                    .profile-offline { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 20px; border-radius: 14px; background: #eaf8fd; border: 1px solid #b9e6f6; color: #0f172a; text-decoration: none; }
+                                    .profile-offline:hover { border-color: #0378a6; color: #0f172a; text-decoration: none; }
+                                    .profile-offline__icon { width: 42px; height: 42px; border-radius: 10px; background: #0378a6; color: #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
+                                    .profile-offline__text { flex: 1; display: flex; flex-direction: column; }
+                                    .profile-offline__text span { color: #475467; font-size: 14px; }
+                                    .profile-offline__go { font-weight: 600; color: #0378a6; white-space: nowrap; }
+                                </style>
+                                @endif
+                            @endif
                         {{-- ── Exam Performance ────────────────────────── --}}
                         <div class="profile-card">
                             <div class="profile-card-header">

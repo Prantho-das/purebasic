@@ -4,7 +4,7 @@
 @include('admin.inc.cms-style')
 <div class="cms-page">
     @component('admin.inc.cms-header', ['title' => 'Popup notice', 'crumbs' => ['Popup notice' => null],
-        'subtitle' => 'A notice that pops up on the homepage, a set number of times a day for each visitor.'])
+        'subtitle' => 'A picture that pops up on the homepage, a set number of times a day for each visitor.'])
         @slot('actions')
             <a href="{{ route('admin.popup-notices.create') }}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> New popup notice</a>
         @endslot
@@ -30,15 +30,26 @@
         @else
             <div class="cms-table-wrap">
                 <table class="cms-table">
-                    <thead><tr><th>Notice</th><th>Shown to</th><th>Per day</th><th>Dates</th><th>Status</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th style="width:84px">Picture</th><th>Name</th><th>Shown to</th><th>Per day</th><th>Dates</th><th>Status</th><th class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                     @foreach($popups as $p)
                         @php([$tone, $label] = \App\Support\PopupNotice::state($p))
                         <tr>
+                            <td>
+                                @if($p->image)
+                                    <a href="{{ route('admin.popup-notices.edit', $p->id) }}"><img src="{{ \App\Support\PopupNotice::imageUrl($p) }}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--cms-border)"></a>
+                                @else
+                                    <span class="muted" style="display:grid;place-items:center;width:64px;height:64px;border-radius:8px;border:1px dashed var(--cms-border)"><i class="fas fa-image"></i></span>
+                                @endif
+                            </td>
                             <td style="max-width:360px">
                                 <a href="{{ route('admin.popup-notices.edit', $p->id) }}" class="strong">{{ $p->title }}</a>
                                 @if($current && $current->id === $p->id)<span class="cms-badge cms-badge-live ml-1">Showing now</span>@endif
-                                <div class="muted text-truncate">{{ \Illuminate\Support\Str::limit(\App\Support\RichText::plain($p->body), 90) ?: ($p->image ? 'Picture only' : '') }}</div>
+                                @if(!$p->image)
+                                    <div class="text-danger small">No picture: this popup is not shown. Edit it and add one.</div>
+                                @elseif($p->button_link)
+                                    <div class="muted text-truncate small">Opens {{ $p->button_link }}</div>
+                                @endif
                             </td>
                             <td>{{ ['all' => 'Everyone', 'guest' => 'Logged out', 'student' => 'Logged in'][$p->audience] ?? 'Everyone' }}</td>
                             <td class="text-nowrap">{{ $p->times_per_day }} {{ str_plural('time', $p->times_per_day) }}</td>

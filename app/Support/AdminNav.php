@@ -44,6 +44,8 @@ class AdminNav
                 ['title' => 'Subjects', 'perm' => 'subjects', 'icon' => 'fa-book', 'url' => url('/admin/all/subject'), 'match' => ['admin/*/subject*', 'admin/show/modeltests/*']],
                 ['title' => 'Chapters', 'perm' => 'chapters', 'icon' => 'fa-list-ol', 'url' => url('/admin/chapter/create'), 'match' => ['admin/chapter/*']],
                 ['title' => 'Lectures', 'perm' => 'lectures', 'icon' => 'fa-play-circle', 'url' => url('/admin/lecture-sheet'), 'match' => ['admin/*lecture-sheet*', 'admin/edit/lecturesheetupdate*', 'admin/update/youtubevideoid*']],
+                // before Exams: its 'admin/*/questions*' would also match practice exam pages
+                ['title' => 'Practice exams', 'perm' => 'practice_exams', 'icon' => 'fa-stopwatch', 'url' => url('/admin/practice-exams'), 'match' => ['admin/practice-exams*']],
                 ['title' => 'Exams', 'perm' => 'exams', 'icon' => 'fa-clipboard-check', 'url' => url('/admin/all/model'), 'match' => ['admin/*/model*', 'admin/*/modeltest*', 'admin/questions/*', 'admin/*/questions*', 'admin/*/option*', 'admin/addQuestionsToTest*', 'admin/*/exam*']],
                 ['title' => 'Question bank', 'perm' => 'question_bank', 'icon' => 'fa-database', 'url' => url('/admin/question_bank'), 'match' => ['admin/question_bank*', 'admin/*question_bank*']],
                 ['title' => 'Results', 'perm' => 'results', 'icon' => 'fa-poll', 'url' => url('/admin/student/result'), 'match' => ['admin/student/*result*', 'admin/exam-wise-result*', 'admin/result/*']],

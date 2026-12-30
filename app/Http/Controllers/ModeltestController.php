@@ -545,61 +545,8 @@ class ModeltestController extends Controller
      */
     private function questionData(Request $request, $q, $taken)
     {
-        $this->validate($request, [
-            'name'            => 'required|string|max:20000',
-            'detailss'        => 'nullable|string|max:20000',
-            'solve_link'      => 'nullable|string|max:255',
-            'option'          => 'required|array',
-            'option.*.text'   => 'nullable|string|max:255',
-            'option.*.html'   => 'nullable|string|max:5000',
-        ], ['name.required' => 'Please enter the question.', 'option.*.text.max' => 'An option can be at most 255 characters.',
-            'option.*.html.max' => 'This option is too long.']);
-
-        $multi = $request->input('is_multi') ? 1 : 0;
-        $existing = $q ? Option::where('question_id', $q->id)->pluck('id')->map(function ($v) { return (int) $v; })->all() : [];
-        $opts = [];
-        $errors = [];
-        foreach ((array) $request->input('option') as $k => $row) {
-            // The option editor sends HTML (bold, italic, underline…); kept as plain text with those tags only
-            $text = array_key_exists('html', (array) $row) ? \App\Support\RichText::cleanOption($row['html']) : trim((string) ($row['text'] ?? ''));
-            if (mb_strlen(\App\Support\RichText::optionPlain($text)) > 255) {
-                $errors['option.' . $k . '.text'] = 'An option can be at most 255 characters.';
-            } elseif (strlen($text) > 1000) {
-                $errors['option.' . $k . '.text'] = 'This option has too much formatting. Bold fewer separate words.';
-            }
-            $oid = isset($row['id']) && in_array((int) $row['id'], $existing, true) ? (int) $row['id'] : null;
-            if ($text === '') {
-                if ($oid && $taken) {
-                    $errors['option.' . $k . '.text'] = 'Students have answered this exam, so a saved option can\'t be removed. Reword it instead.';
-                }
-                continue;
-            }
-            $opts[] = ['id' => $oid, 'text' => $text, 'correct' => empty($row['correct']) ? 0 : 1];
-        }
-        if (count($opts) < 2) {
-            $errors['option'] = 'Enter at least two options.';
-        } elseif (!$multi && collect($opts)->sum('correct') !== 1) {
-            $errors['option'] = 'A single-best-answer question needs exactly one correct option.';
-        }
-        if ($errors) {
-            throw \Illuminate\Validation\ValidationException::withMessages($errors);
-        }
-        $text = function ($f) use ($request) { $v = trim((string) $request->input($f)); return $v === '' ? null : $v; };
-        // Shown unescaped to students, so only clean HTML is stored (App\Support\RichText)
-        $question = \App\Support\RichText::clean($request->input('name'));
-        $details = \App\Support\RichText::clean($request->input('detailss'));
-        if ($question === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Please enter the question.']);
-        }
-        if (strlen((string) $details) > 65535) {   // the column's size in bytes
-            throw \Illuminate\Validation\ValidationException::withMessages(['detailss' => 'The explanation is too long.']);
-        }
-        return [[
-            'question'   => $question,
-            'detailss'   => $details,
-            'solve_link' => $text('solve_link'),
-            'is_multi'   => $multi,
-        ], $opts];
+        $existing = $q ? Option::where('question_id', $q->id)->pluck('id')->all() : [];
+        return \App\Support\QuestionInput::parse($request, $existing, $taken);
     }
 
     public function validateQuestionsOptions()
