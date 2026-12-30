@@ -1,51 +1,53 @@
-{{-- Homepage popup notice (Admin → Website content → Popup notice). Shown up to times_per_day times a day
-     per visitor; the count lives in this browser (localStorage) and starts again each day, and when the
-     notice is edited. --}}
+{{-- Homepage popup notice (Admin → Website content → Popup notice): a picture only, optionally linked.
+     Shown up to times_per_day times a day per visitor; the count lives in this browser (localStorage) and
+     starts again each day, and when the notice is edited. It opens only once the picture has loaded. --}}
 @php
     $popup = \App\Support\PopupNotice::current();
-    $popupLink = function ($l) {
-        $l = trim((string) $l);
-        return \Illuminate\Support\Str::startsWith($l, '/') ? url($l) : $l;
-    };
+    $popupLink = $popup ? trim((string) $popup->button_link) : '';
+    if (\Illuminate\Support\Str::startsWith($popupLink, '/')) $popupLink = url($popupLink);
+    $popupExternal = $popupLink !== '' && preg_match('#^https?://#i', $popupLink) && parse_url($popupLink, PHP_URL_HOST) !== request()->getHost();
 @endphp
 @if ($popup)
-    <div class="pb-pop" id="pbPopup" role="dialog" aria-modal="true" aria-labelledby="pbPopupTitle" hidden
-         data-key="pb_popup_{{ $popup->id }}_{{ strtotime($popup->updated_at) }}" data-times="{{ (int) $popup->times_per_day }}">
-        <div class="pb-pop__box">
-            <button type="button" class="pb-pop__close" data-pop-close aria-label="Close">&times;</button>
-            @if ($popup->image)
-                <img class="pb-pop__img" src="{{ \App\Support\PopupNotice::imageUrl($popup) }}" alt="">
+    <div class="pb-pop" id="pbPopup" role="dialog" aria-modal="true" aria-label="{{ $popup->title }}" hidden
+         data-key="pb_popup_{{ $popup->id }}_{{ strtotime($popup->updated_at) }}" data-times="{{ (int) $popup->times_per_day }}"
+         data-src="{{ \App\Support\PopupNotice::imageUrl($popup) }}">
+        <div class="pb-pop__frame" tabindex="-1" data-pop-frame>
+            @if ($popupLink !== '')
+                <a class="pb-pop__link" href="{{ $popupLink }}" @if ($popupExternal) target="_blank" rel="noopener" @endif>
+                    <img class="pb-pop__img" alt="{{ $popup->title }}" data-pop-img>
+                </a>
+            @else
+                <img class="pb-pop__img" alt="{{ $popup->title }}" data-pop-img>
             @endif
-            <div class="pb-pop__body">
-                <h2 class="pb-pop__title" id="pbPopupTitle">{{ $popup->title }}</h2>
-                @if ($popup->body)
-                    <div class="pb-pop__text">{!! \App\Support\RichText::show($popup->body) !!}</div>
-                @endif
-                <div class="pb-pop__actions">
-                    @if ($popup->button_text && $popup->button_link)
-                        <a href="{{ $popupLink($popup->button_link) }}" class="pb-pop__btn" data-pop-close-later>{{ $popup->button_text }}</a>
-                    @endif
-                    <button type="button" class="pb-pop__later" data-pop-close>Close</button>
-                </div>
-            </div>
+            <button type="button" class="pb-pop__close" data-pop-close aria-label="Close">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            </button>
         </div>
     </div>
     <style>
-        .pb-pop { position: fixed; inset: 0; z-index: 100000; background: rgba(14, 42, 71, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .pb-pop { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; padding: 24px;
+            background: rgba(8, 20, 36, .72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: pbPopFade .25s ease-out; }
         .pb-pop[hidden] { display: none; }
-        .pb-pop__box { position: relative; background: #fff; border-radius: 16px; width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); animation: pbPopIn .2s ease-out; }
-        .pb-pop__img { display: block; width: 100%; height: auto; border-radius: 16px 16px 0 0; }
-        .pb-pop__body { padding: 22px 24px 24px; }
-        .pb-pop__title { font-size: 20px; font-weight: 700; color: #0e2a47; margin: 0 0 10px; padding-right: 24px; line-height: 1.3; }
-        .pb-pop__text { color: #344054; font-size: 15px; line-height: 1.6; }
-        .pb-pop__text p:last-child { margin-bottom: 0; }
-        .pb-pop__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-        .pb-pop__btn { background: #0378a6; color: #fff !important; border-radius: 8px; padding: 10px 18px; font-weight: 600; text-decoration: none !important; }
-        .pb-pop__btn:hover { background: #02628a; }
-        .pb-pop__later { background: #f2f4f7; color: #344054; border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
-        .pb-pop__close { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #0e2a47; font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-        @keyframes pbPopIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .pb-pop__box { animation: none; } }
+        .pb-pop__frame { outline: 0; position: relative; display: inline-block; max-width: min(560px, 100%); animation: pbPopIn .3s cubic-bezier(.2, .8, .2, 1); }
+        .pb-pop__img { display: block; max-width: 100%; max-height: calc(100vh - 48px); width: auto; height: auto; border-radius: 14px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .08); background: #fff; }
+        .pb-pop .pb-pop__frame:focus, .pb-pop .pb-pop__frame:focus-visible { outline: none !important; box-shadow: none !important; }
+        .pb-pop__link { display: block; border-radius: 14px; transition: transform .2s ease; }
+        .pb-pop__link:hover { transform: translateY(-2px); }
+        .pb-pop__link:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+        .pb-pop__close { position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0;
+            display: grid; place-items: center; background: #fff !important; color: #0e2a47; cursor: pointer; border-radius: 50% !important; outline: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); transition: transform .15s ease, background .15s ease; }
+        .pb-pop__close:hover { transform: scale(1.08); background: #f2f4f7; }
+        .pb-pop__close:focus-visible { outline: 3px solid #4cc3f0; outline-offset: 2px; }
+        html.pb-pop-open, html.pb-pop-open body { overflow: hidden; }
+        @media (max-width: 575.98px) {
+            .pb-pop { padding: 16px; }
+            .pb-pop__img { max-height: calc(100vh - 32px); border-radius: 12px; }
+            .pb-pop__close { top: 8px; right: 8px; width: 34px; height: 34px; background: rgba(255, 255, 255, .92); }
+        }
+        @keyframes pbPopFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pbPopIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .pb-pop, .pb-pop__frame { animation: none; } .pb-pop__link:hover { transform: none; } }
     </style>
     <script>
         (function () {
@@ -56,21 +58,40 @@
             var seen = { day: today, n: 0 };
             try { var s = JSON.parse(localStorage.getItem(key) || 'null'); if (s && s.day === today) seen = s; } catch (e) {}
             if (seen.n >= times) return;
-            var lastFocus;
+
+            var img = pop.querySelector('[data-pop-img]'), lastFocus;
             function close() {
                 pop.hidden = true;
+                document.documentElement.classList.remove('pb-pop-open');
                 document.removeEventListener('keydown', onKey);
                 if (lastFocus && lastFocus.focus) lastFocus.focus();
             }
-            function onKey(e) { if (e.key === 'Escape') close(); }
-            setTimeout(function () {
+            function onKey(e) {
+                if (e.key === 'Escape') { close(); return; }
+                if (e.key === 'Tab') {   // keep the focus inside the popup
+                    var f = pop.querySelectorAll('a[href], button');
+                    var first = f[0], last = f[f.length - 1];
+                    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                }
+            }
+            function open() {
                 seen.n++;
                 try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) {}
                 lastFocus = document.activeElement;
                 pop.hidden = false;
-                pop.querySelector('[data-pop-close]').focus();
+                document.documentElement.classList.add('pb-pop-open');
+                // focus the popup itself (no ring on the close button until the visitor uses Tab)
+                pop.querySelector('[data-pop-frame]').focus();
                 document.addEventListener('keydown', onKey);
-            }, 800);
+            }
+            // open only once the picture is ready (a broken picture never shows an empty box)
+            var shown = false, started = Date.now();
+            img.onload = function () {
+                if (shown) return; shown = true;
+                setTimeout(open, Math.max(0, 800 - (Date.now() - started)));
+            };
+            img.src = pop.getAttribute('data-src');
             pop.addEventListener('click', function (e) {
                 if (e.target === pop || e.target.closest('[data-pop-close]')) close();
             });

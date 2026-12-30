@@ -16,6 +16,7 @@
         'sub' => str_limit($ctx['title'], 70) . ' · ' . number_format($question->count()) . ' ' . str_plural('question', $question->count()) . ($ctx['meta'] ? ' · ' . $ctx['meta'] : ''),
     ])
         <a href="{{ $ctx['settings'] }}" class="btn btn-secondary btn-sm">Settings</a>
+        @if(!empty($ctx['copy']))<a href="{{ $ctx['copy'] }}" class="btn btn-secondary btn-sm"><i class="fas fa-copy mr-1" aria-hidden="true"></i>Copy questions</a>@endif
         <a href="{{ $ctx['add'] }}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1" aria-hidden="true"></i>Add question</a>
     @endcomponent
 

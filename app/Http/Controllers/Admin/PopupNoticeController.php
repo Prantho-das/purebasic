@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\ActivityLog;
 use App\Support\PopupNotice;
-use App\Support\RichText;
 use App\Support\SafeUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +28,7 @@ class PopupNoticeController extends Controller
     public function create()
     {
         abort_unless(Schema::hasTable('popup_notices'), 409);
-        $popup = (object) ['id' => null, 'title' => '', 'body' => '', 'image' => null, 'button_text' => '', 'button_link' => '',
+        $popup = (object) ['id' => null, 'title' => '', 'image' => null, 'button_link' => '',
             'times_per_day' => PopupNotice::DEFAULT_TIMES, 'audience' => 'all', 'starts_on' => now()->toDateString(), 'ends_on' => null, 'is_active' => 1];
         return view('admin.popup_notices.form', compact('popup'));
     }
@@ -39,7 +38,7 @@ class PopupNoticeController extends Controller
         abort_unless(Schema::hasTable('popup_notices'), 409);
         $data = $this->validated($request, null);
         $id = DB::table('popup_notices')->insertGetId($data + ['created_by' => Auth::id(), 'updated_by' => Auth::id(), 'created_at' => now(), 'updated_at' => now()]);
-        ActivityLog::record('popup_notice.create', 'popup_notices', $id, null, array_diff_key($data, ['body' => 1]));
+        ActivityLog::record('popup_notice.create', 'popup_notices', $id, null, $data);
         return redirect()->route('admin.popup-notices.index')->with('success', 'Popup notice saved.' . ((int) $data['is_active'] ? ' It shows on the homepage from its start date.' : ' It is switched off.'));
     }
 
@@ -57,7 +56,7 @@ class PopupNoticeController extends Controller
         if ($popup->image && array_key_exists('image', $data) && $data['image'] !== $popup->image) {
             @unlink(public_path('uploads/popup/' . $popup->image));
         }
-        ActivityLog::record('popup_notice.update', 'popup_notices', $popup->id, null, array_diff_key($data, ['body' => 1]));
+        ActivityLog::record('popup_notice.update', 'popup_notices', $popup->id, null, $data);
         return redirect()->route('admin.popup-notices.index')->with('success', 'Popup notice saved. Visitors see the new version again, up to ' . $data['times_per_day'] . ' ' . str_plural('time', $data['times_per_day']) . ' today.');
     }
 
@@ -84,18 +83,16 @@ class PopupNoticeController extends Controller
     {
         $request->validate([
             'title' => 'required|string|max:150',
-            'body' => 'nullable|string|max:20000',
-            'image' => 'nullable|file|max:3072',
-            'remove_image' => 'nullable|in:1',
-            'button_text' => 'nullable|string|max:60',
-            'button_link' => 'nullable|string|max:500|required_with:button_text',
+            'image' => ($popup && $popup->image ? 'nullable' : 'required') . '|file|max:3072',
+            'button_link' => 'nullable|string|max:500',
             'times_per_day' => 'required|integer|min:1|max:' . PopupNotice::MAX_TIMES,
             'audience' => 'required|in:' . implode(',', array_keys(PopupNotice::AUDIENCES)),
             'starts_on' => 'nullable|date_format:Y-m-d',
             'ends_on' => 'nullable|date_format:Y-m-d|after_or_equal:starts_on',
             'is_active' => 'nullable|in:1',
         ], [
-            'button_link.required_with' => 'Give the button a link, or leave its text empty.',
+            'title.required' => 'Name the popup (visitors don’t see the name; screen readers read it out).',
+            'image.required' => 'Upload the picture to show.',
             'ends_on.after_or_equal' => 'The end date can’t be before the start date.',
             'image.max' => 'The picture can be at most 3 MB.',
         ]);
@@ -103,11 +100,11 @@ class PopupNoticeController extends Controller
         if ($link !== '' && !preg_match('#^(https?://|/|\#)#i', $link)) {
             throw ValidationException::withMessages(['button_link' => 'The link must start with https://, / (a page on this site) or #.']);
         }
-        $body = RichText::clean((string) $request->input('body', ''));
+        // Picture only: the old message and button text are no longer used
         $data = [
             'title' => trim($request->input('title')),
-            'body' => RichText::plain($body) !== '' || strpos($body, '<img') !== false ? $body : null,
-            'button_text' => trim((string) $request->input('button_text')) ?: null,
+            'body' => null,
+            'button_text' => null,
             'button_link' => $link ?: null,
             'times_per_day' => (int) $request->input('times_per_day'),
             'audience' => $request->input('audience'),
@@ -117,11 +114,6 @@ class PopupNoticeController extends Controller
         ];
         if ($request->hasFile('image')) {
             $data['image'] = SafeUpload::image($request->file('image'), 'uploads/popup', 'popup_');
-        } elseif ($request->input('remove_image')) {
-            $data['image'] = null;
-        }
-        if (!$data['body'] && !($data['image'] ?? ($popup->image ?? null))) {
-            throw ValidationException::withMessages(['body' => 'Add a message or a picture.']);
         }
         return $data;
     }
