@@ -133,6 +133,12 @@
             box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
         }
 
+        .vp-player-wrap > .plyr--html5 {
+            position: absolute;
+            inset: 0;
+            height: 100%;
+        }
+
         .vp-player-wrap .plyr__video-embed,
         .vp-player-wrap #player {
             position: absolute;
@@ -496,9 +502,7 @@
                     <div class="vp-loader" id="vp-loader">
                         <div class="vp-spinner"></div>
                     </div>
-                    <div class="plyr__video-embed" id="player">
-                        {!! $sheet->video !!}
-                    </div>
+                    @include('partials.lecture_player', ['sheet' => $sheet])
                 </div>
 
                 {{-- Tags below player --}}
@@ -644,16 +648,31 @@
         player.on('ready', () => loader.classList.add('hidden'));
         player.on('playing', () => loader.classList.add('hidden'));
 
-        // Fetch saved position and resume
+        // Fetch saved position and resume (an uploaded video can only seek once its length is known)
+        function vpSeek(t) {
+            if (player.isHTML5 && player.media && player.media.readyState < 1) {
+                player.media.addEventListener('loadedmetadata', () => { player.currentTime = t; }, { once: true });
+            } else {
+                player.currentTime = t;
+            }
+        }
         player.on('ready', () => {
             fetch(`/watch/progress/${vpBatchId}/${vpLectureId}`)
                 .then(r => r.json())
                 .then(data => {
                     if (data.watched_seconds > 5) {
-                        player.currentTime = data.watched_seconds;
+                        vpSeek(data.watched_seconds);
                     }
                 });
         });
+        // An uploaded video that can't load: say so instead of spinning
+        if (player.isHTML5 && player.media) {
+            player.media.addEventListener('error', () => {
+                loader.classList.add('hidden');
+                document.querySelector('.vp-player-wrap').insertAdjacentHTML('beforeend',
+                    '<div class="lv-none" style="position:absolute;inset:0;z-index:20">The video could not be loaded. Reload the page to try again.</div>');
+            }, true);
+        }
 
         // Save progress
         function saveProgress() {

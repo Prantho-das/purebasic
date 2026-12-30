@@ -124,6 +124,27 @@
 
 
                             {{-- My Courses is on its own tab (not repeated here) --}}
+                            @php
+                                $offline = \App\Support\OfflineClasses::ready() && \App\Support\OfflineClasses::eligibleCourses($profile->id)
+                                    ? \App\Support\OfflineClasses::upcomingFor($profile->id) : null;
+                            @endphp
+                            @if ($offline !== null && $offline->count())
+                                {{-- Offline classes the student can book (App\Support\OfflineClasses) --}}
+                                <a href="{{ route('offline.index') }}" class="profile-offline">
+                                    <span class="profile-offline__icon"><i class="fa-regular fa-chalkboard-user"></i></span>
+                                    <span class="profile-offline__text"><strong>Offline classes</strong>
+                                        <span>{{ $offline->count() }} upcoming {{ \Illuminate\Support\Str::plural('class', $offline->count()) }}: book your seat or see your booking pass.</span></span>
+                                    <span class="profile-offline__go">Open <i class="fa-regular fa-arrow-right"></i></span>
+                                </a>
+                                <style>
+                                    .profile-offline { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 20px; border-radius: 14px; background: #eaf8fd; border: 1px solid #b9e6f6; color: #0f172a; text-decoration: none; }
+                                    .profile-offline:hover { border-color: #0378a6; color: #0f172a; text-decoration: none; }
+                                    .profile-offline__icon { width: 42px; height: 42px; border-radius: 10px; background: #0378a6; color: #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
+                                    .profile-offline__text { flex: 1; display: flex; flex-direction: column; }
+                                    .profile-offline__text span { color: #475467; font-size: 14px; }
+                                    .profile-offline__go { font-weight: 600; color: #0378a6; white-space: nowrap; }
+                                </style>
+                            @endif
                         {{-- ── Exam Performance ────────────────────────── --}}
                         <div class="profile-card">
                             <div class="profile-card-header">
@@ -1507,6 +1528,10 @@
                 });
             });
 
+            // #courses opens My Courses (the homepage's "Go To My Courses" button)
+            if (window.location.hash === '#courses') {
+                showTab('courses');
+            }
             // #exams opens the Exam History tab
             if (window.location.hash === '#exams') {
                 showTab('exams');

@@ -12,6 +12,7 @@
         ['Mobile bar',        'fa-mobile-alt',          route('admin.mobile-nav.index'),     ['admin/mobile-nav*']],
         ['Pages',             'fa-file-alt',            route('admin.pages.index'),          ['admin/pages*']],
         ['Static pages',      'fa-code',                route('admin.static-pages.index'),   ['admin/static-pages*']],
+        ['Popup notice',      'fa-window-restore',      route('admin.popup-notices.index'),  ['admin/popup-notices*']],
         ['Messages',          'fa-inbox',               route('admin.messages.index'),       ['admin/messages*']],
         ['Mentors',           'fa-chalkboard-teacher',  url('/admin/all/mentors'),           ['admin/all/mentors', 'admin/*/mentor*']],
         ['Reviews',           'fa-comment-dots',        url('/admin/all/review'),            ['admin/all/review', 'admin/*/review*']],

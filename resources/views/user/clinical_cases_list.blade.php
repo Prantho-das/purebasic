@@ -46,7 +46,7 @@
                     </p>
                     
 
-                    @if(!empty($data->video || $data->youtube_video_id))
+                    @if(\App\Support\LectureVideo::has($data))
                     
                         <div class="videoButtonContainer">
                             <p id ="{{$data->id}}" style="margin: 0; text-align: center">{{($key + 1) . ". " . $data->title}}</p>

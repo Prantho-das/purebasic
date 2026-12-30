@@ -467,7 +467,7 @@ class SectionController extends Controller
     /** Settings fields each structured (new design) section keeps, with their maximum length. */
     const STRUCTURED_SETTINGS = [
         'hero_intro'   => ['badge' => 120, 'title_accent' => 160, 'text' => 600, 'btn1_text' => 60, 'btn1_link' => 500,
-                           'btn2_text' => 60, 'btn2_link' => 500, 'picker_title' => 120, 'picker_text' => 200],
+                           'btn2_text' => 60, 'btn2_link' => 500, 'courses_btn_text' => 60, 'picker_title' => 120, 'picker_text' => 200],
         'batch_finder' => ['eyebrow' => 80, 'button_text' => 40, 'empty_text' => 400, 'empty_button' => 60, 'empty_link' => 500],
         'features'     => ['eyebrow' => 80],
         'cta_band'     => ['text' => 600],

@@ -31,7 +31,7 @@
                 @foreach ($info as $key => $data)
                     @php
                         $a = $access[$data->id] ?? null;
-                        $hasVideo = !empty($data->video) || !empty($data->youtube_video_id);
+                        $hasVideo = \App\Support\LectureVideo::has($data);
                         $base = $a ? ($a['free'] ? '/free_lectures/batch/' : '/batch/') . $a['batch'] . '/class/' . $data->id : null;
                         // Enrolled courses go through the note routes (they check the enrolment); free lectures link directly
                         $notes = [];

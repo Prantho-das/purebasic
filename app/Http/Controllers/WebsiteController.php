@@ -618,6 +618,12 @@ class WebsiteController extends Controller
 
         $sheet = LectureSheet::where('id', $id)->where('status', 1)->first() ?? abort(404);
 
+        // Only free lectures play here. A premium one goes to the course's lecture page,
+        // which asks for a login and an approved enrolment.
+        if (strtolower((string) $sheet->member_type) !== 'free') {
+            return redirect()->route('lecture_video', [$batch_id, $sheet->id]);
+        }
+
         $subject_id = Category::where('name', $sheet->category)->first()->id;
         $track = $this->freeTrackName($batch_id);
         $startsFrom = Batchpackage::where('batch_id', $batch_id)->value('fild_8');

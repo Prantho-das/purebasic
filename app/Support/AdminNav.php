@@ -27,6 +27,8 @@ class AdminNav
                 ['title' => 'Renewal history', 'perm' => 'renewals', 'icon' => 'fa-history', 'url' => url('/admin/payment_history'), 'match' => ['admin/payment_history*']],
                 ['title' => 'Admission forms', 'perm' => 'students', 'icon' => 'fa-file-signature', 'url' => url('/admin/admission-forms'), 'match' => ['admin/admission-forms*']],
                 ['title' => 'Student devices', 'perm' => 'students', 'icon' => 'fa-mobile-alt', 'url' => url('/admin/student-devices'), 'match' => ['admin/student-devices*']],
+                ['title' => 'Login code', 'perm' => 'students', 'icon' => 'fa-key', 'url' => url('/admin/login-code'), 'match' => ['admin/login-code*']],
+                ['title' => 'Bulk SMS', 'perm' => 'bulk_sms', 'icon' => 'fa-sms', 'url' => url('/admin/bulk-sms'), 'match' => ['admin/bulk-sms*']],
                 ['title' => 'Phone lists', 'perm' => 'phone_lists', 'icon' => 'fa-phone', 'url' => url('/admin/mobile_info'), 'match' => ['admin/mobile_info*', 'admin/whatsapp_info*']],
             ]],
             ['label' => 'Courses', 'items' => [
@@ -35,6 +37,7 @@ class AdminNav
                 ['title' => 'Durations & fees', 'perm' => 'durations', 'icon' => 'fa-clock', 'url' => url('/admin/admission/showbatchduration'), 'match' => ['admin/admission/*']],
                 ['title' => 'Categories', 'perm' => 'categories', 'icon' => 'fa-tags', 'url' => url('/admin/batch-categories'), 'match' => ['admin/batch-categories*']],
                 ['title' => 'Course content', 'perm' => 'course_content', 'icon' => 'fa-folder-open', 'url' => url('/admin/course-content'), 'match' => ['admin/course-content*']],
+                ['title' => 'Offline classes', 'perm' => 'offline_classes', 'icon' => 'fa-chalkboard-teacher', 'url' => url('/admin/offline-classes'), 'match' => ['admin/offline-classes*']],
                 ['title' => 'Class schedules', 'perm' => 'schedules', 'icon' => 'fa-calendar-alt', 'url' => url('/admin/schedules'), 'match' => ['admin/schedules*']],
             ]],
             ['label' => 'Learning', 'items' => [
@@ -47,7 +50,7 @@ class AdminNav
             ]],
             ['label' => 'Website', 'items' => [
                 ['title' => 'Website content', 'perm' => 'website', 'icon' => 'fa-globe', 'url' => url('/admin/cms'),
-                    'match' => ['admin/cms*', 'admin/sections*', 'admin/menus*', 'admin/mobile-nav*', 'admin/pages*', 'admin/static-pages*', 'admin/messages*', 'admin/*mentor*', 'admin/*review*', 'admin/locations*', 'admin/social-media*', 'admin/site-settings*', 'admin/subscribers*']],
+                    'match' => ['admin/cms*', 'admin/sections*', 'admin/menus*', 'admin/mobile-nav*', 'admin/pages*', 'admin/static-pages*', 'admin/popup-notices*', 'admin/messages*', 'admin/*mentor*', 'admin/*review*', 'admin/locations*', 'admin/social-media*', 'admin/site-settings*', 'admin/subscribers*']],
                 ['title' => 'Notices', 'perm' => 'notices', 'icon' => 'fa-bullhorn', 'url' => url('/admin/all/notice'), 'match' => ['admin/*/notice*']],
                 ['title' => 'Banners', 'perm' => 'banners', 'icon' => 'fa-image', 'url' => url('/admin/banner'), 'match' => ['admin/banner*']],
                 ['title' => 'Books', 'perm' => 'books', 'icon' => 'fa-book-open', 'url' => url('/admin/all/books'), 'match' => ['admin/*/book*']],
