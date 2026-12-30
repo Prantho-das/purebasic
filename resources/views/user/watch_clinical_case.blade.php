@@ -6,6 +6,10 @@
 
         <div class="col-6">
 
+            @if (\App\Support\LectureVideo::hasFile($clinical_case))
+                {{-- uploaded video: no YouTube links to cover --}}
+                @include('partials.lecture_player', ['sheet' => $clinical_case])
+            @else
             <div class="plyr__video-embed" id="player">
 
                 <div id="overlay"
@@ -13,6 +17,7 @@
                     &nbsp</div>
                 {!! $clinical_case->video !!}
             </div>
+            @endif
 
         </div>
 
@@ -49,13 +54,11 @@
             disableContextMenu: 'true',
         });
 
-        player.on('playing', (event) => {
-            document.getElementById('overlay').style.opacity = "0.0";
-        });
-
-        player.on('pause', (event) => {
-            document.getElementById('overlay').style.opacity = "1.0";
-        });
+        const overlay = document.getElementById('overlay');
+        if (overlay) {
+            player.on('playing', (event) => { overlay.style.opacity = "0.0"; });
+            player.on('pause', (event) => { overlay.style.opacity = "1.0"; });
+        }
     </script>
     @include('partials.video_guard')
 @endsection

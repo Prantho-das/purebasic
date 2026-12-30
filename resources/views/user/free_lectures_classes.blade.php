@@ -36,7 +36,7 @@
                         if (!empty($data->links)) $dataInfo['note1'] = 'note1';
                         if (!empty($data->pdf)) $dataInfo['note2'] = 'note2';
                         if (!empty($data->v_link)) $dataInfo['pdf'] = 'pdf';
-                        $hasVideo = !empty($data->video) || !empty($data->youtube_video_id);
+                        $hasVideo = \App\Support\LectureVideo::has($data);
                         $videoUrl = url('/free_lectures/batch/' . $batch_id . '/class/' . $data->id);
                     @endphp
                     <li class="sp-lesson">

@@ -60,9 +60,7 @@ License: You must have a valid license purchased only from themeforest(the above
                         <div class="container">
                             <div class="card card-custom card-stretch gutter-b">
                                 <div class="card-body pt-50">
-                                    <div class="plyr__video-embed" id="player">
-                                        {!! $sheet->video !!}
-                                    </div>
+                                    @include('partials.lecture_player', ['sheet' => $sheet])
                                 </div>
                             </div>
 

@@ -6,9 +6,7 @@
     <div class="container">
         <div class="row">
             <div class="col-md-12">
-                <div class="plyr__video-embed" id="player">
-                    {!! $allsheet->video !!}
-                </div>
+                @include('partials.lecture_player', ['sheet' => $allsheet])
             </div>
         </div>
         {{-- @php

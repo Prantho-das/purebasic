@@ -62,7 +62,7 @@ class Kernel extends HttpKernel
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
-        'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        'throttle' => \App\Http\Middleware\ThrottleRequests::class,   // per account / per route, not per shared IP
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'membership_login' => \App\Http\Middleware\CheckMembershipAndLogin::class,
         'api_token'=>\App\Http\Middleware\ApiTokenMiddleware::class,

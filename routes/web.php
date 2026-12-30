@@ -69,6 +69,12 @@ Route::get('/bkash-callback', 'BkashController@callback')->name('url-callback');
 
 
 
+// A lecture's uploaded video, through the signed link its page made (App\Support\LectureVideo)
+Route::get('/lecture-video/{id}', 'LectureVideoController@stream')->where('id', '[0-9]+')->middleware('signed')->name('lecture.video');
+
+// The booking pass from the confirmation SMS: opens without logging in (the link is the key)
+Route::get('/offline-pass/{token}', 'OfflineBookingController@pass')->where('token', '[A-Za-z0-9]{32}')->name('offline.pass');
+
 Route::group(['middleware' => 'membership_login'], function () {
 
 
@@ -105,6 +111,11 @@ Route::group(['middleware' => 'membership_login'], function () {
     Route::get('/live/{batch_id}', 'WebsiteController@liveLink')->name('liveLink');
 
     Route::get('/student/batch/{id}/enroll', 'StudentController@batchEnroll')->name('batch_enroll');
+
+    // Offline classes: book a seat (App\Support\OfflineClasses)
+    Route::get('/offline-classes', 'OfflineBookingController@index')->name('offline.index');
+    Route::post('/offline-classes/{id}/book', 'OfflineBookingController@book')->where('id', '[0-9]+')->middleware('throttle:20,10')->name('offline.book');
+    Route::post('/offline-classes/booking/{id}/cancel', 'OfflineBookingController@cancel')->where('id', '[0-9]+')->name('offline.cancel');
 
     Route::get('/updateInfo/{userId}/{type}/{id}', 'StudentController@updateInfo')->name('updateInfo');
     Route::post('/updateInfo/{userId}/{type}/{id}', 'StudentController@postUpdateInfo')->name('postUpdateInfo');
@@ -287,6 +298,17 @@ Route::get('/admin/admission-forms', 'Admin\AdmissionFormController@index')->nam
 // One device per student (Admin\StudentDeviceController)
 Route::get('/admin/student-devices', 'Admin\StudentDeviceController@index')->name('admin.devices');
 Route::post('/admin/student-devices/setting', 'Admin\StudentDeviceController@setting')->name('admin.devices.setting');
+Route::get('/admin/login-code', 'Admin\LoginCodeController@index')->name('admin.login-code');
+Route::post('/admin/login-code', 'Admin\LoginCodeController@update')->name('admin.login-code.update');
+// Bulk SMS to the students of chosen courses (Admin\BulkSmsController)
+Route::get('/admin/bulk-sms', 'Admin\BulkSmsController@index')->name('admin.bulk-sms');
+Route::post('/admin/bulk-sms/preview', 'Admin\BulkSmsController@preview')->name('admin.bulk-sms.preview');
+Route::post('/admin/bulk-sms/test', 'Admin\BulkSmsController@test')->name('admin.bulk-sms.test');
+Route::post('/admin/bulk-sms', 'Admin\BulkSmsController@store')->name('admin.bulk-sms.store');
+Route::get('/admin/bulk-sms/{id}', 'Admin\BulkSmsController@show')->where('id', '[0-9]+')->name('admin.bulk-sms.show');
+Route::post('/admin/bulk-sms/{id}/next', 'Admin\BulkSmsController@sendNext')->where('id', '[0-9]+')->name('admin.bulk-sms.next');
+Route::post('/admin/bulk-sms/{id}/stop', 'Admin\BulkSmsController@stop')->where('id', '[0-9]+')->name('admin.bulk-sms.stop');
+Route::post('/admin/bulk-sms/{id}/resume', 'Admin\BulkSmsController@resume')->where('id', '[0-9]+')->name('admin.bulk-sms.resume');
 Route::post('/admin/student_info/{studentId}/devices/release', 'Admin\StudentDeviceController@release')->where('studentId', '[0-9]+')->name('admin.devices.release');
 Route::post('/admin/student_info/{studentId}/devices/{deviceId}/{action}', 'Admin\StudentDeviceController@action')
     ->where(['studentId' => '[0-9]+', 'deviceId' => '[0-9]+'])->name('admin.devices.action');
@@ -332,6 +354,8 @@ Route::post('/admin/delete/lecture-sheet/{id}', 'LectureSheetController@deleteSh
 Route::post('/admin/restore/lecture-sheet/{id}', 'LectureSheetController@restoreSheet')->name('sheet.restore');
 
 Route::get('/admin/edit/lecturesheetupdate', 'LectureSheetController@youtubevideoidupdate');
+Route::post('/admin/lecture-sheet/{id}/video', 'Admin\LectureVideoController@upload')->where('id', '[0-9]+')->name('admin.lecture.video.upload');
+Route::post('/admin/lecture-sheet/{id}/video/remove', 'Admin\LectureVideoController@remove')->where('id', '[0-9]+')->name('admin.lecture.video.remove');
 Route::post('/admin/update/youtubevideoid', 'LectureSheetController@youtubevideoidsubmit');
 
 
@@ -651,6 +675,25 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'admin'], 'as' => 'a
     Route::get('static-pages/{id}/edit', 'Admin\StaticPageController@edit')->where('id', '[0-9]+')->name('static-pages.edit');
     Route::post('static-pages/{id}', 'Admin\StaticPageController@update')->where('id', '[0-9]+')->name('static-pages.update');
     Route::post('static-pages/{id}/delete', 'Admin\StaticPageController@destroy')->where('id', '[0-9]+')->name('static-pages.destroy');
+    Route::get('popup-notices', 'Admin\PopupNoticeController@index')->name('popup-notices.index');
+    Route::get('popup-notices/create', 'Admin\PopupNoticeController@create')->name('popup-notices.create');
+    Route::post('popup-notices', 'Admin\PopupNoticeController@store')->name('popup-notices.store');
+    Route::get('popup-notices/{id}/edit', 'Admin\PopupNoticeController@edit')->where('id', '[0-9]+')->name('popup-notices.edit');
+    Route::post('popup-notices/{id}', 'Admin\PopupNoticeController@update')->where('id', '[0-9]+')->name('popup-notices.update');
+    Route::post('popup-notices/{id}/toggle', 'Admin\PopupNoticeController@toggle')->where('id', '[0-9]+')->name('popup-notices.toggle');
+    Route::post('popup-notices/{id}/delete', 'Admin\PopupNoticeController@destroy')->where('id', '[0-9]+')->name('popup-notices.destroy');
+
+    Route::get('offline-classes', 'Admin\OfflineClassController@index')->name('offline-classes.index');
+    Route::post('offline-classes/settings', 'Admin\OfflineClassController@settings')->name('offline-classes.settings');
+    Route::get('offline-classes/create', 'Admin\OfflineClassController@create')->name('offline-classes.create');
+    Route::post('offline-classes', 'Admin\OfflineClassController@store')->name('offline-classes.store');
+    Route::get('offline-classes/{id}', 'Admin\OfflineClassController@show')->where('id', '[0-9]+')->name('offline-classes.show');
+    Route::get('offline-classes/{id}/edit', 'Admin\OfflineClassController@edit')->where('id', '[0-9]+')->name('offline-classes.edit');
+    Route::post('offline-classes/{id}', 'Admin\OfflineClassController@update')->where('id', '[0-9]+')->name('offline-classes.update');
+    Route::post('offline-classes/{id}/toggle', 'Admin\OfflineClassController@toggle')->where('id', '[0-9]+')->name('offline-classes.toggle');
+    Route::post('offline-classes/{id}/delete', 'Admin\OfflineClassController@destroy')->where('id', '[0-9]+')->name('offline-classes.destroy');
+    Route::post('offline-classes/bookings/{id}/cancel', 'Admin\OfflineClassController@cancelBooking')->where('id', '[0-9]+')->name('offline-bookings.cancel');
+    Route::post('offline-classes/bookings/{id}/sms', 'Admin\OfflineClassController@resendSms')->where('id', '[0-9]+')->name('offline-bookings.sms');
 
     Route::get('messages', 'Admin\MessageController@index')->name('messages.index');
     Route::get('messages/{message}', 'Admin\MessageController@show')->name('messages.show');

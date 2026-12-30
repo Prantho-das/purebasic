@@ -43,7 +43,7 @@ class VideoGuardTest extends TestCase
                      'website/lecture_video', 'website/view_video', 'app/lecture_video'] as $view) {
             $this->assertContains("@include('partials.video_guard')", file_get_contents(resource_path('views/' . $view . '.blade.php')), $view);
         }
-        $id = DB::table('lecture_sheets')->insertGetId(['batch_category' => 0, 'cp_id' => 0, 'title' => 'Zz Guard lecture', 'status' => 1,
+        $id = DB::table('lecture_sheets')->insertGetId(['batch_category' => 0, 'cp_id' => 0, 'title' => 'Zz Guard lecture', 'status' => 1, 'member_type' => 'free',
             'video' => '<iframe src="https://www.youtube.com/embed/abc123"></iframe>']);
         $this->get('/app/video/' . $id)->assertOk()->assertSee('vg-mark');
     }

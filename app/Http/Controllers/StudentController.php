@@ -100,6 +100,10 @@ class StudentController extends Controller
         $student = Student::where('id', $id)->first() ?? abort(404);
 
         if (StudentPassword::verify($student, $request->password)) {
+            // No login code for this student (Admin → Students → Login code): logged in now
+            if (!\App\Support\LoginCode::required($student)) {
+                return $this->finishLogin($student, $request);
+            }
             $loginOTP = rand(1000, 9999);
 
             $update = Student::where('id', $student->id)->update([
@@ -140,38 +144,32 @@ class StudentController extends Controller
 
         $student = Student::where('id', $id)->first() ?? abort(404);
 
-        if ($student->otp == $request->otp) {
-            // One device per student: refused here, before any login token is made
-            if ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
-                return redirect('/student/login')->with('error', $refused);
-            }
-            // Create api_token and return with login information
-            $token = Str::random(60);
-            $student->api_token = $token;
-            $student->otp = NULL;
-            $student->save();
-            //            $student_verify = Student::where('id', $id)->where('otp', $request->otp)->update([
-            //                'otp' => NULL,
-            //            ]);
-
-            $this->make_student_login($student);
-            if ($is_login == 'reg') {
-                // Generate Student ID
-                $student->student_id = $this->generateStudentID($student->id);
-                $student->save();
-                // session()->flash('success', 'Successfully registered please enroll your desired course');
-                return redirect(\App\Support\StudentIntended::pull('/home'));   // e.g. back to the Enroll they clicked
-            } else {
-                // session()->flash('success', 'Successfully login, You can enroll your desired course');
-
-                return redirect(\App\Support\StudentIntended::pull('/home'));   // e.g. back to the Enroll they clicked
-
-                // return redirect('/student/profile/'.session()->get('id'));
-            }
+        if ((string) $student->otp !== '' && $student->otp == $request->otp) {
+            return $this->finishLogin($student, $request, $is_login == 'reg');
         } else {
             session()->flash('error', 'Your Otp Invalid !');
             return redirect()->back();
         }
+    }
+
+    /**
+     * Log the student in: device check (refused before any login token is made), a new login
+     * token, the session, then back to where they were going (e.g. the Enroll they clicked).
+     * Used after a correct login code, and after a correct password when no code is needed.
+     */
+    private function finishLogin($student, Request $request, $registering = false)
+    {
+        if ($refused = \App\Support\StudentDevice::check($student->id, $request)) {
+            return redirect('/student/login')->with('error', $refused);
+        }
+        $student->api_token = Str::random(60);
+        $student->otp = null;
+        if ($registering) {
+            $student->student_id = $this->generateStudentID($student->id);
+        }
+        $student->save();
+        $this->make_student_login($student);
+        return redirect(\App\Support\StudentIntended::pull('/home'));
     }
 
     private function make_student_login($student)
@@ -1399,6 +1397,10 @@ class StudentController extends Controller
             if (StudentPassword::verify($login, $request->password)) {
                 if ($refused = \App\Support\StudentDevice::check($login->id, $request, false)) {
                     return redirect('/student/login')->with('error', $refused)->withInput($request->only('email'));
+                }
+                // No login code for this student (Admin → Students → Login code): logged in now
+                if (!\App\Support\LoginCode::required($login)) {
+                    return $this->finishLogin($login, $request);
                 }
                 $loginOTP = rand(1000, 9999);
                 $id = $login->id;

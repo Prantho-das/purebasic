@@ -360,27 +360,29 @@ class AdminController extends Controller
 
     public function enableOtp($id)
     {
-
-
-        $otpStatusr = DB::table('students')->where('id', $id)->update([
-                    'otp_required' => 1,
-                    ]);
-                    
-            return redirect('/admin/student_info/' . $id);
-
+        return $this->setLoginCode($id, 1);
     }
-    
-    
+
     public function disableOtp($id)
     {
+        return $this->setLoginCode($id, 0);
+    }
 
-
-        $otpStatusr = DB::table('students')->where('id', $id)->update([
-                    'otp_required' => 0,
-                    ]);
-                    
-            return redirect('/admin/student_info/' . $id);
-
+    /** The login code for one student (App\Support\LoginCode): 1 = needed after the password, 0 = not. */
+    private function setLoginCode($id, $required)
+    {
+        $before = DB::table('students')->where('id', $id)->value('otp_required');
+        abort_if($before === null, 404);
+        DB::table('students')->where('id', $id)->update(['otp_required' => $required]);
+        if ((int) $before !== $required) {
+            \App\Services\Admin\ActivityLog::record('student.login_code_' . ($required ? 'on' : 'off'), 'students', (int) $id, ['otp_required' => (int) $before], ['otp_required' => $required]);
+        }
+        $note = $required ? 'This student gets a login code after their password again.' : 'This student now logs in with their password only, without a code.';
+        if ($required && ($why = \App\Support\LoginCode::reason(\App\Student::find($id)))) {
+            $note .= ' (Still no code at the moment: ' . $why . ')';
+        }
+        $to = request('back') === 'login-code' ? route('admin.login-code') : url('/admin/student_info/' . $id);
+        return redirect($to)->with('success', $note);
     }
     
     

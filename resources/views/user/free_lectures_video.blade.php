@@ -8,7 +8,6 @@
     $subjectName = str_replace('_', ' ', $sheet->category);
     $chaptersUrl = url('/free_lectures/batch/' . $batch_id . '/subject/' . $subject_id . '/chapter');
     $lecturesUrl = $sheet->cp_id ? url('/free_lectures/batch/' . $batch_id . '/subject/' . $subject_id . '/chapter/' . $sheet->cp_id . '/classes') : $chaptersUrl;
-    $ytId = preg_match('~^[A-Za-z0-9_-]{11}$~', (string) $sheet->youtube_video_id) ? $sheet->youtube_video_id : null;
 @endphp
 
 @include('website.partials.page_banner', [
@@ -20,11 +19,7 @@
     <div class="container ed-container-expand">
         <div class="sp-player">
             <div class="sp-player__frame">
-                @if ($ytId)
-                    <div id="player" data-plyr-provider="youtube" data-plyr-embed-id="{{ $ytId }}"></div>
-                @else
-                    <div class="plyr__video-embed" id="player">{!! $sheet->video !!}</div>
-                @endif
+                @include('partials.lecture_player', ['sheet' => $sheet])
                 {{-- Covers YouTube's own links while the video is paused --}}
                 <div class="sp-player__cover is-hidden" id="overlay" aria-hidden="true"></div>
             </div>
@@ -61,6 +56,8 @@
         settings: ['quality', 'speed'],
         youtube: { noCookie: true, rel: 0, showinfo: 0, iv_load_policy: 3, modestbranding: 1 }
     });
+    // An uploaded video has no YouTube links to hide: no cover
+    if (player.isHTML5) { cover.parentNode.removeChild(cover); return; }
     // Inside Plyr's wrapper the cover sits under the controls, and a click on it still plays the video
     player.on('ready', function () { if (player.elements.wrapper) player.elements.wrapper.appendChild(cover); });
     player.on('playing', function () { cover.classList.add('is-hidden'); });

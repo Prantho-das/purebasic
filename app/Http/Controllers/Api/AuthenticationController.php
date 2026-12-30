@@ -77,8 +77,7 @@ class AuthenticationController extends Controller
 
         if ($student) {
             $return_data=[
-                'user_id'=>$student,
-                'opt'=>$data['otp']
+                'user_id'=>$student
             ];
 
             //generate Student ID
@@ -152,6 +151,11 @@ class AuthenticationController extends Controller
         if(empty($student))
             return $this->respondWithError('Student not found',404);
 
+        // Only a login or registration that is waiting for its code can ask for a new one
+        // (and the code is never sent back in the response).
+        if(empty($student->otp))
+            return $this->respondWithError('Log in again to get a new code',400);
+
         $studentOPT =rand(1000, 9999);
         $student->otp = $studentOPT;
         $student->save();
@@ -171,8 +175,7 @@ class AuthenticationController extends Controller
         }
 
         $return_data=[
-            'user_id'=>$student->id,
-            'opt'=>$studentOPT
+            'user_id'=>$student->id
         ];
         return $this->respondWithSuccessNext('OTP request successful, Please verify','opt_verification',$return_data);
 
@@ -225,8 +228,7 @@ class AuthenticationController extends Controller
         }
 
         $return_data=[
-            'user_id'=>$student->id,
-            'opt'=>$studentOPT
+            'user_id'=>$student->id
         ];
         return $this->respondWithSuccessNext('Login request successful, Please verify','opt_verification',$return_data);
 
@@ -309,8 +311,7 @@ class AuthenticationController extends Controller
         }
 
         $return_data=[
-            'user_id'=>$student->id,
-            'opt'=>$studentOPT
+            'user_id'=>$student->id
         ];
         return $this->respondWithSuccessNext('Forgot password request successful, Please verify your reset OTP','opt_verification',$return_data);
 

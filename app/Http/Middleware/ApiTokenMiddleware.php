@@ -21,14 +21,18 @@ class ApiTokenMiddleware
     public function handle($request, Closure $next)
     {
 
-        if($request->has('api_test')&&$request->api_test==true)
-              return $next($request);
+        // (an "api_test" switch used to skip this check: removed, it let anyone in)
 
        $token= $request->bearerToken();
         if(empty($token))
             return $this->respondWithError('invalid request',400);
 
-        $is_valid_token=Student::where('api_token',Crypt::decryptString($token))->first();
+        try {
+            $plain = Crypt::decryptString($token);
+        } catch (\Exception $e) {
+            return $this->respondWithError('invalid request',400);
+        }
+        $is_valid_token = $plain !== '' ? Student::where('api_token', $plain)->first() : null;
         if(empty($is_valid_token))
             return $this->respondWithError('invalid request',400);
 

@@ -24,10 +24,17 @@
             @if ($section->setting('text'))
                 <p class="pbh-hero-text">{{ $section->setting('text') }}</p>
             @endif
-            @if ($section->setting('btn1_text') || $section->setting('btn2_text'))
+            @php
+                // Logged-in students also get a button to their courses (the My Courses tab of their profile)
+                $myCourses = \App\Menu::viewerIsStudent() ? url('/student/profile/' . session('id')) . '#courses' : null;
+            @endphp
+            @if ($section->setting('btn1_text') || $section->setting('btn2_text') || $myCourses)
                 <div class="pbh-actions">
                     @if ($section->setting('btn1_text'))
                         <a href="{{ $link($section->setting('btn1_link'), '#batches') }}" class="pbh-btn pbh-btn-gold pbh-btn-lg">{{ $section->setting('btn1_text') }}</a>
+                    @endif
+                    @if ($myCourses)
+                        <a href="{{ $myCourses }}" class="pbh-btn pbh-btn-ghost pbh-btn-lg"><i class="fa-regular fa-book-open" aria-hidden="true"></i> {{ $section->setting('courses_btn_text') ?: 'Go To My Courses' }}</a>
                     @endif
                     @if ($section->setting('btn2_text'))
                         <a href="{{ $link($section->setting('btn2_link')) }}" class="pbh-btn pbh-btn-ghost pbh-btn-lg">{{ $section->setting('btn2_text') }}</a>

@@ -56,6 +56,7 @@
             @include('website.home.legacy')
         @endif
     @endforeach
+    @include('website.home.popup')
 @endsection
 
 @section('js')

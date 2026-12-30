@@ -66,6 +66,7 @@ class AdminAccess
         'admin/payment_history/loadData',
         'admin/payment/report',
         'admin/report/summary/data',
+        'admin/bulk-sms/preview',           // counts who would get the SMS, sends nothing
     ];
 
     private static $memo = [];

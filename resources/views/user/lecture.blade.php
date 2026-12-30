@@ -21,7 +21,7 @@
     }
 
     $totalLectures = $info->count();
-    $hasVideo      = $info->filter(fn($d) => !empty($d->video) || !empty($d->youtube_video_id))->count();
+    $hasVideo      = $info->filter(fn($d) => \App\Support\LectureVideo::has($d))->count();
 @endphp
 
 <style>
@@ -272,7 +272,7 @@
                             if (!empty($data->links))  $dataInfo['note1'] = 'note1';
                             if (!empty($data->pdf))    $dataInfo['note2'] = 'note2';
                             if (!empty($data->v_link)) $dataInfo['pdf']   = 'pdf';
-                            $hasVid = !empty($data->video) || !empty($data->youtube_video_id);
+                            $hasVid = \App\Support\LectureVideo::has($data);
                         @endphp
 
                         <div class="lec-item">

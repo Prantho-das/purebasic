@@ -9,6 +9,8 @@
         @include('admin.sections.settings._text', ['key' => 'btn1_link', 'label' => 'Main button link', 'placeholder' => '#batches', 'max' => 500, 'hint' => '#batches jumps to the Batch finder on this page.'])
         @include('admin.sections.settings._text', ['key' => 'btn2_text', 'label' => 'Second button text', 'placeholder' => 'e.g. Try a free lecture'])
         @include('admin.sections.settings._text', ['key' => 'btn2_link', 'label' => 'Second button link', 'placeholder' => '#free', 'max' => 500])
+        @include('admin.sections.settings._text', ['key' => 'courses_btn_text', 'label' => 'My Courses button text (only logged-in students see it)', 'placeholder' => 'Go To My Courses',
+            'hint' => 'Shown next to the main button. It opens the student’s My Courses tab. Left empty, it reads “Go To My Courses”.', 'col' => 'col-12'])
     </div>
     <h3 class="cms-card-title mt-2">Track card (right side)</h3>
     <div class="row">
